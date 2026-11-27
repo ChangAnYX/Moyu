@@ -1,0 +1,18 @@
+<RCC>
+    <qresource prefix="/">
+        <file>resources/window-bar/airplay.svg</file>
+        <file>resources/window-bar/airplayd.svg</file>
+        <file>resources/window-bar/close.svg</file>
+        <file>resources/window-bar/closed.svg</file>
+        <file>resources/window-bar/maximize.svg</file>
+        <file>resources/window-bar/maximized.svg</file>
+        <file>resources/window-bar/minimize.svg</file>
+        <file>resources/window-bar/minimized.svg</file>
+        <file>resources/window-bar/restore.svg</file>
+        <file>resources/window-bar/restored.svg</file>
+        <file>resources/window-bar/return.svg</file>
+        <file>resources/window-bar/returnd.svg</file>
+        <file>resources/window-bar/setting.svg</file>
+        <file>resources/window-bar/settingd.svg</file>
+    </qresource>
+</RCC>

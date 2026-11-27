@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动态人物卡 × 章节时间线</title>
+<style>
+  :root{
+    --bg:#0d1017;
+    --panel:#141924;
+    --panel-2:#1a2030;
+    --border:#242c3d;
+    --border-2:#2e384d;
+    --text:#dbe1ee;
+    --muted:#78839a;
+    --dim:#4a5468;
+    --accent:#7aa2f7;
+    --accent-dim:rgba(122,162,247,.14);
+    --purple:#bb9af7;
+    --teal:#73daca;
+    --amber:#e0af68;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(1200px 600px at 8% -12%, rgba(122,162,247,.09), transparent 60%),
+      radial-gradient(900px 500px at 92% -4%, rgba(187,154,247,.07), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size:14px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{ font-family:inherit; }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+    padding:16px 22px 6px;
+  }
+  .brand{ font-size:15px; font-weight:600; letter-spacing:.02em; }
+  .brand .logo{ color:var(--accent); margin-right:7px; }
+  .hint{ font-size:12px; color:var(--muted); }
+  .hint b{ color:var(--accent); font-weight:500; }
+
+  /* ---------- 布局 ---------- */
+  .app{
+    display:grid;
+    grid-template-columns:290px minmax(0,1fr) 335px;
+    gap:14px;
+    padding:12px 22px 22px;
+    height:calc(100vh - 62px);
+    min-height:560px;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    min-height:0;
+  }
+  .panel-title{
+    padding:14px 16px 11px;
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--muted);
+    border-bottom:1px solid var(--border);
+    flex:0 0 auto;
+  }
+  .scroll{ overflow-y:auto; flex:1 1 auto; min-height:0; }
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#2a3347; border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover{ background:#37425c; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+
+  /* ---------- 章节大纲 ---------- */
+  .chapter-list{ padding:10px; }
+  .chapter{
+    display:flex; gap:10px;
+    padding:10px 10px 10px 9px;
+    border-radius:10px;
+    cursor:pointer;
+    border:1px solid transparent;
+    margin-bottom:5px;
+    position:relative;
+    transition:background .15s, border-color .15s;
+  }
+  .chapter:hover{ background:var(--panel-2); }
+  .chapter-num{
+    font-family:ui-monospace, "SF Mono", Menlo, monospace;
+    font-size:11.5px; color:var(--accent);
+    padding-top:2px; flex:0 0 auto; opacity:.85;
+  }
+  .chapter.past .chapter-num{ color:var(--dim); }
+  .chapter-title{ font-size:13.5px; font-weight:600; margin-bottom:2px; }
+  .chapter.past .chapter-title{ color:var(--muted); font-weight:500; }
+  .chapter-summary{
+    font-size:11.5px; color:var(--dim);
+    line-height:1.5;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .chapter-meta{
+    display:flex; align-items:center; gap:5px;
+    font-size:10.5px; color:var(--dim); margin-top:6px;
+  }
+  .mini-dot{
+    width:6px; height:6px; border-radius:50%; display:inline-block;
+    opacity:.75;
+  }
+  .chapter.active{
+    background:linear-gradient(90deg, rgba(122,162,247,.13), rgba(122,162,247,.02));
+    border-color:rgba(122,162,247,.32);
+  }
+  .chapter.active::before{
+    content:''; position:absolute; left:0; top:11px; bottom:11px; width:2px;
+    background:var(--accent); border-radius:2px;
+  }
+  .chapter.active .chapter-title{ color:#fff; }
+  .chapter.active .chapter-summary{ color:var(--muted); }
+
+  /* ---------- 人物卡 ---------- */
+  .char-tabs{
+    display:flex; gap:6px; padding:10px 12px;
+    border-bottom:1px solid var(--border);
+    flex:0 0 auto; flex-wrap:wrap;
+  }
+  .char-tab{
+    display:flex; align-items:center; gap:7px;
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--muted);
+    border-radius:999px;
+    padding:4px 13px 4px 5px;
+    font-size:12.5px; cursor:pointer;
+    transition:all .15s;
+  }
+  .char-tab:hover{ border-color:var(--border-2); color:var(--text); }
+  .char-tab.active{ background:var(--panel-2); border-color:var(--accent); color:var(--text); }
+  .tab-avatar{
+    width:22px; height:22px; border-radius:50%;
+    display:grid; place-items:center;
+    font-size:11.5px; font-weight:700;
+  }
+  .card-body{ padding:18px 20px 24px; }
+  .card-body.anim > *{ animation:fadeUp .3s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes fadeUp{
+    from{ opacity:0; transform:translateY(5px); }
+    to{ opacity:1; transform:none; }
+  }
+
+  .card-head{ display:flex; gap:14px; align-items:center; margin-bottom:16px; }
+  .avatar{
+    width:52px; height:52px; border-radius:14px;
+    display:grid; place-items:center;
+    font-size:22px; font-weight:700;
+    flex:0 0 auto;
+  }
+  .char-name{ font-size:19px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .tag{
+    font-size:10.5px; font-weight:500;
+    padding:1px 7px; border-radius:5px;
+    border:1px solid var(--border-2);
+    color:var(--muted);
+  }
+  .char-pos{ font-size:12px; color:var(--muted); margin-top:1px; }
+
+  .card-stats{
+    display:flex; gap:10px; align-items:center;
+    font-size:12px; color:var(--muted);
+    padding:8px 12px; margin-bottom:20px;
+    background:var(--panel-2);
+    border-radius:8px;
+    border:1px solid var(--border);
+  }
+  .card-stats b{ color:var(--accent); font-weight:600; font-variant-numeric:tabular-nums; }
+  .card-stats .sep{ width:1px; height:11px; background:var(--border-2); }
+
+  .field{ margin-bottom:17px; }
+  .field-label{
+    font-size:10.5px; letter-spacing:.12em;
+    color:var(--dim);
+    margin-bottom:5px;
+  }
+  .field-value{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .val{ font-size:15px; font-weight:500; color:var(--text); }
+  .val.empty{ color:var(--dim); font-weight:400; font-size:14px; }
+
+  .src{
+    font-size:10.5px;
+    color:var(--accent);
+    background:var(--accent-dim);
+    border:1px solid rgba(122,162,247,.22);
+    border-radius:5px;
+    padding:1px 6px;
+    cursor:pointer;
+    transition:background .15s;
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  .src:hover{ background:rgba(122,162,247,.26); }
+
+  .next{
+    margin-top:6px;
+    font-size:11.5px;
+    color:var(--dim);
+    border-left:2px dashed var(--border-2);
+    padding-left:8px;
+    cursor:pointer;
+    transition:color .15s;
+  }
+  .next:hover{ color:var(--muted); }
+
+  .log-item{
+    display:flex; gap:8px; align-items:baseline;
+    padding:5px 0;
+    font-size:13.5px;
+    color:var(--text);
+    border-bottom:1px dashed rgba(255,255,255,.045);
+  }
+  .log-item:last-child{ border-bottom:none; }
+
+  /* ---------- 时间线 ---------- */
+  .timeline{ padding:18px 16px 24px 18px; }
+  .tl-chapter{
+    position:relative;
+    padding-left:26px;
+    padding-bottom:20px;
+    cursor:pointer;
+  }
+  .tl-chapter:last-child{ padding-bottom:0; }
+  .tl-chapter::before{
+    content:'';
+    position:absolute; left:0; top:4px;
+    width:11px; height:11px; border-radius:50%;
+    border:2px solid var(--border-2);
+    background:var(--panel);
+    z-index:1;
+    transition:all .2s;
+  }
+  .tl-chapter::after{
+    content:'';
+    position:absolute; left:4.5px; top:17px; bottom:0;
+    width:2px; background:var(--border);
+  }
+  .tl-chapter:last-child::after{ display:none; }
+  .tl-chapter.done::before{ border-color:var(--accent); background:var(--accent); }
+  .tl-chapter.done::after{ background:rgba(122,162,247,.42); }
+  .tl-chapter.current::before{
+    border-color:var(--accent); background:var(--panel);
+    box-shadow:0 0 0 4px rgba(122,162,247,.16);
+  }
+  .tl-chapter.future{ opacity:.5; }
+  .tl-chapter.future:hover{ opacity:.85; }
+
+  .tl-title{ font-size:12.5px; font-weight:600; margin-bottom:5px; }
+  .tl-chapter.future .tl-title{ color:var(--muted); font-weight:500; }
+  .tl-chapter.current .tl-title{ color:var(--accent); }
+  .tl-event{
+    display:flex; gap:8px; align-items:baseline;
+    padding:5px 9px; margin-top:4px;
+    background:var(--panel-2);
+    border-radius:7px;
+    border-left:2px solid var(--border-2);
+    font-size:12px;
+    transition:border-color .15s;
+  }
+  .tl-chapter.current .tl-event{
+    border-left-color:var(--accent);
+    background:rgba(122,162,247,.09);
+  }
+  .tl-field{ font-size:10.5px; color:var(--muted); flex:0 0 auto; }
+  .tl-change{ color:var(--text); }
+  .arrow{ color:var(--dim); margin:0 1px; }
+  .tl-empty{
+    font-size:11.5px; color:var(--dim);
+    padding:3px 0 0 2px;
+    font-style:italic;
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:1080px){
+    .app{
+      grid-template-columns:1fr;
+      height:auto;
+      min-height:0;
+    }
+    .chapter-list, .card-body, .timeline{ max-height:400px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="logo">◈</span>动态人物卡 × 章节时间线</div>
+  <div class="hint">状态不是卡片的属性，而是<b>故事位置的函数</b> —— 点击任意章节，看人物卡如何重新计算</div>
+</div>
+
+<div class="app">
+  <section class="panel">
+    <div class="panel-title">章节大纲</div>
+    <div class="chapter-list scroll" id="chapterList"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">人物卡（动态状态视图）</div>
+    <div class="char-tabs" id="charTabs"></div>
+    <div class="card-body scroll" id="cardBody"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">变化时间线</div>
+    <div class="timeline scroll" id="timeline"></div>
+  </section>
+</div>
+
+<script>
+/* =========================================================
+   数据层
+   ========================================================= */
+
+const chapters = [
+  { id:'c1', num:1, title:'山门初入',   summary:'灵根测试，林昭以杂灵根勉强拜入青云宗外门。' },
+  { id:'c2', num:2, title:'藏经阁试炼', summary:'外门试炼中夺得青竹剑，初露锋芒。' },
+  { id:'c3', num:3, title:'断剑崖之变', summary:'沈砚夺剑不成反伤己，师兄弟就此决裂。' },
+  { id:'c4', num:4, title:'魔渊秘境',   summary:'秘境开启，林昭取得归墟令；沈砚暗投魔渊。' },
+  { id:'c5', num:5, title:'归墟决战',   summary:'青云宗与魔渊正面交锋，师兄反目成仇。' }
+];
+
+const characters = [
+  { id:'lz',  name:'林昭',   tag:'主角', color:'#7aa2f7', initial:'林' },
+  { id:'sy',  name:'沈砚',   tag:'师兄', color:'#bb9af7', initial:'沈' },
+  { id:'ssy', name:'苏疏影', tag:'师妹', color:'#73daca', initial:'苏' }
+];
+
+const fieldDefs = [
+  { key:'身份', type:'replace' },
+  { key:'境界', type:'replace' },
+  { key:'势力', type:'replace' },
+  { key:'持有', type:'log' },
+  { key:'关系', type:'log' },
+  { key:'状态', type:'log' }
+];
+
+/* 每条 progression 锚定到「角色 × 章节 × 字段」 */
+const progressions = [
+  /* ---- 林昭 ---- */
+  { char:'lz',  chapter:'c1', field:'身份', before:'凡人',     after:'青云宗外门弟子' },
+  { char:'lz',  chapter:'c1', field:'境界', before:'无',       after:'引气一层' },
+  { char:'lz',  chapter:'c1', field:'势力', before:'无',       after:'青云宗' },
+  { char:'lz',  chapter:'c2', field:'持有',                    after:'获得「青竹剑」' },
+  { char:'lz',  chapter:'c2', field:'境界', before:'引气一层', after:'引气三层' },
+  { char:'lz',  chapter:'c3', field:'状态',                    after:'右臂剑伤未愈' },
+  { char:'lz',  chapter:'c3', field:'境界', before:'引气三层', after:'筑基初期' },
+  { char:'lz',  chapter:'c3', field:'关系',                    after:'与沈砚：同门 → 决裂' },
+  { char:'lz',  chapter:'c4', field:'持有',                    after:'获得「归墟令」' },
+  { char:'lz',  chapter:'c4', field:'境界', before:'筑基初期', after:'筑基后期' },
+  { char:'lz',  chapter:'c5', field:'境界', before:'筑基后期', after:'金丹期' },
+  { char:'lz',  chapter:'c5', field:'身份', before:'外门弟子', after:'青云宗首席' },
+
+  /* ---- 沈砚 ---- */
+  { char:'sy',  chapter:'c1', field:'身份',                    after:'青云宗内门弟子' },
+  { char:'sy',  chapter:'c1', field:'境界',                    after:'筑基中期' },
+  { char:'sy',  chapter:'c1', field:'势力',                    after:'青云宗' },
+  { char:'sy',  chapter:'c2', field:'关系',                    after:'对林昭：照拂（+30）' },
+  { char:'sy',  chapter:'c3', field:'关系',                    after:'对林昭：嫉恨（−50）' },
+  { char:'sy',  chapter:'c3', field:'状态',                    after:'左手经脉受损' },
+  { char:'sy',  chapter:'c4', field:'势力', before:'青云宗',   after:'魔渊（暗）' },
+  { char:'sy',  chapter:'c5', field:'身份', before:'内门弟子', after:'魔渊左使' },
+  { char:'sy',  chapter:'c5', field:'境界', before:'筑基中期', after:'结丹' },
+  { char:'sy',  chapter:'c5', field:'状态',                    after:'决战中败亡' },
+
+  /* ---- 苏疏影 ---- */
+  { char:'ssy', chapter:'c1', field:'身份',                    after:'青云宗药庐杂役' },
+  { char:'ssy', chapter:'c1', field:'势力',                    after:'青云宗' },
+  { char:'ssy', chapter:'c2', field:'持有',                    after:'获得「百草囊」' },
+  { char:'ssy', chapter:'c3', field:'关系',                    after:'对林昭：同门（+15）' },
+  { char:'ssy', chapter:'c3', field:'状态',                    after:'为救林昭中毒' },
+  { char:'ssy', chapter:'c4', field:'身份', before:'药庐杂役', after:'药庐执事' },
+  { char:'ssy', chapter:'c5', field:'境界', before:'无',       after:'引气九层' }
+];
+
+/* =========================================================
+   状态与工具
+   ========================================================= */
+
+const state = { chapterIndex:0, charId:'lz' };
+
+const $ = id => document.getElementById(id);
+const chIdx = id => chapters.findIndex(c => c.id === id);
+const chNum = id => chapters[chIdx(id)].num;
+const charOf = id => characters.find(c => c.id === id);
+
+/* 稳定排序：先按章节位置，同章节内按定义顺序 */
+const posKey = p => chIdx(p.chapter) * 1000 + progressions.indexOf(p);
+
+function historyOf(charId, maxIdx){
+  return progressions
+    .filter(p => p.char === charId && chIdx(p.chapter) <= maxIdx)
+    .sort((a,b) => posKey(a) - posKey(b));
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+
+function renderChapters(){
+  $('chapterList').innerHTML = chapters.map((c,i) => {
+    const events = progressions.filter(p => p.chapter === c.id);
+    const charIds = [...new Set(events.map(p => p.char))];
+    const cls = i === state.chapterIndex ? 'active' : (i < state.chapterIndex ? 'past' : '');
+    const dots = charIds.map(id => {
+      const col = charOf(id).color;
+      return `<span class="mini-dot" style="background:${col}"></span>`;
+    }).join('');
+    return `
+      <div class="chapter ${cls}" data-chapter="${c.id}">
+        <div class="chapter-num">${String(c.num).padStart(2,'0')}</div>
+        <div class="chapter-body">
+          <div class="chapter-title">${c.title}</div>
+          <div class="chapter-summary">${c.summary}</div>
+          <div class="chapter-meta">${events.length} 条变化 ${dots}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderCharTabs(){
+  $('charTabs').innerHTML = characters.map(c => `
+    <button class="char-tab ${c.id === state.charId ? 'active' : ''}" data-char="${c.id}">
+      <span class="tab-avatar" style="background:${c.color}22;color:${c.color}">${c.initial}</span>
+      ${c.name}
+    </button>`).join('');
+}
+
+function renderCard(){
+  const char = charOf(state.charId);
+  const idx  = state.chapterIndex;
+  const ch   = chapters[idx];
+  const hist = historyOf(char.id, idx);
+  const total = progressions.filter(p => p.char === char.id).length;
+  const remain = total - hist.length;
+
+  let html = `
+    <div class="card-head">
+      <div class="avatar" style="background:${char.color}1f;color:${char.color};border:1px solid ${char.color}44">${char.initial}</div>
+      <div>
+        <div class="char-name">${char.name}<span class="tag" style="color:${char.color};border-color:${char.color}55">${char.tag}</span></div>
+        <div class="char-pos">快照 @ 第 ${ch.num} 章 · ${ch.title}</div>
+      </div>
+    </div>
+    <div class="card-stats">
+      <span><b>${hist.length}</b> 条已生效</span>
+      <span class="sep"></span>
+      <span><b>${remain}</b> 条未发生</span>
+    </div>`;
+
+  for (const fd of fieldDefs){
+    const items = hist.filter(p => p.field === fd.key);
+    html += `<div class="field"><div class="field-label">${fd.key}</div>`;
+
+    if (fd.type === 'replace'){
+      const last = items[items.length - 1];
+      if (last){
+        const tip = last.before ? `${last.before} → ${last.after}` : last.after;
+        html += `<div class="field-value">
+          <span class="val">${last.after}</span>
+          <button class="src" data-goto="${last.chapter}" title="${tip}">第${chNum(last.chapter)}章</button>
+        </div>`;
+      } else {
+        html += `<div class="field-value"><span class="val empty">—</span></div>`;
+      }
+      /* 未来预览：下一个该字段的变化 */
+      const nxt = progressions
+        .filter(p => p.char === char.id && p.field === fd.key && chIdx(p.chapter) > idx)
+        .sort((a,b) => posKey(a) - posKey(b))[0];
+      if (nxt){
+        html += `<div class="next" data-goto="${nxt.chapter}">→ 第${chNum(nxt.chapter)}章 · ${nxt.after}</div>`;
+      }
+    } else {
+      if (items.length){
+        html += items.map(p => `
+          <div class="log-item">
+            <button class="src" data-goto="${p.chapter}">第${chNum(p.chapter)}章</button>
+            <span>${p.after}</span>
+          </div>`).join('');
+      } else {
+        html += `<div class="field-value"><span class="val empty">—</span></div>`;
+      }
+    }
+    html += `</div>`;
+  }
+
+  const body = $('cardBody');
+  body.innerHTML = html;
+  body.classList.remove('anim');
+  void body.offsetWidth;
+  body.classList.add('anim');
+}
+
+function renderTimeline(){
+  const char = charOf(state.charId);
+  $('timeline').innerHTML = chapters.map((c,i) => {
+    const events = progressions
+      .filter(p => p.char === char.id && p.chapter === c.id)
+      .sort((a,b) => posKey(a) - posKey(b));
+    const cls = i < state.chapterIndex ? 'done'
+              : i === state.chapterIndex ? 'current'
+              : 'future';
+
+    const inner = events.length
+      ? events.map(p => `
+          <div class="tl-event">
+            <span class="tl-field">${p.field}</span>
+            <span class="tl-change">${p.before ? `${p.before}<span class="arrow">→</span>` : ''}${p.after}</span>
+          </div>`).join('')
+      : `<div class="tl-empty">本章无变化</div>`;
+
+    return `
+      <div class="tl-chapter ${cls}" data-chapter="${c.id}">
+        <div class="tl-title">第${c.num}章 · ${c.title}</div>
+        ${inner}
+      </div>`;
+  }).join('');
+}
+
+function renderAll(){
+  renderChapters();
+  renderCharTabs();
+  renderCard();
+  renderTimeline();
+}
+
+/* =========================================================
+   交互
+   ========================================================= */
+
+function jumpTo(chapterId){
+  const i = chIdx(chapterId);
+  if (i < 0) return;
+  state.chapterIndex = i;
+  renderAll();
+}
+
+document.addEventListener('click', e => {
+  const goto = e.target.closest('[data-goto]');
+  if (goto){ jumpTo(goto.dataset.goto); return; }
+
+  const tab = e.target.closest('[data-char]');
+  if (tab){ state.charId = tab.dataset.char; renderAll(); return; }
+
+  const node = e.target.closest('[data-chapter]');
+  if (node){ jumpTo(node.dataset.chapter); return; }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft'){
+    state.chapterIndex = Math.max(0, state.chapterIndex - 1);
+    renderAll();
+  } else if (e.key === 'ArrowRight'){
+    state.chapterIndex = Math.min(chapters.length - 1, state.chapterIndex + 1);
+    renderAll();
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
