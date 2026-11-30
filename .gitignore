@@ -12,6 +12,8 @@
 */GeneratedFiles/
 GeneratedFiles/
 *.db
+*/.qmlls.ini
+.qmlls.ini
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -26,6 +28,7 @@ mono_crash.*
 [Rr]eleases/
 x64/
 */x64/
+build/
 x86/
 [Ww][Ii][Nn]32/
 [Aa][Rr][Mm]/
