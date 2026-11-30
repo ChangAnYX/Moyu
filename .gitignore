@@ -14,6 +14,7 @@ GeneratedFiles/
 *.db
 */.qmlls.ini
 .qmlls.ini
+**/.qmlls.ini
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -379,3 +380,4 @@ LaserCladdingControlSystem/LogData/
 BuildInfo.h
 /LaserCladdingControlSystem/XmlData - 1
 /AGENTS.md
+.qmlls.ini
