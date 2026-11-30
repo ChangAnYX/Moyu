@@ -1,0 +1,183 @@
+import QtQuick
+import QtQuick.Layouts
+import MoyuApp
+import DesignKit as DK
+Item {
+    id: root
+    objectName: "relationshipGraphPane"
+    readonly property int revision: AppController.storyRevision
+    Layout.fillWidth: true
+    Layout.fillHeight: true
+    property string focusKey: ""
+    signal characterRequested(string id)
+    signal loreRequested(string id)
+    property var nodes: revision >= 0 ? AppController.storyNodes().map(node => node.type === "character"
+        ? Object.assign({}, node, { title: AppController.characterState(node.id, point).displayName || node.title })
+        : node) : []
+    property var relations: revision >= 0 ? AppController.relationTypes() : []
+    property var events: revision >= 0 ? AppController.storyEvents("relation", "") : []
+    property string selectedEventId: ""
+    property string timelineAnchor: "latest"
+    property string side: "after"
+    property string selectedNodeKey: ""
+    property string selectedRelationId: ""
+    property bool createOpen: false
+    readonly property var selectedEvent: events.find(event => event.id === selectedEventId) || null
+    readonly property var point: selectedEvent
+        ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
+            beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: side }
+        : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
+    readonly property var activeEdges: relations.filter(relation => AppController.relationState(relation.id, point).active)
+    readonly property var edgeSegments: graphCanvas.edgeSegments
+    readonly property var selectedRelation: relations.find(relation => relation.id === selectedRelationId) || null
+    readonly property var selectedNode: nodes.find(node => node.key === selectedNodeKey) || null
+    readonly property var selectedState: selectedRelation ? AppController.relationState(selectedRelation.id, point) : ({})
+    readonly property var relationEvents: revision >= 0 && selectedRelation
+        ? AppController.storyEvents("relation", selectedRelation.id) : []
+    readonly property var catalogEntries: relations.map(relation => {
+        const state = AppController.relationState(relation.id, point)
+        return Object.assign({}, relation, { status: state.active ? "生效" : state.lastNode ? "已结束" : "尚未建立" })
+    })
+    readonly property string selectedSourceLabel: selectedState.lastNode ? sourceLabel(selectedState.lastNode) : ""
+    function selectRelation(id) { selectedRelationId = id; selectedNodeKey = "" }
+    function selectNode(key) { selectedNodeKey = key; selectedRelationId = "" }
+    function sourceLabel(source) {
+        if (!source || !source.chapterId) return "故事起点"
+        return "第 " + (AppController.chapterById(source.chapterId).number || "?") + " 章 · " + source.title
+    }
+    onFocusKeyChanged: if (focusKey) selectNode(focusKey)
+
+    DK.ScrollView {
+        anchors.fill: parent
+        clip: true
+        contentWidth: availableWidth
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            spacing: 12
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 3
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Text { text: "RELATIONSHIP GRAPH"; color: DK.Theme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
+                    Text { text: "关系图"; color: DK.Theme.text; font.pixelSize: 19; font.bold: true }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "人物与世界设定同为节点；连线只表示此位置已建立的并存关系。"
+                        color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                    }
+                }
+                RowLayout {
+                    spacing: 6
+                    Text { text: "● 人物"; color: DK.Theme.muted; font.pixelSize: 10 }
+                    Text { text: "● 设定"; color: "#bc8b62"; font.pixelSize: 10 }
+                    DK.Button {
+                        text: "建立关系类型 →"
+                        compact: true
+                        onClicked: root.createOpen = true
+                    }
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 39
+                radius: 7
+                color: "#26343a"
+                border.color: "#40545a"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 10
+                    Text { text: "当前查看位置"; color: "#a4bec1"; font.pixelSize: 10 }
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.selectedEvent ? "第 " + root.selectedEvent.chapterNumber + " 章 · " + root.selectedEvent.title
+                              + (root.side === "before" ? " · 事件前" : " · 事件后")
+                              : root.timelineAnchor === "start" ? "故事起点" : "最新位置"
+                        color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight
+                    }
+                    RowLayout {
+                        visible: !!root.selectedEvent
+                        spacing: 3
+                        DK.Button { text: "事件前"; compact: true; Layout.preferredHeight: 25; onClicked: root.side = "before" }
+                        DK.Button { text: "事件后"; compact: true; Layout.preferredHeight: 25; onClicked: root.side = "after" }
+                    }
+                    Text {
+                        text: root.activeEdges.length + " 条生效关系 · " + root.nodes.length + " 个节点"
+                        color: DK.Theme.muted; font.pixelSize: 10
+                    }
+                }
+            }
+            RelationGraphCanvas {
+                id: graphCanvas
+                nodes: root.nodes
+                activeEdges: root.activeEdges
+                selectedNodeKey: root.selectedNodeKey
+                selectedRelationId: root.selectedRelationId
+                onNodeSelected: key => root.selectNode(key)
+                onRelationSelected: id => root.selectRelation(id)
+            }
+            RelationTimeline {
+                events: root.events
+                selectedEventId: root.selectedEventId
+                timelineAnchor: root.timelineAnchor
+                onPointSelected: id => {
+                    if (id === "start" || id === "latest") {
+                        root.selectedEventId = ""
+                        root.timelineAnchor = id
+                    } else {
+                        root.selectedEventId = id
+                        root.side = "after"
+                    }
+                }
+            }
+            RelationCatalog {
+                relations: root.catalogEntries
+                selectedRelationId: root.selectedRelationId
+                onRelationSelected: id => root.selectRelation(id)
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 24
+                spacing: 12
+                RelationSelectionDetails {
+                    nodes: root.nodes
+                    activeEdges: root.activeEdges
+                    selectedNodeKey: root.selectedNodeKey
+                    selectedNode: root.selectedNode
+                    selectedRelation: root.selectedRelation
+                    selectedState: root.selectedState
+                    relationEvents: root.relationEvents
+                    sourceLabel: root.selectedSourceLabel
+                    onSourceRequested: (chapterId, eventId) => AppController.openEventSource(chapterId, eventId)
+                    onEventSelected: id => { root.selectedEventId = id; root.side = "after" }
+                    onNodeOpenRequested: (type, id) => {
+                        if (type === "character") root.characterRequested(id)
+                        else root.loreRequested(id)
+                    }
+                    onRelationFieldEdited: (relationId, field, value) => AppController.updateRelationField(relationId, field, value)
+                }
+                RelationTypeEditor {
+                    id: typeEditor
+                    nodes: root.nodes
+                    createOpen: root.createOpen
+                    onToggleRequested: root.createOpen = !root.createOpen
+                    onCreateRequested: draft => {
+                        const id = AppController.createRelationType(draft)
+                        if (id) {
+                            root.selectRelation(id)
+                            typeEditor.resetForm()
+                            root.createOpen = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

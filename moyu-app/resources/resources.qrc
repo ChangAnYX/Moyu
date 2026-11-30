@@ -1,0 +1,18 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="resources/window-bar/airplay.svg">window-bar/airplay.svg</file>
+        <file alias="resources/window-bar/airplayd.svg">window-bar/airplayd.svg</file>
+        <file alias="resources/window-bar/close.svg">window-bar/close.svg</file>
+        <file alias="resources/window-bar/closed.svg">window-bar/closed.svg</file>
+        <file alias="resources/window-bar/maximize.svg">window-bar/maximize.svg</file>
+        <file alias="resources/window-bar/maximized.svg">window-bar/maximized.svg</file>
+        <file alias="resources/window-bar/minimize.svg">window-bar/minimize.svg</file>
+        <file alias="resources/window-bar/minimized.svg">window-bar/minimized.svg</file>
+        <file alias="resources/window-bar/restore.svg">window-bar/restore.svg</file>
+        <file alias="resources/window-bar/restored.svg">window-bar/restored.svg</file>
+        <file alias="resources/window-bar/return.svg">window-bar/return.svg</file>
+        <file alias="resources/window-bar/returnd.svg">window-bar/returnd.svg</file>
+        <file alias="resources/window-bar/setting.svg">window-bar/setting.svg</file>
+        <file alias="resources/window-bar/settingd.svg">window-bar/settingd.svg</file>
+    </qresource>
+</RCC>

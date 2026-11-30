@@ -1,0 +1,132 @@
+import QtQuick
+import QtQuick.Layouts
+import DesignKit as DK
+
+    Rectangle {
+    id: root
+    property var nodes: []
+    property var activeEdges: []
+    property string selectedNodeKey: ""
+    property var selectedNode: null
+    property var selectedRelation: null
+    property var selectedState: ({})
+    property var relationEvents: []
+    property string sourceLabel: ""
+    signal sourceRequested(string chapterId, string eventId)
+    signal eventSelected(string id)
+    signal nodeOpenRequested(string type, string id)
+    signal relationFieldEdited(string relationId, string field, var value)
+
+        Layout.fillWidth: true
+        Layout.preferredWidth: 650
+        Layout.alignment: Qt.AlignTop
+        implicitHeight: inspectorContents.implicitHeight + 26
+        radius: 7
+        color: "#28343b"
+        border.color: "#43565b"
+        ColumnLayout {
+            id: inspectorContents
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 13
+            spacing: 9
+            Text { text: "关系详情"; color: "#b9cecb"; font.pixelSize: 10; font.bold: true }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#42545a" }
+            Text {
+                text: root.selectedNode ? root.selectedNode.title : root.selectedRelation ? root.selectedRelation.label : "选择节点或连线"
+                color: DK.Theme.text; font.pixelSize: 16; font.bold: true
+            }
+            Text {
+                visible: !!root.selectedRelation
+                Layout.fillWidth: true
+                text: root.selectedRelation
+                    ? (root.nodes.find(node => node.type === (root.selectedRelation.fromType || "character") && node.id === root.selectedRelation.from)?.title || "?")
+                      + (root.selectedRelation.direction === "forward" ? " → " : " ↔ ")
+                      + (root.nodes.find(node => node.type === (root.selectedRelation.toType || "character") && node.id === root.selectedRelation.to)?.title || "?")
+                    : ""
+                color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+            }
+            Rectangle {
+                visible: !!root.selectedRelation
+                Layout.fillWidth: true
+                implicitHeight: currentStatus.implicitHeight + 20
+                radius: 6
+                color: "#223038"
+                border.color: "#455b61"
+                ColumnLayout {
+                    id: currentStatus
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: 3
+                    Text { text: "此刻状态"; color: "#a2c1c0"; font.pixelSize: 10 }
+                    Text {
+                        text: root.selectedState.active ? root.selectedState.state : root.selectedState.lastNode ? "已结束" : "尚未建立"
+                        color: DK.Theme.text; font.pixelSize: 14; font.bold: true
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.selectedState.note || "尚无关系说明"
+                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                    }
+                }
+            }
+            DK.Button {
+                visible: !!root.selectedRelation && !!root.selectedState.lastNode
+                text: "来源 · " + root.sourceLabel
+                compact: true
+                onClicked: root.sourceRequested(root.selectedState.lastNode.chapterId, root.selectedState.lastNode.id)
+            }
+            Repeater {
+                model: root.selectedRelation ? root.relationEvents : []
+                delegate: DK.Button {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: "第 " + modelData.chapterNumber + " 章 · " + modelData.title
+                    compact: true
+                    onClicked: root.eventSelected(modelData.id)
+                }
+            }
+            Text {
+                visible: !!root.selectedNode
+                Layout.fillWidth: true
+                text: root.selectedNode ? (root.selectedNode.kind || "对象") + " · 此位置关联 "
+                      + root.activeEdges.filter(relation => (relation.fromType + ":" + relation.from === root.selectedNodeKey)
+                          || (relation.toType + ":" + relation.to === root.selectedNodeKey)).length + " 条" : ""
+                color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+            }
+            DK.Button {
+                visible: !!root.selectedNode
+                text: root.selectedNode && root.selectedNode.type === "character" ? "打开人物卡" : "打开世界设定"
+                compact: true
+                onClicked: if (root.selectedNode) root.nodeOpenRequested(root.selectedNode.type, root.selectedNode.id)
+            }
+            GridLayout {
+                visible: !!root.selectedRelation
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                columns: 2
+                columnSpacing: 8
+                rowSpacing: 8
+                DK.Field {
+                    Layout.fillWidth: true; dense: true; fieldHeight: 34
+                    label: "关系类型"; value: root.selectedRelation ? root.selectedRelation.label || "" : ""
+                    onEdited: if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "label", text)
+                }
+                DK.ComboBox {
+                    Layout.fillWidth: true
+                    model: ["双向", "起点指向终点"]
+                    currentIndex: root.selectedRelation && root.selectedRelation.direction === "forward" ? 1 : 0
+                    onActivated: if (root.selectedRelation)
+                        root.relationFieldEdited(root.selectedRelation.id, "direction", currentIndex === 1 ? "forward" : "both")
+                }
+                DK.Field {
+                    Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 58
+                    label: "关系背景"; value: root.selectedRelation ? root.selectedRelation.note || "" : ""
+                    onEdited: if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "note", text)
+                }
+            }
+        }
+    }

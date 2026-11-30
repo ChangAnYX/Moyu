@@ -1,0 +1,235 @@
+import QtQuick
+import QtQuick.Layouts
+import MoyuApp
+import DesignKit as DK
+Item {
+    id: root
+    objectName: "loreProgressionPane"
+    readonly property int revision: AppController.storyRevision
+    property string loreId: ""
+    signal relationshipRequested(string id)
+    property var events: revision >= 0 && loreId ? AppController.storyEvents("lore", loreId) : []
+    property string selectedEventId: ""
+    property string timelineAnchor: "latest"
+    property string side: "after"
+    readonly property var selectedEvent: events.find(event => event.id === selectedEventId) || null
+    readonly property var beforePoint: selectedEvent
+        ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
+            beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: "before" }
+        : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
+    readonly property var afterPoint: selectedEvent
+        ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
+            beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: "after" }
+        : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
+    readonly property var beforeState: revision >= 0 ? AppController.loreState(loreId, beforePoint) : ({})
+    readonly property var afterState: revision >= 0 ? AppController.loreState(loreId, afterPoint) : ({})
+    readonly property var shownPoint: side === "before" ? beforePoint : afterPoint
+    readonly property var shownState: side === "before" ? beforeState : afterState
+    readonly property var fields: [
+        { key: "state", label: "此刻状态" }, { key: "desc", label: "核心概述" },
+        { key: "rule", label: "规则与条件" }, { key: "limits", label: "限制 / 代价" }
+    ]
+    function display(value) { return value === undefined || value === null || value === "" ? "未设置" : String(value) }
+    function sourceLabel(source) {
+        if (!source || !source.chapterId) return "起点"
+        return "第 " + (AppController.chapterById(source.chapterId).number || "?") + " 章"
+    }
+    onLoreIdChanged: selectedEventId = events.length ? events[events.length - 1].id : ""
+    onEventsChanged: if (selectedEventId && !events.some(event => event.id === selectedEventId))
+        selectedEventId = events.length ? events[events.length - 1].id : ""
+
+    DK.ScrollView {
+        anchors.fill: parent
+        clip: true
+        contentWidth: availableWidth
+        ColumnLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            spacing: 0
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 17
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text { text: "设定进程"; color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "只显示已确认变化；没有节点的章节沿用此前状态。"
+                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                    }
+                }
+                DK.Button {
+                    text: "去章节大纲记变化 →"
+                    compact: true
+                    onClicked: {
+                        if (root.selectedEvent)
+                            AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
+                        else AppController.module = "outline"
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                spacing: 17
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 340
+                    spacing: 6
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 6
+                        Layout.preferredHeight: 28
+                        Text { text: "●"; color: "#99bbae"; font.pixelSize: 13 }
+                        Text { text: "故事起点"; color: "#a6c5b8"; font.pixelSize: 10 }
+                    }
+                    Repeater {
+                        model: root.events
+                        delegate: Rectangle {
+                            id: eventCard
+                            required property var modelData
+                            readonly property bool active: root.selectedEventId === modelData.id
+                            Layout.fillWidth: true
+                            implicitHeight: eventTexts.implicitHeight + 18
+                            color: active ? "#344b44" : "#2b393f"
+                            border.color: active ? "#91bda9" : "#45575d"
+                            ColumnLayout {
+                                id: eventTexts
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 9
+                                spacing: 3
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "第 " + eventCard.modelData.chapterNumber + " 章 · " + eventCard.modelData.title
+                                    color: "#a8c9c7"; font.pixelSize: 10; wrapMode: Text.Wrap
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: eventCard.modelData.title
+                                    color: DK.Theme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: eventCard.modelData.note || "已确认的剧情事实"
+                                    color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.selectedEventId = eventCard.modelData.id
+                            }
+                        }
+                    }
+                    Text {
+                        visible: root.events.length === 0
+                        Layout.fillWidth: true
+                        text: "尚无已确认变化。提到这条设定不等于它发生了变化。"
+                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 550
+                    implicitHeight: resolvedContent.implicitHeight + 15
+                    color: "transparent"
+                    Rectangle { width: 1; height: parent.height; color: "#4a605d" }
+                    ColumnLayout {
+                        id: resolvedContent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: 17
+                        spacing: 0
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: 10
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Text { text: "该位置的设定结果"; color: "#a8c8bc"; font.pixelSize: 9 }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.selectedEvent ? "第 " + root.selectedEvent.chapterNumber + " 章 · 事件" + (root.side === "before" ? "前" : "后")
+                                          : root.timelineAnchor === "start" ? "故事起点" : "最新位置"
+                                    color: DK.Theme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
+                                }
+                            }
+                            RowLayout {
+                                visible: !!root.selectedEvent
+                                spacing: 3
+                                DK.Button {
+                                    text: "事件前"; compact: true; Layout.preferredHeight: 25
+                                    onClicked: root.side = "before"
+                                }
+                                DK.Button {
+                                    text: "事件后"; compact: true; Layout.preferredHeight: 25
+                                    onClicked: root.side = "after"
+                                }
+                            }
+                        }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#435751" }
+                        Text {
+                            visible: !!root.selectedEvent
+                            Layout.fillWidth: true
+                            Layout.topMargin: 9
+                            Layout.bottomMargin: 3
+                            text: root.selectedEvent ? root.selectedEvent.note || "已确认的剧情事实" : ""
+                            color: "#aecbc1"; font.pixelSize: 10; wrapMode: Text.Wrap
+                        }
+                        Repeater {
+                            model: root.fields
+                            delegate: ColumnLayout {
+                                id: loreField
+                                required property var modelData
+                                readonly property var fieldSource: root.shownState.sources
+                                    ? root.shownState.sources[modelData.key] : null
+                                readonly property bool hasSource: !!(fieldSource && fieldSource.chapterId && fieldSource.id)
+                                Layout.fillWidth: true
+                                Layout.topMargin: 10
+                                Layout.bottomMargin: 10
+                                spacing: 5
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.label
+                                        color: "#a8cabe"; font.pixelSize: 10
+                                    }
+                                    Text {
+                                        visible: !loreField.hasSource
+                                        text: "起点"
+                                        color: DK.Theme.dim; font.pixelSize: 9
+                                    }
+                                    DK.Button {
+                                        visible: loreField.hasSource
+                                        text: root.sourceLabel(loreField.fieldSource)
+                                        sourceLink: true
+                                        onClicked: AppController.openEventSource(loreField.fieldSource.chapterId,
+                                                                               loreField.fieldSource.id)
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.display(root.shownState[modelData.key])
+                                    color: DK.Theme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                }
+                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40524d" }
+                            }
+                        }
+                        DK.Button {
+                            visible: !!root.selectedEvent
+                            Layout.topMargin: 12
+                            text: "查看本章变化记录 →"; compact: true
+                            onClicked: AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
