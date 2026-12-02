@@ -43,6 +43,7 @@ struct SmokeState {
     int outlineRowsBeforeCollapse = 0;
     int waitTicks = 0;
     int stableTicks = 0;
+    qreal dockWidthBeforeResize = 0;
     QString waitingName;
     QRectF waitingRect;
     bool passed = true;
@@ -66,7 +67,9 @@ bool runModelSmoke(AppController &controller)
         ThemeStore theme(path);
         check(theme.config().value(QStringLiteral("themeId")).toString() == QLatin1String("dark"),
               "theme defaults to dark");
-        check(theme.setStyleId(QStringLiteral("sharp"))
+        check(theme.config().value(QStringLiteral("cornerRadius")).toInt() == 8,
+              "theme defaults to an eight-pixel corner radius");
+        check(theme.setCornerRadius(13)
                   && theme.setThemeId(QStringLiteral("light"))
                   && theme.setColor(QStringLiteral("designKit"), QStringLiteral("blue"),
                                     QStringLiteral("#ABCDEF"))
@@ -76,8 +79,9 @@ bool runModelSmoke(AppController &controller)
                   && theme.setMetric(QStringLiteral("designKit"),
                                      QStringLiteral("buttonHeight"), 42)
                   && theme.flush(),
-              "theme writes chosen presets and overrides");
-        check(!theme.setColor(QStringLiteral("designKit"), QStringLiteral("unknown"),
+              "theme writes corner radius, palette and overrides");
+        check(!theme.setCornerRadius(-1) && !theme.setCornerRadius(33)
+                  && !theme.setColor(QStringLiteral("designKit"), QStringLiteral("unknown"),
                               QStringLiteral("#123456"))
                   && !theme.setColor(QStringLiteral("designKit"), QStringLiteral("blue"),
                                      QStringLiteral("invalid"))
@@ -86,7 +90,9 @@ bool runModelSmoke(AppController &controller)
               "theme rejects invalid overrides");
         ThemeStore restored(path);
         const QVariantMap saved = restored.config();
-        check(saved.value(QStringLiteral("styleId")).toString() == QLatin1String("sharp")
+        check(saved.value(QStringLiteral("schemaVersion")).toInt() == 2
+                  && saved.value(QStringLiteral("cornerRadius")).toInt() == 13
+                  && !saved.contains(QStringLiteral("styleId"))
                   && saved.value(QStringLiteral("themeId")).toString() == QLatin1String("light")
                   && saved.value(QStringLiteral("designKit")).toMap()
                          .value(QStringLiteral("colors")).toMap()
@@ -111,8 +117,7 @@ bool runModelSmoke(AppController &controller)
         restored.resetOverrides();
         check(restored.config().value(QStringLiteral("designKit")).toMap()
                   .value(QStringLiteral("metrics")).toMap().isEmpty()
-                  && restored.config().value(QStringLiteral("styleId")).toString()
-                         == QLatin1String("sharp"),
+                  && restored.config().value(QStringLiteral("cornerRadius")).toInt() == 13,
               "reset overrides keeps theme selection");
         check(restored.flush(), "reset overrides are persisted");
 
@@ -120,11 +125,11 @@ bool runModelSmoke(AppController &controller)
         const bool opened = partial.open(QIODevice::WriteOnly | QIODevice::Truncate);
         check(opened, "partial theme test file opens");
         if (opened) {
-            partial.write(R"({"schemaVersion":1,"designKit":{"colors":{"blue":"#123456","unknown":"#ffffff"},"metrics":{"buttonHeight":39}}})");
+            partial.write(R"({"schemaVersion":2,"designKit":{"colors":{"blue":"#123456","unknown":"#ffffff"},"metrics":{"buttonHeight":39}}})");
             partial.close();
             ThemeStore fallback(path);
             const QVariantMap loaded = fallback.config();
-            check(loaded.value(QStringLiteral("styleId")).toString() == QLatin1String("soft")
+            check(loaded.value(QStringLiteral("cornerRadius")).toInt() == 8
                       && loaded.value(QStringLiteral("themeId")).toString() == QLatin1String("dark")
                       && loaded.value(QStringLiteral("designKit")).toMap()
                              .value(QStringLiteral("colors")).toMap().size() == 1
@@ -132,6 +137,28 @@ bool runModelSmoke(AppController &controller)
                              .value(QStringLiteral("metrics")).toMap()
                              .value(QStringLiteral("buttonHeight")).toInt() == 39,
                   "partial theme falls back to defaults and ignores unknown tokens");
+        }
+        QFile legacy(path);
+        const bool legacyOpened = legacy.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        check(legacyOpened, "legacy theme test file opens");
+        if (legacyOpened) {
+            legacy.write(R"({"schemaVersion":1,"styleId":"sharp","designKit":{"colors":{"blue":"#123456","background":"#010203"},"metrics":{"controlRadius":5,"sectionSpacing":19,"buttonHeight":42}}})");
+            legacy.close();
+            ThemeStore migrated(path);
+            const QVariantMap loaded = migrated.config();
+            check(loaded.value(QStringLiteral("schemaVersion")).toInt() == 2
+                      && loaded.value(QStringLiteral("cornerRadius")).toInt() == 5
+                      && !loaded.contains(QStringLiteral("styleId"))
+                      && loaded.value(QStringLiteral("designKit")).toMap()
+                             .value(QStringLiteral("colors")).toMap()
+                             .value(QStringLiteral("blue")).toString() == QLatin1String("#123456")
+                      && loaded.value(QStringLiteral("app")).toMap()
+                             .value(QStringLiteral("colors")).toMap()
+                             .value(QStringLiteral("background")).toString() == QLatin1String("#010203")
+                      && loaded.value(QStringLiteral("app")).toMap()
+                             .value(QStringLiteral("metrics")).toMap()
+                             .value(QStringLiteral("sectionSpacing")).toInt() == 19,
+                  "legacy theme migrates radius and application tokens");
         }
         QFile invalid(path);
         const bool invalidOpened = invalid.open(QIODevice::WriteOnly | QIODevice::Truncate);
@@ -159,6 +186,10 @@ bool runModelSmoke(AppController &controller)
     commands.goBack();
     check(navigation.module() == QStringLiteral("project") && !commands.canGoBack(),
           "back returns to the previous module without recording a loop");
+    commands.executeCommand(QStringLiteral("nav.setting"));
+    commands.revertFailedNavigation(AppController::ProjectModule);
+    check(navigation.module() == QStringLiteral("project") && !commands.canGoBack(),
+          "failed navigation leaves no entry in back history");
     commands.setQuery(QStringLiteral("章节"));
     check(commands.results().size() == 1
               && commands.results().first().toMap().value(QStringLiteral("id"))
@@ -765,6 +796,8 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
     auto state = std::make_shared<SmokeState>();
     state->directory = outputDirectory;
     state->exitCode = &exitCode;
+    if (qEnvironmentVariableIntValue("MOYU_UI_SMOKE_STATUS_ONLY") != 0)
+        state->stage = 59;
     if (!QDir().mkpath(outputDirectory)) {
         exitCode = 1;
         qWarning() << "Cannot create UI smoke output directory" << outputDirectory;
@@ -873,6 +906,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                      [timer, state, window, &app, &controller, capture, clickItem, awaitItem, dragItem] {
         switch (state->stage++) {
         case 0:
+            controller.selectProject(QStringLiteral("p-demo"));
             controller.setModule(QStringLiteral("setting"));
             break;
         case 1: {
@@ -890,7 +924,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                 qWarning() << "UI smoke FPS indicator is missing or invalid" << fpsText;
             }
             QObject *settings = window->findChild<QObject *>("settingsPage");
-            if (!settings || !settings->setProperty("charactersTab", true)) {
+            if (!settings || !settings->setProperty("currentTab", AppController::SettingCharacters)) {
                 state->passed = false;
                 qWarning() << "UI smoke could not open character tab";
             }
@@ -900,7 +934,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             capture(QStringLiteral("characters"));
             clickItem(QStringLiteral("relationshipGraphTab"));
             QObject *settings = window->findChild<QObject *>("settingsPage");
-            if (!settings || !settings->property("relationshipTab").toBool()) {
+            if (!settings || settings->property("currentTab").toInt() != AppController::SettingRelationships) {
                 state->passed = false;
                 qWarning() << "UI smoke could not open relationship graph";
             }
@@ -909,7 +943,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
         case 3:
             capture(QStringLiteral("relationship-graph"));
             if (QObject *settings = window->findChild<QObject *>("settingsPage")) {
-                if (!settings->property("relationshipTab").toBool()) {
+                if (settings->property("currentTab").toInt() != AppController::SettingRelationships) {
                     state->passed = false;
                     qWarning() << "UI smoke relationship graph did not remain open";
                 }
@@ -1013,7 +1047,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             }
             capture(QStringLiteral("chapter-closed"));
             clickItem(QStringLiteral("outlineDrawerToggle"));
-            if (!controller.outlineDrawerVisible()) {
+            if (controller.outlineDrawerState() != AppController::DrawerOpen) {
                 state->passed = false;
                 qWarning() << "UI smoke chapter outline did not open";
             }
@@ -1025,7 +1059,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                 qWarning() << "UI smoke chapter cast entry is missing";
             }
             clickItem(QStringLiteral("outlineDrawerClose"));
-            if (controller.outlineDrawerVisible()) {
+            if (controller.outlineDrawerState() != AppController::DrawerClosed) {
                 state->passed = false;
                 qWarning() << "UI smoke chapter outline did not close";
             }
@@ -1204,7 +1238,7 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             clickItem(QStringLiteral("outlineDrawerToggle"));
             break;
         case 30:
-            if (!controller.outlineDrawerVisible()) {
+            if (controller.outlineDrawerState() != AppController::DrawerOpen) {
                 state->passed = false;
                 qWarning() << "UI smoke chapter outline drawer did not open";
             }
@@ -1440,12 +1474,14 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
         }
         case 55: {
             QObject *dialog = window->findChild<QObject *>(QStringLiteral("appearanceDialog"));
-            QObject *stylePicker = window->findChild<QObject *>(QStringLiteral("appearanceStylePicker"));
+            QObject *radiusInput = window->findChild<QObject *>(QStringLiteral("appearanceCornerRadius"));
             QObject *themePicker = window->findChild<QObject *>(QStringLiteral("appearanceThemePicker"));
             QQuickItem *railButton = findVisualItem(window->contentItem(),
                                                    QStringLiteral("toggleRail"));
+            QObject *buttonBackground = railButton
+                ? railButton->property("background").value<QQuickItem *>() : nullptr;
             if (!dialog || !dialog->property("visible").toBool()
-                || !stylePicker || !themePicker || !railButton) {
+                || !radiusInput || !themePicker || !buttonBackground) {
                 state->passed = false;
                 qWarning() << "UI smoke appearance dialog did not open correctly";
                 QTest::keyClick(window, Qt::Key_Escape);
@@ -1453,31 +1489,31 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                 break;
             }
             capture(QStringLiteral("appearance-dialog"));
-            const int originalStyle = stylePicker->property("currentIndex").toInt();
+            const int originalRadius = radiusInput->property("text").toString().toInt();
             const int originalTheme = themePicker->property("currentIndex").toInt();
-            const qreal originalButtonHeight = railButton->implicitHeight();
+            const qreal originalButtonRadius = buttonBackground->property("radius").toReal();
             const QColor originalWindowColor = window->color();
-            const int nextStyle = originalStyle == 1 ? 0 : 1;
+            const int nextRadius = originalRadius == 16 ? 10 : 16;
             const int nextTheme = originalTheme == 1 ? 0 : 1;
-            stylePicker->setProperty("currentIndex", nextStyle);
-            QMetaObject::invokeMethod(stylePicker, "activated", Q_ARG(int, nextStyle));
+            radiusInput->setProperty("text", QString::number(nextRadius));
+            QMetaObject::invokeMethod(radiusInput, "editingFinished");
             themePicker->setProperty("currentIndex", nextTheme);
             QMetaObject::invokeMethod(themePicker, "activated", Q_ARG(int, nextTheme));
             const QColor expectedColor = nextTheme == 1
                 ? QColor(QStringLiteral("#e8edf5"))
                 : QColor(QStringLiteral("#141619"));
-            if (railButton->implicitHeight() == originalButtonHeight
+            if (buttonBackground->property("radius").toReal() != nextRadius
                 || window->color() != expectedColor) {
                 state->passed = false;
                 qWarning() << "UI smoke appearance switch did not update live"
-                           << railButton->implicitHeight() << window->color();
+                           << buttonBackground->property("radius") << window->color();
             }
             capture(QStringLiteral("appearance-switched"));
-            stylePicker->setProperty("currentIndex", originalStyle);
-            QMetaObject::invokeMethod(stylePicker, "activated", Q_ARG(int, originalStyle));
+            radiusInput->setProperty("text", QString::number(originalRadius));
+            QMetaObject::invokeMethod(radiusInput, "editingFinished");
             themePicker->setProperty("currentIndex", originalTheme);
             QMetaObject::invokeMethod(themePicker, "activated", Q_ARG(int, originalTheme));
-            if (railButton->implicitHeight() != originalButtonHeight
+            if (buttonBackground->property("radius").toReal() != originalButtonRadius
                 || window->color() != originalWindowColor) {
                 state->passed = false;
                 qWarning() << "UI smoke appearance switch did not restore";
@@ -1513,6 +1549,173 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                 state->passed = false;
                 qWarning() << "UI smoke did not restore from minimize";
             }
+            clickItem(QStringLiteral("statusToggleRail"));
+            break;
+        case 60:
+            if (controller.railVisible()) {
+                state->passed = false;
+                qWarning() << "UI smoke status bar did not collapse sidebar";
+            }
+            clickItem(QStringLiteral("statusToggleRail"));
+            break;
+        case 61:
+            if (!controller.railVisible()) {
+                state->passed = false;
+                qWarning() << "UI smoke status bar did not expand sidebar";
+            }
+            clickItem(QStringLiteral("statusToggleAi"));
+            break;
+        case 62: {
+            if (!awaitItem(QStringLiteral("aiDockResizeHandle"))) return;
+            QQuickItem *handle = findVisualItem(window->contentItem(),
+                                                QStringLiteral("aiDockResizeHandle"));
+            QQuickItem *layout = findVisualItem(window->contentItem(),
+                                                QStringLiteral("appLayout"));
+            if (!handle || !layout || !controller.aiVisible()) {
+                state->passed = false;
+                qWarning() << "UI smoke AI resize handle is missing";
+                break;
+            }
+            state->dockWidthBeforeResize = layout->property("dockWidth").toReal();
+            const QPoint from = handle->mapToScene(QPointF(handle->width() / 2,
+                                                          handle->height() / 2)).toPoint();
+            const QPoint to = from - QPoint(110, 0);
+            QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, from);
+            for (int step = 1; step <= 10; ++step)
+                QTest::mouseMove(window, from + (to - from) * step / 10, 12);
+            QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, to);
+            break;
+        }
+        case 63: {
+            QQuickItem *layout = findVisualItem(window->contentItem(),
+                                                QStringLiteral("appLayout"));
+            if (!layout || layout->property("dockWidth").toReal()
+                               < state->dockWidthBeforeResize + 80) {
+                state->passed = false;
+                qWarning() << "UI smoke AI dock did not widen after dragging";
+            }
+            capture(QStringLiteral("status-bar-ai-resized"));
+            clickItem(QStringLiteral("statusToggleAi"));
+            break;
+        }
+        case 64:
+            if (controller.aiVisible()) {
+                state->passed = false;
+                qWarning() << "UI smoke status bar did not collapse AI dock";
+            }
+            clickItem(QStringLiteral("statusToggleAi"));
+            break;
+        case 65: {
+            QQuickItem *layout = findVisualItem(window->contentItem(),
+                                                QStringLiteral("appLayout"));
+            if (!controller.aiVisible() || !layout
+                || layout->property("dockWidth").toReal()
+                       < state->dockWidthBeforeResize + 80) {
+                state->passed = false;
+                qWarning() << "UI smoke AI dock width was not restored";
+            }
+            controller.notifyUser(QStringLiteral("状态栏测试消息"));
+            clickItem(QStringLiteral("statusMessagesButton"));
+            break;
+        }
+        case 66: {
+            QObject *popup = window->findChild<QObject *>(QStringLiteral("statusMessagesPopup"));
+            QObject *bar = window->findChild<QObject *>(QStringLiteral("statusBar"));
+            if (!popup || !popup->property("visible").toBool() || !bar
+                || bar->property("messageCount").toInt() < 1
+                || bar->property("unreadCount").toInt() != 0) {
+                state->passed = false;
+                qWarning() << "UI smoke status messages did not open or record toast";
+            }
+            capture(QStringLiteral("status-messages"));
+            clickItem(QStringLiteral("statusClearMessages"));
+            break;
+        }
+        case 67: {
+            QObject *bar = window->findChild<QObject *>(QStringLiteral("statusBar"));
+            if (!bar || bar->property("messageCount").toInt() != 0
+                || !findVisualItem(window->contentItem(),
+                                   QStringLiteral("statusMessagesEmpty"))) {
+                state->passed = false;
+                qWarning() << "UI smoke status messages did not clear";
+            }
+            QTest::keyClick(window, Qt::Key_Escape);
+            break;
+        }
+        case 68:
+            controller.setAiVisible(false);
+            controller.setModule(QStringLiteral("setting"));
+            break;
+        case 69: {
+            if (!awaitItem(QStringLiteral("settingsPage"))) return;
+            QObject *settings = window->findChild<QObject *>(QStringLiteral("settingsPage"));
+            if (!settings || !settings->setProperty("currentTab", AppController::SettingCharacters)) {
+                state->passed = false;
+                qWarning() << "UI smoke could not open character details";
+            }
+            break;
+        }
+        case 70: {
+            if (!awaitItem(QStringLiteral("characterDetailsScroll"))) return;
+            QQuickItem *view = findVisualItem(window->contentItem(),
+                                              QStringLiteral("characterDetailsScroll"));
+            QQuickItem *bar = findVisualItem(window->contentItem(),
+                QStringLiteral("characterDetailsScrollVerticalScrollBar"));
+            QQuickItem *thumb = bar ? findVisualItem(bar,
+                QStringLiteral("scrollBarVerticalThumb")) : nullptr;
+            if (!view || !bar || !thumb || !bar->parentItem()
+                || view->property("rightPadding").toReal() != 0
+                || std::abs((bar->x() + bar->width())
+                            - bar->parentItem()->width()) > 2
+                || std::abs(bar->mapToScene(QPointF(0, 0)).y()
+                            - view->mapToScene(QPointF(0, 0)).y()) > 1
+                || std::abs(bar->mapToScene(QPointF(0, bar->height())).y()
+                            - view->mapToScene(QPointF(0, view->height())).y()) > 1
+                || bar->mapToScene(QPointF(bar->width(), 0)).x()
+                       - view->mapToScene(QPointF(view->width(), 0)).x() < 10
+                || thumb->width() > 4) {
+                state->passed = false;
+                qWarning() << "UI smoke character scroll bar geometry is wrong";
+            }
+            capture(QStringLiteral("character-scroll-edge"));
+            if (bar && thumb) {
+                const QPoint hoverPoint = bar->mapToScene(QPointF(bar->width() - 2,
+                                                                  thumb->height() / 2)).toPoint();
+                QTest::mouseMove(window, hoverPoint);
+            }
+            break;
+        }
+        case 71: {
+            QQuickItem *bar = findVisualItem(window->contentItem(),
+                QStringLiteral("characterDetailsScrollVerticalScrollBar"));
+            QQuickItem *thumb = bar ? findVisualItem(bar,
+                QStringLiteral("scrollBarVerticalThumb")) : nullptr;
+            if (!bar || !thumb || !bar->property("hovered").toBool()
+                || thumb->width() < 7) {
+                state->passed = false;
+                qWarning() << "UI smoke character scroll bar did not expand on hover";
+            }
+            capture(QStringLiteral("character-scroll-hover"));
+            break;
+        }
+        case 72: {
+            QObject *settings = window->findChild<QObject *>(QStringLiteral("settingsPage"));
+            if (!settings || !settings->setProperty("characterView", 1)) {
+                state->passed = false;
+                qWarning() << "UI smoke could not switch character details";
+            }
+            break;
+        }
+        case 73: {
+            QQuickItem *oldBar = findVisualItem(window->contentItem(),
+                QStringLiteral("characterDetailsScrollVerticalScrollBar"));
+            if (oldBar) {
+                state->passed = false;
+                qWarning() << "UI smoke hidden character scroll bar remained visible";
+            }
+            break;
+        }
+        case 74:
             timer->stop();
             qInfo() << "UI smoke result" << (state->passed ? "PASS" : "FAIL");
             if (state->passed)
@@ -1595,16 +1798,56 @@ void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
         case 1: {
             if (!need(QStringLiteral("settingsPage"))) return;
             QObject *settings = window->findChild<QObject *>("settingsPage");
-            if (!settings || !settings->setProperty("charactersTab", true)
-                || !settings->setProperty("characterProgression", true)) state->passed = false;
+            if (!settings || !settings->setProperty("currentTab", AppController::SettingCharacters)
+                || !settings->setProperty("characterView", 1)) state->passed = false;
+            controller.setSelectedCharacterId(QStringLiteral("ling"));
             break;
         }
         case 2:
             if (!need(QStringLiteral("characterProgressionPane"))) return;
             capture(QStringLiteral("character-progression"));
-            window->findChild<QObject *>("settingsPage")->setProperty("charactersTab", false);
-            window->findChild<QObject *>("settingsPage")->setProperty("loreProgression", true);
+            click(QStringLiteral("locateLastCharacterEvent"));
+            state->stage = 100;
             break;
+        case 100: {
+            QQuickItem *progression = findVisualItem(window->contentItem(), QStringLiteral("characterProgressionPane"));
+            QQuickItem *scroll = findVisualItem(window->contentItem(), QStringLiteral("characterProgressionScroll"));
+            QQuickItem *flickable = scroll ? qobject_cast<QQuickItem *>(scroll->property("contentItem").value<QObject *>()) : nullptr;
+            const QVariant data = progression ? progression->property("events") : QVariant();
+            const QVariantList events = data.metaType() == QMetaType::fromType<QJSValue>()
+                ? data.value<QJSValue>().toVariant().toList() : data.toList();
+            const QString lastId = events.isEmpty() ? QString() : events.constLast().toMap().value("id").toString();
+            QQuickItem *lastRow = findVisualItem(window->contentItem(), QStringLiteral("characterProgressionEvent-") + lastId);
+            const qreal top = lastRow && flickable ? lastRow->mapToItem(flickable, QPointF()).y() : -1;
+            if (!progression || !flickable || lastId.isEmpty() || !lastRow
+                || progression->property("selectedEventId").toString() != lastId
+                || top < -1 || top >= flickable->height()
+                || flickable->property("contentY").toReal() <= 0) {
+                state->passed = false;
+                qWarning() << "Story UI last event did not scroll into view" << lastId << top;
+            } else {
+                qInfo() << "Story UI last event selected and scrolled into view" << lastId << top;
+            }
+            capture(QStringLiteral("character-last-event"));
+            if (flickable) flickable->setProperty("contentY", 0);
+            QMetaObject::invokeMethod(progression, "locateLastEvent");
+            state->stage = 101;
+            break;
+        }
+        case 101: {
+            QQuickItem *scroll = findVisualItem(window->contentItem(), QStringLiteral("characterProgressionScroll"));
+            QObject *flickable = scroll ? scroll->property("contentItem").value<QObject *>() : nullptr;
+            if (!flickable || flickable->property("contentY").toReal() <= 0) {
+                state->passed = false;
+                qWarning() << "Story UI locating an already selected last event did not scroll";
+            } else {
+                qInfo() << "Story UI locating an already selected last event scrolled successfully";
+            }
+            window->findChild<QObject *>("settingsPage")->setProperty("currentTab", AppController::SettingLore);
+            window->findChild<QObject *>("settingsPage")->setProperty("loreView", 1);
+            state->stage = 3;
+            break;
+        }
         case 3:
             if (!need(QStringLiteral("loreProgressionPane"))) return;
             capture(QStringLiteral("lore-progression"));
@@ -1757,9 +2000,8 @@ void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             controller.setModule(QStringLiteral("setting"));
             QObject *settings = window->findChild<QObject *>("settingsPage");
             if (settings) {
-                settings->setProperty("relationshipTab", false);
-                settings->setProperty("charactersTab", true);
-                settings->setProperty("characterProgression", true);
+                settings->setProperty("currentTab", AppController::SettingCharacters);
+                settings->setProperty("characterView", 1);
             } else state->passed = false;
             break;
         }
@@ -1813,8 +2055,8 @@ void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             if (!need(QStringLiteral("settingsPage"))) return;
             QObject *settings = window->findChild<QObject *>("settingsPage");
             if (controller.module() != QStringLiteral("setting") || !settings
-                || !settings->property("charactersTab").toBool()
-                || !settings->property("characterProgression").toBool()
+                || settings->property("currentTab").toInt() != AppController::SettingCharacters
+                || settings->property("characterView").toInt() != 1
                 || controller.selectedCharacterId().isEmpty()) state->passed = false;
             controller.setModule(QStringLiteral("ideas"));
             break;
@@ -1829,6 +2071,198 @@ void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             app.quit();
             break;
         }
+    });
+    timer->start();
+}
+
+void runWelcomeUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
+                       AppController &controller, const QString &outputDirectory,
+                       int &exitCode)
+{
+    QQuickWindow *window = engine.rootObjects().isEmpty()
+        ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    if (!window || !QDir().mkpath(outputDirectory)) {
+        exitCode = 1;
+        QTimer::singleShot(0, &app, [&app] { app.exit(1); });
+        return;
+    }
+
+    struct State {
+        int stage = 0;
+        int waits = 0;
+        int frames = 0;
+        bool passed = true;
+        bool underlineChecked = false;
+        bool underlineMoving = false;
+        bool segmentedChecked = false;
+        bool segmentedMoving = false;
+    };
+    auto state = std::make_shared<State>();
+    auto *timer = new QTimer(window);
+    timer->setInterval(180);
+    const auto item = [window](const char *name) {
+        return findVisualItem(window->contentItem(), QString::fromLatin1(name));
+    };
+    const auto child = [item](const char *page, const char *name) {
+        QQuickItem *parent = item(page);
+        return parent ? parent->findChild<QQuickItem *>(QString::fromLatin1(name)) : nullptr;
+    };
+    const auto click = [window, item](const char *name) {
+        QQuickItem *target = item(name);
+        if (!target) return false;
+        const QPoint point = target->mapToScene(QPointF(target->width() / 2,
+                                                         target->height() / 2)).toPoint();
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
+        return true;
+    };
+    const auto capture = [window, outputDirectory](const char *name) {
+        const QImage image = window->grabWindow();
+        return !image.isNull() && image.save(QDir(outputDirectory).filePath(
+            QString::fromLatin1(name) + QStringLiteral(".png")));
+    };
+    QObject::connect(timer, &QTimer::timeout, window,
+                     [timer, state, window, &app, &controller, &exitCode,
+                      item, child, click, capture] {
+        QQuickItem *layout = item("appLayout");
+        const auto need = [state, item](const char *name) {
+            if (item(name)) return true;
+            if (++state->waits > 25) {
+                state->passed = false;
+                qWarning() << "Welcome UI item unavailable" << name;
+            }
+            return false;
+        };
+        if (!layout || state->waits > 25) {
+            state->passed = false;
+            state->stage = 14;
+        }
+        switch (state->stage) {
+        case 0:
+            if (!need("welcomeIdeas")) return;
+            state->passed &= layout->property("welcomeVisible").toBool()
+                && !item("leftSideBar") && capture("welcome-works")
+                && click("welcomeIdeas");
+            break;
+        case 1: {
+            if (!need("welcomeIdeasPage")) return;
+            state->passed &= layout->property("inboxVisible").toBool()
+                && !item("leftSideBar") && capture("welcome-inbox");
+            if (QQuickItem *welcome = item("welcomePage"))
+                welcome->setProperty("viewIndex", 0);
+            break;
+        }
+        case 2:
+            if (!need("welcomeContinue")) return;
+            state->passed &= click("welcomeContinue");
+            break;
+        case 3:
+            if (!need("projectPage")) return;
+            if (!child("projectPage", "underlineSelectionLine")) {
+                if (++state->waits <= 25) return;
+                state->passed = false;
+                qWarning() << "Underline selection item unavailable";
+                break;
+            }
+            if (++state->frames < 3) return;
+            if (!need("sidebar-nav-ideas")) return;
+            state->passed &= !layout->property("welcomeVisible").toBool()
+                && !item("projectPicker") && capture("project-workbench");
+            if (QQuickItem *line = child("projectPage", "underlineSelectionLine")) {
+                const qreal start = line->x();
+                item("projectPage")->setProperty("viewIndex", 1);
+                QTimer::singleShot(90, window, [state, line, start] {
+                    const qreal target = line->property("targetX").toReal();
+                    state->underlineMoving = line->property("ready").toBool()
+                        && line->x() > start + 1 && line->x() < target - 1;
+                    state->underlineChecked = true;
+                });
+            }
+            break;
+        case 4:
+            if (!state->underlineChecked) {
+                if (++state->waits <= 25) return;
+                qWarning() << "Underline animation sample unavailable";
+            }
+            state->passed &= state->underlineMoving && click("sidebar-nav-ideas");
+            break;
+        case 5:
+            if (!need("ideasPage")) return;
+            state->passed &= !layout->property("welcomeVisible").toBool()
+                && item("leftSideBar")
+                && layout->property("shownModule").toString() == QStringLiteral("ideas")
+                && capture("workspace-inbox") && click("sidebar-nav-project");
+            break;
+        case 6:
+            if (layout->property("shownModule").toString() != QStringLiteral("project")) {
+                if (++state->waits <= 25) return;
+                qWarning() << "Welcome UI project return did not settle"
+                           << controller.module() << layout->property("shownModule");
+            }
+            state->passed &= layout->property("shownModule").toString() == QStringLiteral("project")
+                && click("sidebar-nav-outline");
+            break;
+        case 7:
+            if (!item("outlinePage") || !child("outlinePage", "segmentedSelection")
+                    || layout->property("shownModule").toString() != QStringLiteral("outline")) {
+                if (++state->waits <= 25) return;
+                qWarning() << "Welcome UI outline did not settle"
+                           << controller.module() << layout->property("shownModule")
+                           << bool(item("outlinePage"))
+                           << bool(child("outlinePage", "segmentedSelection"));
+                state->passed = false;
+                break;
+            }
+            if (++state->frames < 6) return;
+            if (QQuickItem *selection = child("outlinePage", "segmentedSelection")) {
+                const qreal start = selection->x();
+                item("outlinePage")->setProperty("tier", 0);
+                QTimer::singleShot(90, window, [state, selection, start] {
+                    const qreal target = selection->property("targetX").toReal();
+                    state->segmentedMoving = selection->property("ready").toBool()
+                        && selection->x() < start - 1 && selection->x() > target + 1;
+                    state->segmentedChecked = true;
+                });
+            }
+            break;
+        case 8:
+            if (!state->segmentedChecked) {
+                if (++state->waits <= 25) return;
+                qWarning() << "Segmented animation sample unavailable";
+            }
+            state->passed &= state->segmentedMoving && click("sidebar-nav-project");
+            break;
+        case 9:
+            if (layout->property("shownModule").toString() != QStringLiteral("project")) return;
+            state->passed &= click("titleFileMenu");
+            break;
+        case 10:
+            if (!need("titleSwitchProject-p2")) return;
+            state->passed &= click("titleSwitchProject-p2");
+            break;
+        case 11:
+            state->passed &= controller.currentProjectId() == QStringLiteral("p2")
+                && click("titleFileMenu");
+            break;
+        case 12:
+            if (!need("titleWelcomeMenuItem")) return;
+            state->passed &= click("titleWelcomeMenuItem");
+            break;
+        case 13:
+            state->passed &= layout->property("welcomeVisible").toBool()
+                && !item("leftSideBar") && capture("returned-welcome");
+            break;
+        }
+        if (!state->passed || state->stage >= 13) {
+            timer->stop();
+            qInfo() << "Welcome UI smoke result" << (state->passed ? "PASS" : "FAIL")
+                    << "at stage" << state->stage;
+            if (!state->passed) exitCode = 1;
+            window->close();
+            app.quit();
+            return;
+        }
+        state->waits = 0;
+        ++state->stage;
     });
     timer->start();
 }
@@ -2045,9 +2479,8 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
         QObject *settings = window->findChild<QObject *>("settingsPage");
         if (state->phase == 1) {
             if (!window->isExposed() || !settings) return;
-            settings->setProperty("relationshipTab", false);
-            settings->setProperty("charactersTab", true);
-            settings->setProperty("characterProgression", false);
+            settings->setProperty("currentTab", AppController::SettingCharacters);
+            settings->setProperty("characterView", 0);
             struct Candidate {
                 QString id;
                 int eventCount = 0;
@@ -2184,7 +2617,7 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
                 stop(true);
                 return;
             }
-            settings->setProperty("characterProgression", true);
+            settings->setProperty("characterView", 1);
             state->readyAtNs = now + 300000000LL;
         } else {
             state->readyAtNs = now + 50000000LL;

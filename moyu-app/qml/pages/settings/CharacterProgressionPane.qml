@@ -4,7 +4,9 @@ import MoyuApp
 import DesignKit as DK
 Item {
     id: root
+    enum DetailState { DetailsExpanded, DetailsCollapsed }
     objectName: "characterProgressionPane"
+    property Item scrollBarEdgeItem: root
     readonly property int revision: AppController.storyRevision
     property string characterId: ""
     signal relationshipRequested(string id)
@@ -14,24 +16,14 @@ Item {
     readonly property var events: progressionData.events || []
     property string selectedEventId: ""
     property string side: "after"
-    property bool compareMode: false
-    property bool detailsOpen: true
+    property int detailState: CharacterProgressionPane.DetailsExpanded
     readonly property var selectedEvent: events.find(event => event.id === selectedEventId) || null
-    readonly property var positions: [{ label: "故事起点", state: progressionData.startState || ({}) }]
-                                     .concat(events.map(event => ({
-                                         label: "第 " + event.chapterNumber + " 章 · " + event.title,
-                                         state: event.afterState
-                                     }))).concat([{ label: "最新位置", state: progressionData.latestState || ({}) }])
     readonly property var shownPoint: selectedEvent ? eventPoint(selectedEvent, side) : { chapterId: "__latest__" }
     readonly property var shownState: selectedEvent
         ? (side === "before" ? selectedEvent.beforeState : selectedEvent.afterState)
         : (progressionData.latestState || ({}))
     readonly property var beforeState: selectedEvent ? selectedEvent.beforeState : (progressionData.latestState || ({}))
     readonly property var afterState: selectedEvent ? selectedEvent.afterState : (progressionData.latestState || ({}))
-    readonly property var compareLeft: revision >= 0 && compareMode
-        ? positions[Math.max(0, leftChoice.currentIndex)].state : ({})
-    readonly property var compareRight: revision >= 0 && compareMode
-        ? positions[Math.max(0, rightChoice.currentIndex)].state : ({})
     readonly property var fields: [
         { key: "appearance", label: "外貌" }, { key: "physique", label: "身材 / 体态" },
         { key: "personality", label: "性格" }, { key: "speech", label: "说话方式" },
@@ -42,6 +34,24 @@ Item {
     function eventPoint(event, eventSide) {
         return { chapterId: event.chapterId, sceneId: event.sceneId || "",
                  beatId: event.beatId || "", order: event.order, side: eventSide }
+    }
+    function locateLastEvent() {
+        if (events.length === 0) return
+        selectedEventId = events[events.length - 1].id
+        Qt.callLater(scrollToSelectedEvent)
+    }
+    function scrollToSelectedEvent() {
+        // Selecting an event expands its details and changes the timeline layout.
+        progressionContent.ensurePolished()
+        const index = events.findIndex(event => event.id === selectedEventId)
+        const row = eventRepeater.itemAt(index)
+        const flickable = progressionScroll.contentItem
+        if (!row || !flickable) return
+        const top = row.mapToItem(flickable.contentItem, 0, 0).y - 12
+        const minimumY = flickable.originY
+        const maximumY = minimumY + Math.max(0, flickable.contentHeight - flickable.height)
+        flickable.cancelFlick()
+        flickable.contentY = Math.max(minimumY, Math.min(top, maximumY))
     }
     function display(value) {
         if (value === undefined || value === null || value === "") return "尚未填写"
@@ -119,10 +129,14 @@ Item {
     }
 
     DK.ScrollView {
+        id: progressionScroll
+        objectName: "characterProgressionScroll"
         anchors.fill: parent
+        scrollBarEdgeItem: root.scrollBarEdgeItem
         clip: true
         contentWidth: availableWidth
         ColumnLayout {
+            id: progressionContent
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -135,10 +149,10 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: "人物进程"; color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("人物进程"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
                     Text {
                         Layout.fillWidth: true
-                        text: "仅确认过的事件成为节点；右侧人物卡是节点前后解析出的状态。"
+                        text: qsTr("仅确认过的事件成为节点；右侧人物卡是节点前后解析出的状态。")
                         color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
@@ -156,14 +170,10 @@ Item {
                     }
                 }
                 DK.Button {
-                    text: "定位最后事件"; compact: true
+                    objectName: "locateLastCharacterEvent"
+                    text: qsTr("定位最后事件"); compact: true
                     enabled: root.events.length > 0
-                    onClicked: root.selectedEventId = root.events[root.events.length - 1].id
-                }
-                DK.Button {
-                    text: "对比位置"; compact: true
-                    active: root.compareMode
-                    onClicked: root.compareMode = !root.compareMode
+                    onClicked: root.locateLastEvent()
                 }
             }
             RowLayout {
@@ -175,12 +185,12 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 425
                     Layout.leftMargin: 10
-                    text: "事件数据"
+                    text: qsTr("事件数据")
                     color: DK.Theme.dim; font.pixelSize: 10
                 }
                 Text {
                     Layout.preferredWidth: 34
-                    text: "节点"
+                    text: qsTr("节点")
                     color: DK.Theme.dim; font.pixelSize: 10
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -188,7 +198,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 575
                     Layout.leftMargin: 12
-                    text: "对应人物卡"
+                    text: qsTr("对应人物卡")
                     color: DK.Theme.dim; font.pixelSize: 10
                 }
             }
@@ -197,17 +207,19 @@ Item {
                 visible: root.events.length === 0
                 Layout.fillWidth: true
                 Layout.topMargin: 14
-                text: "还没有已确认事件。初始资料仍是人物在故事起点的状态；人物出场不会自动产生节点。"
+                text: qsTr("还没有已确认事件。初始资料仍是人物在故事起点的状态；人物出场不会自动产生节点。")
                 color: DK.Theme.muted
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }
             Repeater {
+                id: eventRepeater
                 model: root.events
                 delegate: ColumnLayout {
                     id: eventRow
                     required property var modelData
                     required property int index
+                    objectName: "characterProgressionEvent-" + modelData.id
                     readonly property bool active: root.selectedEventId === modelData.id
                     readonly property var state: active && root.side === "before"
                         ? modelData.beforeState : modelData.afterState
@@ -242,7 +254,7 @@ Item {
                                     spacing: 4
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "第 " + eventRow.modelData.chapterNumber + " 章 · " + (eventRow.modelData.title || "剧情事件")
+                                        text: qsTr("第 ") + eventRow.modelData.chapterNumber + " 章 · " + (eventRow.modelData.title || "剧情事件")
                                         color: "#a8d0d4"; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                     Text {
@@ -259,7 +271,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { root.selectedEventId = eventRow.modelData.id; root.compareMode = false }
+                                    onClicked: root.selectedEventId = eventRow.modelData.id
                                 }
                             }
                             Flow {
@@ -291,7 +303,7 @@ Item {
                                     spacing: 5
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "与此人物有关的变化 · " + root.effectLabels(eventRow.modelData).length + " 项"
+                                        text: qsTr("与此人物有关的变化 · ") + root.effectLabels(eventRow.modelData).length + " 项"
                                         color: "#c7e6d5"; font.pixelSize: 10; font.bold: true
                                     }
                                     Text {
@@ -313,7 +325,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 spacing: 4
                                                 Text { Layout.fillWidth: true; text: modelData.before; color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
-                                                Text { text: "→"; color: DK.Theme.amber; font.pixelSize: 10; font.bold: true }
+                                                DK.Icon { name: "chevronRight"; color: AppTheme.amber; size: 10 }
                                                 Text { Layout.fillWidth: true; text: modelData.after; color: "#d8e9dd"; font.pixelSize: 10; font.bold: true; wrapMode: Text.Wrap }
                                             }
                                         }
@@ -324,17 +336,13 @@ Item {
                         Item {
                             Layout.preferredWidth: 34
                             Layout.fillHeight: true
-                            DK.TimelineTrack {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: eventRow.index === 0 ? 32 : 0
-                                height: eventRow.index === root.events.length - 1 ? Math.max(0, 33 - y) : parent.height - y
-                                width: 2
-                            }
-                            DK.TimelineMarker {
+                            DK.TimelineNode {
+                                anchors.fill: parent
                                 active: eventRow.active
                                 tone: root.eventTone(eventRow.modelData)
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: eventRow.active ? 24 : 25
+                                markerOffset: eventRow.active ? 24 : 25
+                                trackStart: eventRow.index === 0 ? 32 : 0
+                                trackEnd: eventRow.index === root.events.length - 1 ? 33 : height
                             }
                         }
                         Rectangle {
@@ -405,7 +413,7 @@ Item {
                                         anchors.left: parent.left; anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
                                         anchors.leftMargin: 9; anchors.rightMargin: 9
-                                        text: "来源：第 " + eventRow.modelData.chapterNumber + " 章 · " + eventRow.modelData.title
+                                        text: qsTr("来源：第 ") + eventRow.modelData.chapterNumber + " 章 · " + eventRow.modelData.title
                                         color: "#c2ded3"; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                 }
@@ -443,12 +451,12 @@ Item {
                                     columnSpacing: 9
                                     ColumnLayout {
                                         spacing: 3
-                                        Text { text: "阶段"; color: "#9fbcb9"; font.pixelSize: 10 }
+                                        Text { text: qsTr("阶段"); color: "#9fbcb9"; font.pixelSize: 10 }
                                         Text { text: eventRow.state.stage || "初始阶段"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
                                     }
                                     ColumnLayout {
                                         spacing: 3
-                                        Text { text: "状态"; color: "#9fbcb9"; font.pixelSize: 10 }
+                                        Text { text: qsTr("状态"); color: "#9fbcb9"; font.pixelSize: 10 }
                                         Text { text: eventRow.state.state || "初始状态"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
                                     }
                                 }
@@ -480,10 +488,11 @@ Item {
                                                 }
                                                 Text {
                                                     visible: !statusField.hasSource
-                                                    text: "起点"
+                                                    text: qsTr("起点")
                                                     color: DK.Theme.dim; font.pixelSize: 9
                                                 }
                                                 DK.Button {
+                                                    Layout.preferredWidth: 60
                                                     visible: statusField.hasSource
                                                     text: root.sourceLabel(statusField.fieldSource)
                                                     sourceLink: true
@@ -491,24 +500,32 @@ Item {
                                                                                            statusField.fieldSource.id)
                                                 }
                                             }
-                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#455552" }
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#455552" }
                                         }
                                     }
                                 }
-                                Text {
+                                RowLayout {
                                     visible: eventRow.active
                                     Layout.topMargin: 5
-                                    text: (root.detailsOpen ? "▾ " : "▸ ") + "完整人物卡 · 关系、道具与认知"
-                                    color: "#b5ded1"; font.pixelSize: 10
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.detailsOpen = !root.detailsOpen }
+                                    DK.Icon {
+                                        name: root.detailState === CharacterProgressionPane.DetailsExpanded
+                                              ? "chevronDown" : "chevronRight"
+                                        color: "#b5ded1"; size: 10
+                                    }
+                                    Text { text: qsTr("完整人物卡 · 关系、道具与认知"); color: "#b5ded1"; font.pixelSize: 10 }
+                                    TapHandler {
+                                        onTapped: root.detailState = root.detailState === CharacterProgressionPane.DetailsExpanded
+                                                  ? CharacterProgressionPane.DetailsCollapsed
+                                                  : CharacterProgressionPane.DetailsExpanded
+                                    }
                                 }
                                 ColumnLayout {
-                                    visible: eventRow.active && root.detailsOpen
+                                    visible: eventRow.active && root.detailState === CharacterProgressionPane.DetailsExpanded
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Text { text: "人物资料"; color: "#d8eee5"; font.pixelSize: 10; font.bold: true; Layout.topMargin: 10 }
+                                    Text { text: qsTr("人物资料"); color: "#d8eee5"; font.pixelSize: 10; font.bold: true; Layout.topMargin: 10 }
                                     Repeater {
-                                        model: eventRow.active && root.detailsOpen ? root.fields : []
+                                        model: eventRow.active && root.detailState === CharacterProgressionPane.DetailsExpanded ? root.fields : []
                                         delegate: ColumnLayout {
                                             id: detailField
                                             required property var modelData
@@ -517,17 +534,18 @@ Item {
                                             readonly property bool hasSource: !!(fieldSource && fieldSource.chapterId && fieldSource.id)
                                             Layout.fillWidth: true
                                             spacing: 3
-                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#425651" }
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#425651" }
                                             RowLayout {
                                                 Layout.fillWidth: true
                                                 Text { Layout.fillWidth: true; text: modelData.label; color: "#adcbc2"; font.pixelSize: 10 }
                                                 Text {
                                                     visible: !detailField.hasSource
-                                                    text: "起点"
+                                                    text: qsTr("起点")
                                                     color: DK.Theme.dim; font.pixelSize: 9
                                                 }
                                                 DK.Button {
                                                     visible: detailField.hasSource
+                                                    Layout.preferredWidth: 60
                                                     text: root.sourceLabel(detailField.fieldSource)
                                                     sourceLink: true
                                                     onClicked: AppController.openEventSource(detailField.fieldSource.chapterId,
@@ -542,7 +560,7 @@ Item {
                                         }
                                     }
                                     Repeater {
-                                        model: eventRow.active && root.detailsOpen
+                                        model: eventRow.active && root.detailState === CharacterProgressionPane.DetailsExpanded
                                             ? [{ key: "relations", label: "并存关系" }, { key: "items", label: "重要道具" },
                                                { key: "abilities", label: "已解锁能力" }, { key: "knowledge", label: "身份认知" }] : []
                                         delegate: RowLayout {
@@ -562,43 +580,7 @@ Item {
                             }
                         }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#3b4a51" }
-                }
-            }
-            Rectangle {
-                visible: root.compareMode
-                Layout.fillWidth: true
-                Layout.topMargin: 15
-                implicitHeight: compareContent.implicitHeight + 28
-                radius: 5
-                color: "#263139"
-                border.color: "#40505b"
-                ColumnLayout {
-                    id: compareContent
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 14
-                    spacing: 9
-                    Text { text: "双位置状态对比"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        DK.ComboBox { id: leftChoice; Layout.fillWidth: true; model: root.positions; textRole: "label"; currentIndex: 0 }
-                        Text { text: "→"; color: DK.Theme.dim }
-                        DK.ComboBox { id: rightChoice; Layout.fillWidth: true; model: root.positions; textRole: "label"; currentIndex: Math.max(0, root.positions.length - 1) }
-                    }
-                    Repeater {
-                        model: root.compareMode
-                            ? root.fields.filter(field => String(root.compareLeft[field.key] || "") !== String(root.compareRight[field.key] || ""))
-                            : []
-                        delegate: RowLayout {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            Text { Layout.preferredWidth: 90; text: modelData.label; color: "#bed6db"; font.pixelSize: 10 }
-                            Text { Layout.fillWidth: true; text: root.display(root.compareLeft[modelData.key]); color: DK.Theme.text; font.pixelSize: 10; wrapMode: Text.Wrap }
-                            Text { Layout.fillWidth: true; text: root.display(root.compareRight[modelData.key]); color: DK.Theme.text; font.pixelSize: 10; wrapMode: Text.Wrap }
-                        }
-                    }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#3b4a51" }
                 }
             }
         }

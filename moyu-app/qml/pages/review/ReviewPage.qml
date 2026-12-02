@@ -7,45 +7,30 @@ Item {
     id: root
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: DK.Theme.pageMargin
-        spacing: DK.Theme.pageSpacing
+        anchors.margins: AppTheme.pageMargin
+        spacing: AppTheme.pageSpacing
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: DK.Theme.pageHeaderHeight
-            ColumnLayout {
+            Layout.preferredHeight: AppTheme.pageHeaderHeight
+            PageHeader {
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignTop
-                spacing: DK.Theme.pageHeaderSpacing
-                Text {
-                    text: "WORKFLOW / 05"
-                    color: DK.Theme.blue
-                    font.pixelSize: 10
-                    font.bold: true
-                    font.letterSpacing: 1.5
-                }
-                Text {
-                    text: "审阅"
-                    color: DK.Theme.text
-                    font.pixelSize: 25
-                    font.bold: true
-                }
-                Text {
-                    text: "章节状态、重要版本与正文对比。"
-                    color: DK.Theme.muted
-                    font.pixelSize: 12
-                }
+                eyebrow: qsTr("WORKFLOW / 05")
+                title: qsTr("审阅")
+                description: qsTr("章节状态、重要版本与正文对比。")
             }
             Item {
                 Layout.fillWidth: true
             }
             DK.Button {
-                text: "▷ 阅读当前章"
+                iconName: "readingMode"
+                text: qsTr("阅读当前章")
                 onClicked: AppController.requestReader(AppController.selectedChapterId)
                 Layout.alignment: Qt.AlignBottom
             }
             DK.Button {
                 objectName: "compareLatestVersions"
-                text: "⇄ 比较最近版本"
+                text: qsTr("⇄ 比较最近版本")
                 primary: true
                 enabled: AppController.selectedVersionCount >= 2
                 opacity: enabled ? 1 : 0.5
@@ -55,7 +40,7 @@ Item {
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: DK.Theme.sectionSpacing
+            spacing: AppTheme.sectionSpacing
             Repeater {
                 model: [
                     {
@@ -66,26 +51,26 @@ Item {
                     {
                         title: "待审阅",
                         count: AppController.reviewCount,
-                        color: DK.Theme.amber
+                        color: AppTheme.amber
                     },
                     {
                         title: "已定稿",
                         count: AppController.finalCount,
-                        color: DK.Theme.mint
+                        color: AppTheme.mint
                     },
                     {
                         title: "版本记录",
                         count: AppController.versionCount,
-                        color: DK.Theme.violet
+                        color: AppTheme.violet
                     }
                 ]
-                delegate: DK.Panel {
+                delegate: Panel {
                     required property var modelData
                     Layout.fillWidth: true
                     Layout.preferredHeight: 78
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: DK.Theme.panelPadding
+                        anchors.margins: AppTheme.panelPadding
                         spacing: 1
                         Text {
                             text: modelData.count
@@ -105,17 +90,17 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: DK.Theme.sectionSpacing
-            DK.Panel {
+            spacing: AppTheme.sectionSpacing
+            Panel {
                 Layout.preferredWidth: Math.max(280, (root.width - 46) * 0.35)
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: DK.Theme.panelPadding
-                    spacing: DK.Theme.sectionSpacing
+                    anchors.margins: AppTheme.panelPadding
+                    spacing: AppTheme.sectionSpacing
                     RowLayout {
                         Text {
-                            text: "章节进度"
+                            text: qsTr("章节进度")
                             color: DK.Theme.text
                             font.pixelSize: 13
                             font.bold: true
@@ -144,7 +129,7 @@ Item {
                             required property string status
                             width: reviewChapters.width
                             height: 64
-                            radius: DK.Theme.controlRadius
+                            radius: AppTheme.cornerRadius
                             color: itemId === AppController.selectedChapterId ? DK.Theme.blueWash : reviewMouse.containsMouse ? DK.Theme.panelRaised : "transparent"
                             RowLayout {
                                 anchors.fill: parent
@@ -176,7 +161,7 @@ Item {
                                 }
                                 Text {
                                     text: status
-                                    color: status === "已定稿" ? DK.Theme.mint : status === "待审阅" ? DK.Theme.amber : DK.Theme.dim
+                                    color: status === "已定稿" ? AppTheme.mint : status === "待审阅" ? AppTheme.amber : DK.Theme.dim
                                     font.pixelSize: 9
                                 }
                             }
@@ -190,25 +175,25 @@ Item {
                     }
                 }
             }
-            DK.Panel {
+            Panel {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: DK.Theme.panelPadding
-                    spacing: DK.Theme.sectionSpacing
+                    anchors.margins: AppTheme.panelPadding
+                    spacing: AppTheme.sectionSpacing
                     RowLayout {
                         Layout.fillWidth: true
                         ColumnLayout {
                             spacing: 3
                             Text {
-                                text: "第 " + (AppController.currentChapterNumber || "—") + " 章 · " + AppController.chapterTitle
+                                text: qsTr("第 ") + (AppController.currentChapterNumber || "—") + " 章 · " + AppController.chapterTitle
                                 color: DK.Theme.text
                                 font.pixelSize: 14
                                 font.bold: true
                             }
                             Text {
-                                text: "状态由作者手动设置；临近的自动记录会合并。"
+                                text: qsTr("状态由作者手动设置；临近的自动记录会合并。")
                                 color: DK.Theme.dim
                                 font.pixelSize: 10
                             }
@@ -235,21 +220,21 @@ Item {
                         spacing: 6
                         DK.Button {
                             objectName: "allVersionsFilter"
-                            text: "全部版本"
+                            text: qsTr("全部版本")
                             compact: true
                             primary: !AppController.importantVersionsOnly
                             onClicked: AppController.importantVersionsOnly = false
                         }
                         DK.Button {
                             objectName: "importantVersionsFilter"
-                            text: "重要版本"
+                            text: qsTr("重要版本")
                             compact: true
                             primary: AppController.importantVersionsOnly
                             onClicked: AppController.importantVersionsOnly = true
                         }
                         Item { Layout.fillWidth: true }
                         DK.Button {
-                            text: "☆ 标记当前版本"
+                            text: qsTr("☆ 标记当前版本")
                             compact: true
                             enabled: !!AppController.selectedChapterId
                             onClicked: AppController.requestForm("version", "")
@@ -263,7 +248,7 @@ Item {
                         model: AppController.visibleVersions()
                         clip: true
                         spacing: 4
-                        delegate: DK.Panel {
+                        delegate: Panel {
                             required property int index
                             required property string itemId
                             required property string title
@@ -279,8 +264,8 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 8
                                     Layout.preferredHeight: 8
-                                    radius: DK.Theme.dotRadius
-                                    color: kind === "milestone" ? DK.Theme.amber : DK.Theme.blue
+                                    radius: Math.min(AppTheme.cornerRadius, height / 2)
+                                    color: kind === "milestone" ? AppTheme.amber : DK.Theme.blue
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -308,13 +293,13 @@ Item {
                                     rowSpacing: 3
                                     DK.Button {
                                         objectName: "nameVersion-" + itemId
-                                        text: "命名"
+                                        text: qsTr("命名")
                                         compact: true
                                         onClicked: AppController.requestForm("rename-version", itemId)
                                     }
                                     DK.Button {
                                         objectName: "restoreVersion-" + itemId
-                                        text: "恢复"
+                                        text: qsTr("恢复")
                                         compact: true
                                         enabled: itemId !== AppController.versionAt(0).id
                                         opacity: enabled ? 1 : 0.45
@@ -322,14 +307,14 @@ Item {
                                     }
                                     DK.Button {
                                         objectName: "selectLeftVersion-" + itemId
-                                        text: "选左"
+                                        text: qsTr("选左")
                                         compact: true
                                         primary: AppController.comparisonLeftId === itemId
                                         onClicked: AppController.selectVersionForComparison(itemId, true)
                                     }
                                     DK.Button {
                                         objectName: "selectRightVersion-" + itemId
-                                        text: "选右"
+                                        text: qsTr("选右")
                                         compact: true
                                         primary: AppController.comparisonRightId === itemId
                                         onClicked: AppController.selectVersionForComparison(itemId, false)

@@ -39,7 +39,7 @@ WorkspaceCommands *WorkspaceCommandsQml::create(QQmlEngine *engine, QJSEngine *)
 }
 
 WorkspaceCommands::WorkspaceCommands(AppController &controller, QObject *parent)
-    : QObject(parent), m_controller(controller), m_lastModule(controller.module()),
+    : QObject(parent), m_controller(controller), m_lastModule(controller.currentModule()),
       m_results(commandCatalog())
 {
     connect(&m_controller, &AppController::moduleChanged, this,
@@ -48,7 +48,7 @@ WorkspaceCommands::WorkspaceCommands(AppController &controller, QObject *parent)
 
 void WorkspaceCommands::recordModuleChange()
 {
-    const QString next = m_controller.module();
+    const AppController::Module next = m_controller.currentModule();
     if (next == m_lastModule)
         return;
     if (!m_restoringHistory) {
@@ -114,9 +114,22 @@ void WorkspaceCommands::goBack()
 {
     if (m_backStack.isEmpty())
         return;
-    const QString module = m_backStack.takeLast();
+    const AppController::Module module = m_backStack.takeLast();
     m_restoringHistory = true;
-    m_controller.setModule(module);
+    m_controller.setCurrentModule(module);
     m_restoringHistory = false;
     emit historyChanged();
+}
+
+void WorkspaceCommands::revertFailedNavigation(AppController::Module shownModule)
+{
+    if (m_controller.currentModule() == shownModule)
+        return;
+    if (!m_backStack.isEmpty() && m_backStack.last() == shownModule) {
+        m_backStack.removeLast();
+        emit historyChanged();
+    }
+    m_restoringHistory = true;
+    m_controller.setCurrentModule(shownModule);
+    m_restoringHistory = false;
 }

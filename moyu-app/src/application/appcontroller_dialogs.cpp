@@ -494,10 +494,10 @@ void AppController::removeCastChoiceFromChapter()
     rebuildCastChoices();
 }
 
-void AppController::setSettingContext(bool charactersTab, const QString &loreId)
+void AppController::setSettingContext(SettingTab tab, const QString &loreId)
 {
-    if (m_settingCharactersTab == charactersTab && m_settingLoreId == loreId) return;
-    m_settingCharactersTab = charactersTab;
+    if (m_settingTab == tab && m_settingLoreId == loreId) return;
+    m_settingTab = tab;
     m_settingLoreId = loreId;
     emit aiContextChanged();
 }
@@ -521,18 +521,23 @@ QVariantMap AppController::currentAiContext() const
     QVariantMap point{{"chapterId", "__latest__"}};
     QString positionId;
     const StoryTimeline::Data data = storyData();
-    if (m_module == QStringLiteral("setting")) {
-        kind = m_settingCharactersTab ? QStringLiteral("character") : QStringLiteral("lore");
-        QVariantMap item = m_settingCharactersTab ? characterById(m_selectedCharacterId)
-                                                   : loreById(m_settingLoreId);
-        if (item.isEmpty()) return {};
-        id = item.value("id").toString();
-        label = item.value("title").toString();
-        point = {{"chapterId", "__start__"}};
-        content = m_settingCharactersTab
-            ? storyCharacterDocument(data, item, point)
-            : storyLoreDocument(data, item, point);
-    } else if (m_module == QStringLiteral("outline")) {
+    if (m_module == SettingModule) {
+        if (m_settingTab == SettingRelationships) {
+            label = QStringLiteral("关系图 · %1").arg(projectTitle());
+            content += QStringLiteral("\n关系类型数：%1").arg(relationTypes().size());
+        } else {
+            kind = m_settingTab == SettingCharacters ? QStringLiteral("character") : QStringLiteral("lore");
+            const QVariantMap item = m_settingTab == SettingCharacters
+                ? characterById(m_selectedCharacterId) : loreById(m_settingLoreId);
+            if (item.isEmpty()) return {};
+            id = item.value("id").toString();
+            label = item.value("title").toString();
+            point = {{"chapterId", "__start__"}};
+            content = m_settingTab == SettingCharacters
+                ? storyCharacterDocument(data, item, point)
+                : storyLoreDocument(data, item, point);
+        }
+    } else if (m_module == OutlineModule) {
         if (m_outlineContextTier == 0) {
             kind = QStringLiteral("fullOutline");
             content = masterOutline();
@@ -556,10 +561,10 @@ QVariantMap AppController::currentAiContext() const
                               : QVariantMap{{"chapterId", "__start__"}};
             content = chapterContextDocument(data, chapter, point);
         }
-    } else if (m_module == QStringLiteral("chapter") || m_module == QStringLiteral("review")) {
+    } else if (m_module == ChapterModule || m_module == ReviewModule) {
         const QVariantMap chapter = chapterById(m_selectedChapterId);
         if (chapter.isEmpty()) return {};
-        kind = m_module == QStringLiteral("review") ? QStringLiteral("reviewChapter")
+        kind = m_module == ReviewModule ? QStringLiteral("reviewChapter")
                                                      : QStringLiteral("chapterBody");
         id = m_selectedChapterId;
         label = QStringLiteral("第 %1 章 · %2")

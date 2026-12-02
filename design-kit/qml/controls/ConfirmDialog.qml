@@ -6,8 +6,8 @@ Popup {
     id: root
     property string heading: ""
     property string message: ""
-    property string acceptText: "确认"
-    property string cancelText: "取消"
+    property string acceptText: qsTr("确认")
+    property string cancelText: qsTr("取消")
     property bool destructive: false
     signal accepted()
 
@@ -29,9 +29,9 @@ Popup {
             Layout.leftMargin: 18
             Layout.rightMargin: 13
             Text { text: root.heading; color: Theme.text; font.pixelSize: Theme.scaledFont(16); font.bold: true; Layout.fillWidth: true }
-            Button { text: "×"; compact: true; onClicked: root.close() }
+            Button { iconName: "cancel"; compact: true; onClicked: root.close() }
         }
-        Divider { Layout.fillWidth: true }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
         Text {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -41,7 +41,7 @@ Popup {
             font.pixelSize: Theme.scaledFont(12)
             wrapMode: Text.Wrap
         }
-        Divider { Layout.fillWidth: true }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 60

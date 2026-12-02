@@ -1,35 +1,35 @@
-﻿pragma ComponentBehavior: Bound
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
 
-DK.Panel {
+Panel {
     id: root
     Layout.fillWidth: true
     Layout.fillHeight: true
     DK.ScrollView {
         id: fullScroll
+        scrollBarEdgeItem: root
         anchors.fill: parent
-        anchors.margins: DK.Theme.panelPadding
+        anchors.margins: AppTheme.panelPadding
         clip: true
         contentWidth: availableWidth
         ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            spacing: DK.Theme.sectionSpacing
-            DK.Field {
+            spacing: AppTheme.sectionSpacing
+            FieldMultiLine {
                 Layout.fillWidth: true
                 label: "全文大纲 · 故事主线"
                 value: AppController.masterOutline
-                multiline: true
                 fieldHeight: 140
                 onEdited: (text) => AppController.masterOutline = text
             }
             Text {
-                text: "全文大纲定义故事整体方向；具体写作拆解放到卷与章节。"
+                text: qsTr("全文大纲定义故事整体方向；具体写作拆解放到卷与章节。")
                 color: DK.Theme.dim
                 font.pixelSize: 10
             }
@@ -39,13 +39,13 @@ DK.Panel {
                 ColumnLayout {
                     spacing: 2
                     Text {
-                        text: "卷结构"
+                        text: qsTr("卷结构")
                         color: DK.Theme.text
                         font.pixelSize: 13
                         font.bold: true
                     }
                     Text {
-                        text: "每卷承接主线中的一个阶段"
+                        text: qsTr("每卷承接主线中的一个阶段")
                         color: DK.Theme.dim
                         font.pixelSize: 10
                     }
@@ -54,7 +54,8 @@ DK.Panel {
                     Layout.fillWidth: true
                 }
                 DK.Button {
-                    text: "+ 新增卷"
+                    iconName: "add"
+                    text: qsTr("新增卷")
                     compact: true
                     onClicked: AppController.requestForm("volume", "")
                 }
@@ -69,7 +70,7 @@ DK.Panel {
                     required property int index
                     Layout.fillWidth: true
                     Layout.preferredHeight: 163
-                    radius: DK.Theme.radius
+                    radius: AppTheme.cornerRadius
                     color: DK.Theme.panelRaised
                     border.color: DK.Theme.borderStrong
                     ColumnLayout {
@@ -81,12 +82,12 @@ DK.Panel {
                             Rectangle {
                                 Layout.preferredWidth: 29
                                 Layout.preferredHeight: 29
-                                radius: DK.Theme.controlRadius
-                                color: DK.Theme.selection
+                                radius: AppTheme.cornerRadius
+                                color: AppTheme.selection
                                 Text {
                                     anchors.centerIn: parent
                                     text: String(volumeCard.index + 1).padStart(2, "0")
-                                    color: DK.Theme.accentText
+                                    color: DK.Theme.blue
                                     font.pixelSize: 11
                                     font.bold: true
                                 }
@@ -99,7 +100,7 @@ DK.Panel {
                                 Layout.fillWidth: true
                             }
                             DK.Button {
-                                text: "移除"
+                                text: qsTr("移除")
                                 compact: true
                                 onClicked: AppController.requestConfirm("remove-volume", volumeCard.itemId)
                             }
@@ -115,13 +116,13 @@ DK.Panel {
                             onTextChanged: if (activeFocus)
                                 AppController.updateVolumeField(volumeCard.itemId, "body", text)
                             background: Rectangle {
-                                radius: DK.Theme.controlRadius
+                                radius: AppTheme.cornerRadius
                                 color: DK.Theme.sidebar
                                 border.color: DK.Theme.borderStrong
                             }
                         }
                         Text {
-                            text: "章节大纲 · 章节号全书连续"
+                            text: qsTr("章节大纲 · 章节号全书连续")
                             color: DK.Theme.dim
                             font.pixelSize: 10
                         }

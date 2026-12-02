@@ -2,15 +2,17 @@ import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import QtQuick.Controls as QQC
 
 Item {
     id: root
     objectName: "settingsCharacterPane"
+    enum View { Initial, Progression }
     property var selectedCharacter: AppController.characterById(AppController.selectedCharacterId)
-    property bool progression: false
-    property bool progressionLoaded: false
-    onProgressionChanged: if (progression) progressionLoaded = true
-    Component.onCompleted: if (progression) progressionLoaded = true
+    property int viewIndex: SettingsCharacterPane.Initial
+    signal viewRequested(int view)
+    onViewIndexChanged: if (viewIndex === SettingsCharacterPane.Progression) progressionLoader.active = true
+    Component.onCompleted: if (viewIndex === SettingsCharacterPane.Progression) progressionLoader.active = true
     signal relationshipRequested(string id)
     Layout.fillWidth: true
     Layout.fillHeight: true
@@ -45,7 +47,7 @@ Item {
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                     Layout.bottomMargin: 8
-                    Text { Layout.fillWidth: true; text: "人物"; color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                    Text { Layout.fillWidth: true; text: qsTr("人物"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
                     Rectangle {
                         Layout.preferredWidth: 22
                         Layout.preferredHeight: 22
@@ -55,12 +57,12 @@ Item {
                         Text { anchors.centerIn: parent; text: AppController.characterCount; color: "#cbd6e1"; font.pixelSize: 10 }
                     }
                 }
-                DK.TextField {
+                QQC.TextField {
                     id: characterSearch
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
                     Layout.bottomMargin: 10
-                    placeholderText: "姓名、身份或标签"
+                    placeholderText: qsTr("姓名、身份或标签")
                     color: DK.Theme.text
                     placeholderTextColor: "#ffffff"
                     font.pixelSize: 10
@@ -156,6 +158,7 @@ Item {
         }
 
         Rectangle {
+            id: characterDetailsCard
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 7
@@ -179,7 +182,7 @@ Item {
                             Layout.preferredWidth: 39
                             Layout.preferredHeight: 39
                             radius: 5
-                            color: root.selectedCharacter.color || DK.Theme.violet
+                            color: root.selectedCharacter.color || AppTheme.violet
                             Text {
                                 anchors.centerIn: parent
                                 text: (root.selectedCharacter.title || "？").substring(0, 1)
@@ -201,7 +204,9 @@ Item {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: root.progression ? "已确认事件与该位置的人物卡并排对应。" : "故事起点资料；后续变化不会覆盖这里。"
+                                text: root.viewIndex === SettingsCharacterPane.Progression
+                                      ? qsTr("已确认事件与该位置的人物卡并排对应。")
+                                      : qsTr("故事起点资料；后续变化不会覆盖这里。")
                                 color: DK.Theme.muted
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
@@ -210,9 +215,9 @@ Item {
                         DK.SegmentedControl {
                             Layout.alignment: Qt.AlignRight
 
-                            model: ["初始资料", "人物进程"]
-                            // currentIndex: root.characterProgression ? 1 : 0
-                            // onActivated: index => root.characterProgression = index === 1
+                            model: [qsTr("初始资料"), qsTr("人物进程")]
+                            currentIndex: root.viewIndex
+                            onActivated: index => root.viewRequested(index)
                         }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#40505a" }
@@ -221,19 +226,22 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Loader {
+                        id: progressionLoader
                         anchors.fill: parent
                         anchors.margins: 18
-                        visible: root.progression
-                        active: root.progressionLoaded
+                        visible: root.viewIndex === SettingsCharacterPane.Progression
+                        active: false
                         sourceComponent: Component {
                             CharacterProgressionPane {
-                                characterId: root.progression ? AppController.selectedCharacterId : ""
+                                characterId: AppController.selectedCharacterId
+                                scrollBarEdgeItem: characterDetailsCard
                                 onRelationshipRequested: id => root.relationshipRequested(id)
                             }
                         }
                     }
                     DK.ScrollView {
-                        visible: !root.progression
+                        objectName: "characterDetailsScroll"
+                        visible: root.viewIndex === SettingsCharacterPane.Initial
                         anchors.fill: parent
                         anchors.leftMargin: 18
                         anchors.rightMargin: 18
@@ -241,6 +249,7 @@ Item {
                         anchors.bottomMargin: 16
                         clip: true
                         contentWidth: availableWidth
+                        scrollBarEdgeItem: characterDetailsCard
                         ColumnLayout {
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -252,10 +261,10 @@ Item {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 3
-                                    Text { text: "初始人物资料"; color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                                    Text { text: qsTr("初始人物资料"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "真实身份与对外身份分开记录；确认的剧情变化将在人物进程中按位置计算。"
+                                        text: qsTr("真实身份与对外身份分开记录；确认的剧情变化将在人物进程中按位置计算。")
                                         color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                 }
@@ -263,7 +272,9 @@ Item {
                                 ColumnLayout {
                                     spacing: 3
                                     DK.Button {
-                                        text: "查看关系图 →"
+                                        iconName: "chevronRight"
+                                        iconOnRight: true
+                                        text: qsTr("查看关系图")
                                         compact: true
                                         enabled: AppController.selectedCharacterId !== ""
                                         onClicked: root.relationshipRequested(AppController.selectedCharacterId)
@@ -275,7 +286,7 @@ Item {
                             Text {
                                 Layout.topMargin: 14
                                 Layout.bottomMargin: 11
-                                text: "身份与起点状态"
+                                text: qsTr("身份与起点状态")
                                 color: "#dcebe7"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -286,87 +297,87 @@ Item {
                                 columns: 2
                                 columnSpacing: 14
                                 rowSpacing: 12
-                                DK.Field {
+                                FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "姓名"; value: root.selectedCharacter.title || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "name", text)
                                 }
-                                DK.Field {
+                                FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "角色类型"; value: root.selectedCharacter.role || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "role", text)
                                 }
-                                DK.Field {
+                                FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "人物标签"; value: root.selectedCharacter.tags || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "tags", text)
                                 }
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "实际身份"; value: root.selectedCharacter.identity || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "identity", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
-                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: "外貌与行为"; color: "#dcebe7"; font.pixelSize: 12; font.bold: true }
+                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: qsTr("外貌与行为"); color: "#dcebe7"; font.pixelSize: 12; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true
                                 Layout.bottomMargin: 16
                                 columns: 2
                                 columnSpacing: 14
                                 rowSpacing: 12
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "容貌"; value: root.selectedCharacter.appearance || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "appearance", text)
                                 }
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "身材 / 体态"; value: root.selectedCharacter.physique || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "physique", text)
                                 }
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "性格"; value: root.selectedCharacter.personality || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "personality", text)
                                 }
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "习惯 / 行为"; value: root.selectedCharacter.habits || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "habits", text)
                                 }
-                                DK.Field {
-                                    Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "语言风格"; value: root.selectedCharacter.speech || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "speech", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
-                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: "经历与能力"; color: "#dcebe7"; font.pixelSize: 12; font.bold: true }
+                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: qsTr("经历与能力"); color: "#dcebe7"; font.pixelSize: 12; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true
                                 Layout.bottomMargin: 16
                                 columns: 2
                                 columnSpacing: 14
                                 rowSpacing: 12
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "背景经历"; value: root.selectedCharacter.background || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "background", text)
                                 }
-                                DK.Field {
-                                    Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 68
+                                FieldMultiLine {
+                                    Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "能力 / 特长"; value: root.selectedCharacter.ability || ""
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "ability", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
-                            Text { Layout.topMargin: 14; text: "道具与能力目录"; color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                            Text { Layout.topMargin: 14; text: qsTr("道具与能力目录"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
                             Text {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 3
                                 Layout.bottomMargin: 12
-                                text: "只登记需要追踪的资源；后续归属、损毁和解锁由确认事件记录。"
+                                text: qsTr("只登记需要追踪的资源；后续归属、损毁和解锁由确认事件记录。")
                                 color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                             }
                             GridLayout {
@@ -375,9 +386,9 @@ Item {
                                 columnSpacing: 15
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { text: "重要道具"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                                    Text { text: qsTr("重要道具"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
                                 }
-                                Text { text: "能力解锁"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                                Text { text: qsTr("能力解锁"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     Repeater {
@@ -390,11 +401,11 @@ Item {
                                             color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                         }
                                     }
-                                    DK.TextField { id: itemName; Layout.fillWidth: true; placeholderText: "重要道具名称"; font.pixelSize: 10 }
-                                    DK.TextField { id: itemNote; Layout.fillWidth: true; placeholderText: "用途 / 说明"; font.pixelSize: 10 }
-                                    DK.CheckBox { id: itemHeld; text: "起点持有"; checked: true }
+                                    QQC.TextField { id: itemName; Layout.fillWidth: true; placeholderText: qsTr("重要道具名称"); font.pixelSize: 10 }
+                                    QQC.TextField { id: itemNote; Layout.fillWidth: true; placeholderText: qsTr("用途 / 说明"); font.pixelSize: 10 }
+                                    DK.CheckBox { id: itemHeld; text: qsTr("起点持有"); checked: true }
                                     DK.Button {
-                                        text: "添加道具"; compact: true
+                                        text: qsTr("添加道具"); compact: true
                                         onClicked: if (AppController.addImportantItem(AppController.selectedCharacterId, itemName.text, itemNote.text, itemHeld.checked)) {
                                             itemName.clear(); itemNote.clear()
                                         }
@@ -411,11 +422,11 @@ Item {
                                             color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                         }
                                     }
-                                    DK.TextField { id: capabilityName; Layout.fillWidth: true; placeholderText: "能力名称"; font.pixelSize: 10 }
-                                    DK.TextField { id: capabilityNote; Layout.fillWidth: true; placeholderText: "限制 / 用途"; font.pixelSize: 10 }
-                                    DK.CheckBox { id: capabilityUnlocked; text: "起点已解锁" }
+                                    QQC.TextField { id: capabilityName; Layout.fillWidth: true; placeholderText: qsTr("能力名称"); font.pixelSize: 10 }
+                                    QQC.TextField { id: capabilityNote; Layout.fillWidth: true; placeholderText: qsTr("限制 / 用途"); font.pixelSize: 10 }
+                                    DK.CheckBox { id: capabilityUnlocked; text: qsTr("起点已解锁") }
                                     DK.Button {
-                                        text: "添加能力"; compact: true
+                                        text: qsTr("添加能力"); compact: true
                                         onClicked: if (AppController.addCapability(AppController.selectedCharacterId, capabilityName.text, capabilityNote.text, capabilityUnlocked.checked)) {
                                             capabilityName.clear(); capabilityNote.clear()
                                         }

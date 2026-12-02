@@ -2,55 +2,60 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC
 import MoyuApp
 import DesignKit as DK
+
 RowLayout {
     id: root
     objectName: "outlineChapterPane"
+    enum WorkspaceView { Overview, Scenes, Changes }
+    enum IndexView { Expanded, Collapsed }
     property string selectedVolumeId: ""
     property var selectedChapter: ({})
-    property int workspaceTab: 0
-    property bool indexCollapsed: false
+    property int workspaceTab: OutlineChapterPane.Overview
+    property int indexView: OutlineChapterPane.Expanded
     Layout.fillWidth: true
     Layout.fillHeight: true
-    spacing: DK.Theme.sectionSpacing
+    spacing: AppTheme.sectionSpacing
 
-    DK.Panel {
-        visible: !root.indexCollapsed
+    Panel {
+        visible: root.indexView === OutlineChapterPane.Expanded
         Layout.preferredWidth: Math.max(260, (root.width - 42) * 0.35)
         Layout.minimumWidth: 260
         Layout.fillHeight: true
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: DK.Theme.panelPadding
-            spacing: DK.Theme.controlSpacing
+            anchors.margins: AppTheme.panelPadding
+            spacing: AppTheme.controlSpacing
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    text: "章节大纲"
+                    text: qsTr("章节大纲")
                     color: DK.Theme.text
                     font.pixelSize: 13
                     font.bold: true
                     Layout.fillWidth: true
                 }
                 DK.Button {
-                    text: root.width < 1000 ? "＋ 新建" : "＋ 新建章节大纲"
+                    iconName: "add"
+                    text: root.width < 1000 ? qsTr("新建") : qsTr("新建章节大纲")
                     compact: true
                     primary: true
                     onClicked: AppController.requestForm("chapter", root.selectedVolumeId)
                 }
             }
-            DK.TextField {
+            QQC.TextField {
                 id: chapterSearch
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
-                placeholderText: "搜索章节标题、内容或章节号"
+                placeholderText: qsTr("搜索章节标题、内容或章节号")
                 color: DK.Theme.text
                 placeholderTextColor: DK.Theme.dim
                 font.pixelSize: 11
                 onTextChanged: AppController.setChapterSearch(text)
                 background: Rectangle {
-                    radius: DK.Theme.controlRadius
+                    radius: AppTheme.cornerRadius
                     color: DK.Theme.inputBackground
                     border.color: chapterSearch.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
                 }
@@ -65,9 +70,10 @@ RowLayout {
                     model: AppController.volumeTitles
                     currentIndex: AppController.chapterVolumeFilterIndex
                     onActivated: AppController.setChapterVolumeFilter(currentText)
+                    borderWidth: 1
                 }
                 DK.Button {
-                    text: "定位当前章"
+                    text: qsTr("定位当前章")
                     Layout.preferredHeight: 32
                     compact: true
                     onClicked: {
@@ -127,8 +133,8 @@ RowLayout {
                             anchors.rightMargin: 7
                             anchors.topMargin: 3
                             anchors.bottomMargin: 3
-                            radius: DK.Theme.controlRadius
-                            color: AppController.selectedChapterId === chapterRow.itemId ? DK.Theme.selection : chapterMouse.containsMouse ? DK.Theme.panelHover : DK.Theme.panelRaised
+                            radius: AppTheme.cornerRadius
+                            color: AppController.selectedChapterId === chapterRow.itemId ? AppTheme.selection : chapterMouse.containsMouse ? DK.Theme.panelHover : DK.Theme.panelRaised
                             border.color: AppController.selectedChapterId === chapterRow.itemId ? DK.Theme.selectionBorder : DK.Theme.borderStrong
                         }
                         RowLayout {
@@ -137,10 +143,10 @@ RowLayout {
                             anchors.leftMargin: 10
                             anchors.rightMargin: 10
                             spacing: 7
-                            Text {
-                                text: chapterRow.record.collapsed ? "▸" : "▾"
+                            DK.Icon {
+                                name: chapterRow.record.collapsed ? "chevronRight" : "chevronDown"
                                 color: DK.Theme.text
-                                font.pixelSize: 11
+                                size: 11
                             }
                             Text {
                                 text: chapterRow.title
@@ -153,7 +159,7 @@ RowLayout {
                             Rectangle {
                                 Layout.preferredWidth: 43
                                 Layout.preferredHeight: 22
-                                radius: DK.Theme.badgeRadius
+                                radius: Math.min(AppTheme.cornerRadius, height / 2)
                                 color: DK.Theme.panelHover
                                 border.color: DK.Theme.borderStrong
                                 Text {
@@ -240,7 +246,7 @@ RowLayout {
                             objectName: "outline-drag-handle-" + chapterRow.itemId
                             visible: !chapterRow.isSection
                             z: 4
-                            x: DK.Theme.panelPadding
+                            x: AppTheme.panelPadding
                             y: Math.round((parent.height - height) / 2)
                             width: 18
                             height: 30
@@ -251,7 +257,7 @@ RowLayout {
                             Drag.hotSpot.y: height / 2
                             Text {
                                 anchors.centerIn: parent
-                                text: "⠿"
+                                text: qsTr("⠿")
                                 color: chapterDragHandler.active ? DK.Theme.blue : DK.Theme.dim
                                 font.pixelSize: 14
                             }
@@ -260,7 +266,7 @@ RowLayout {
                                 acceptedButtons: Qt.LeftButton
                                 onActiveChanged: if (!active) {
                                     dragHandle.Drag.drop();
-                                    dragHandle.x = DK.Theme.panelPadding;
+                                    dragHandle.x = AppTheme.panelPadding;
                                     dragHandle.y = Math.round((dragHandle.parent.height - dragHandle.height) / 2);
                                 }
                             }
@@ -270,14 +276,14 @@ RowLayout {
                             z: 3
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.leftMargin: DK.Theme.controlSpacing
-                            anchors.rightMargin: DK.Theme.controlSpacing
+                            anchors.leftMargin: AppTheme.controlSpacing
+                            anchors.rightMargin: AppTheme.controlSpacing
                             anchors.top: chapterRow.dropBefore ? parent.top : undefined
                             anchors.bottom: chapterRow.dropBefore ? undefined : parent.bottom
                             anchors.topMargin: 1
                             anchors.bottomMargin: 1
                             height: 2
-                            radius: DK.Theme.lineRadius
+                            radius: Math.min(AppTheme.cornerRadius, height / 2)
                             color: DK.Theme.blue
                         }
                     }
@@ -286,7 +292,8 @@ RowLayout {
         }
     }
 
-    DK.Panel {
+    Panel {
+        id: chapterDetailsCard
         Layout.fillWidth: true
         Layout.fillHeight: true
         RowLayout {
@@ -294,21 +301,21 @@ RowLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: DK.Theme.panelPadding
+            anchors.margins: AppTheme.panelPadding
             height: 30
             spacing: 8
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
                 Text {
-                    text: "第 " + (root.selectedChapter.number || "—") + " 章 ·"
+                    text: qsTr("第 ") + (root.selectedChapter.number || "—") + " 章 ·"
                     color: DK.Theme.text; font.pixelSize: 15; font.bold: true
                 }
-                DK.TextField {
+                QQC.TextField {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 27
                     text: root.selectedChapter.title || ""
-                    placeholderText: "未命名"
+                    placeholderText: qsTr("未命名")
                     color: DK.Theme.text
                     font.pixelSize: 15
                     font.bold: true
@@ -335,21 +342,23 @@ RowLayout {
             Rectangle {
                 Layout.preferredWidth: 66
                 Layout.preferredHeight: 23
-                radius: DK.Theme.badgeRadius
+                radius: Math.min(AppTheme.cornerRadius, height / 2)
                 color: DK.Theme.blueWash
                 border.color: DK.Theme.selectionBorder
                 Text {
                     anchors.centerIn: parent
                     text: AppController.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
-                    color: DK.Theme.accentText
+                    color: DK.Theme.blue
                     font.pixelSize: 10
                 }
             }
             DK.Button {
-                text: root.indexCollapsed ? "展开章节目录" : "收起章节目录"
+                text: root.indexView === OutlineChapterPane.Collapsed
+                      ? qsTr("展开章节目录") : qsTr("收起章节目录")
                 compact: true
                 Layout.preferredHeight: 27
-                onClicked: root.indexCollapsed = !root.indexCollapsed
+                onClicked: root.indexView = root.indexView === OutlineChapterPane.Expanded
+                           ? OutlineChapterPane.Collapsed : OutlineChapterPane.Expanded
             }
         }
         DK.SegmentedControl {
@@ -358,45 +367,46 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterHeading.bottom
             anchors.topMargin: 9
-            anchors.leftMargin: DK.Theme.panelPadding
-            anchors.rightMargin: DK.Theme.panelPadding
+            anchors.leftMargin: AppTheme.panelPadding
+            anchors.rightMargin: AppTheme.panelPadding
             height: 39
             tabHeight: 30
-            model: ["章节概览", "场景编排", "变化记录"]
+            model: [qsTr("章节概览"), qsTr("场景编排"), qsTr("变化记录")]
             tabObjectNamePrefix: "outlineTab-"
             currentIndex: root.workspaceTab
             onActivated: index => root.workspaceTab = index
         }
         DK.ScrollView {
             id: inspectorScroll
-            visible: root.workspaceTab === 0
+            scrollBarEdgeItem: chapterDetailsCard
+            visible: root.workspaceTab === OutlineChapterPane.Overview
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.leftMargin: DK.Theme.panelPadding
-            anchors.rightMargin: DK.Theme.panelPadding
+            anchors.leftMargin: AppTheme.panelPadding
+            anchors.rightMargin: AppTheme.panelPadding
             anchors.topMargin: 12
-            anchors.bottomMargin: DK.Theme.panelPadding
+            anchors.bottomMargin: AppTheme.panelPadding
             clip: true
             contentWidth: availableWidth
             ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                spacing: DK.Theme.sectionSpacing
+                spacing: AppTheme.sectionSpacing
                 RowLayout {
                     Layout.fillWidth: true
                     ColumnLayout {
                         spacing: 3
                         Text {
-                            text: "章节概览"
+                            text: qsTr("章节概览")
                             color: DK.Theme.text
                             font.pixelSize: 14
                             font.bold: true
                         }
                         Text {
-                            text: "这里只写本章发生什么，以及谁会登场。具体节奏和写作安排放在场景编排。"
+                            text: qsTr("这里只写本章发生什么，以及谁会登场。具体节奏和写作安排放在场景编排。")
                             color: DK.Theme.dim
                             font.pixelSize: 10
                         }
@@ -406,16 +416,15 @@ RowLayout {
                     }
                 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
-                DK.Field {
+                FieldMultiLine {
                     Layout.fillWidth: true
                     label: "章节内容"
                     value: root.selectedChapter.summary || ""
-                    multiline: true
                     fieldHeight: 60
                     onEdited: (text) => AppController.updateChapterField("summary", text)
                 }
                 Text {
-                    text: "登场人物"
+                    text: qsTr("登场人物")
                     color: DK.Theme.muted
                     font.pixelSize: 11
                     font.bold: true
@@ -426,13 +435,13 @@ RowLayout {
                 Text {
                     Layout.fillWidth: true
                     text: root.selectedChapter.cast || "尚未设置登场人物"
-                    color: DK.Theme.accentText
+                    color: DK.Theme.blue
                     font.pixelSize: 11
                     wrapMode: Text.Wrap
                 }
                 DK.Button {
                     objectName: "outlineCastPicker"
-                    text: "选择人物 / 临时角色"
+                    text: qsTr("选择人物 / 临时角色")
                     Layout.preferredHeight: 32
                     Layout.fillWidth: true
                     compact: true
@@ -443,31 +452,31 @@ RowLayout {
         }
         OutlineScenePane {
             id: scenePane
-            visible: root.workspaceTab === 1
+            visible: root.workspaceTab === OutlineChapterPane.Scenes
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.margins: DK.Theme.panelPadding
+            anchors.margins: AppTheme.panelPadding
             anchors.topMargin: 12
             chapterId: root.selectedChapter.id || ""
             onRecordChange: (sceneId, beatId) => {
-                root.workspaceTab = 2
+                root.workspaceTab = OutlineChapterPane.Changes
                 changesPane.prefillLocation(sceneId, beatId)
             }
             onOpenChange: eventId => {
-                root.workspaceTab = 2
+                root.workspaceTab = OutlineChapterPane.Changes
                 changesPane.selectEvent(eventId)
             }
         }
         OutlineChangesPane {
             id: changesPane
-            visible: root.workspaceTab === 2
+            visible: root.workspaceTab === OutlineChapterPane.Changes
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.margins: DK.Theme.panelPadding
+            anchors.margins: AppTheme.panelPadding
             anchors.topMargin: 12
             chapterId: root.selectedChapter.id || ""
         }
@@ -480,7 +489,7 @@ RowLayout {
         }
         function onSourceRequested(chapterId: string, eventId: string): void {
             if (chapterId === root.selectedChapter.id) {
-                root.workspaceTab = 2
+                root.workspaceTab = OutlineChapterPane.Changes
                 changesPane.selectEvent(eventId)
             }
         }

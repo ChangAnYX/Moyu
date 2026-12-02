@@ -12,7 +12,7 @@ T.CheckBox {
         implicitHeight: 17
         x: control.leftPadding
         y: (control.height - height) / 2
-        radius: Theme.checkBoxRadius
+        radius: Math.min(Theme.radius, 4)
         color: control.checked ? Theme.blue : Theme.panelRaised
         border.width: control.checked ? 0 : 1
         border.color: Theme.borderStrong

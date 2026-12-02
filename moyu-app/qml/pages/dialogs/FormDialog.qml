@@ -35,7 +35,8 @@ DK.Popup {
     function submit(): void {
         let values = {};
         for (let index = 0; index < fieldSpecs.length; ++index) {
-            let field = fields.itemAt(index);
+            let fieldLoader = fields.itemAt(index);
+            let field = fieldLoader ? fieldLoader.item : null;
             values[fieldSpecs[index].key] = field ? field.currentText.trim() : "";
         }
         close();
@@ -57,7 +58,7 @@ DK.Popup {
                 Layout.fillWidth: true
             }
             DK.Button {
-                text: "×"
+                iconName: "cancel"
                 compact: true
                 onClicked: root.close()
             }
@@ -65,6 +66,7 @@ DK.Popup {
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
         DK.ScrollView {
             id: scroll
+            scrollBarEdgeItem: root.contentItem
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 18
@@ -76,14 +78,30 @@ DK.Popup {
                 Repeater {
                     id: fields
                     model: root.fieldSpecs
-                    delegate: DK.Field {
+                    delegate: Loader {
+                        id: fieldLoader
                         required property var modelData
                         Layout.fillWidth: true
-                        label: modelData.label
-                        value: modelData.value || ""
-                        placeholder: modelData.placeholder || ""
-                        multiline: !!modelData.multiline
-                        fieldHeight: multiline ? 72 : 40
+                        sourceComponent: modelData.multiline ? multiLineField : singleLineField
+
+                        Component {
+                            id: singleLineField
+                            FieldSingleLine {
+                                label: fieldLoader.modelData.label
+                                value: fieldLoader.modelData.value || ""
+                                placeholder: fieldLoader.modelData.placeholder || ""
+                                fieldHeight: 40
+                            }
+                        }
+                        Component {
+                            id: multiLineField
+                            FieldMultiLine {
+                                label: fieldLoader.modelData.label
+                                value: fieldLoader.modelData.value || ""
+                                placeholder: fieldLoader.modelData.placeholder || ""
+                                fieldHeight: 72
+                            }
+                        }
                     }
                 }
             }
@@ -95,13 +113,13 @@ DK.Popup {
             Layout.leftMargin: 18
             Layout.rightMargin: 18
             Text {
-                text: "输入后确认保存"
+                text: qsTr("输入后确认保存")
                 color: DK.Theme.dim
                 font.pixelSize: 11
                 Layout.fillWidth: true
             }
-            DK.Button { text: "取消"; compact: true; onClicked: root.close() }
-            DK.Button { text: "确认"; compact: true; primary: true; onClicked: root.submit() }
+            DK.Button { text: qsTr("取消"); compact: true; onClicked: root.close() }
+            DK.Button { text: qsTr("确认"); compact: true; primary: true; onClicked: root.submit() }
         }
     }
 }

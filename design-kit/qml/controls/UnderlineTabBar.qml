@@ -10,9 +10,13 @@ Item {
     property int tabHeight: 38
     signal activated(int index)
 
-    readonly property Item selectedTab: root.model !== null && root.currentIndex >= 0
-                                        && root.currentIndex < tabRepeater.count
-                                        ? tabRepeater.itemAt(root.currentIndex) : null
+    property Item selectedTab: null
+    function updateSelectedTab(): void {
+        selectedTab = currentIndex >= 0 && currentIndex < tabRepeater.count
+                      ? tabRepeater.itemAt(currentIndex) : null
+    }
+    onCurrentIndexChanged: updateSelectedTab()
+    onSelectedTabChanged: if (!selectionLine.ready) Qt.callLater(selectionLine.initialize)
 
     implicitWidth: tabs.implicitWidth
     implicitHeight: tabHeight
@@ -22,9 +26,16 @@ Item {
         anchors.left: parent.left
         anchors.top: parent.top
         spacing: root.spacing
+        onPositioningComplete: Qt.callLater(selectionLine.initialize)
         Repeater {
             id: tabRepeater
             model: root.model
+            onItemAdded: (index, item) => {
+                if (index === root.currentIndex) root.selectedTab = item
+            }
+            onItemRemoved: (index, item) => {
+                if (item === root.selectedTab) root.updateSelectedTab()
+            }
             delegate: Button {
                 id: tab
                 required property int index
@@ -38,7 +49,7 @@ Item {
                 contentItem: Text {
                     id: label
                     text: tab.text
-                    color: root.currentIndex === tab.index ? Theme.accentText : Theme.muted
+                    color: root.currentIndex === tab.index ? Theme.text : Theme.muted
                     font.pixelSize: Theme.scaledFont(12)
                     font.bold: true
                     verticalAlignment: Text.AlignVCenter
@@ -46,13 +57,22 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
                 }
                 background: Item {}
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 2
+                    color: Theme.blue
+                    visible: !selectionLine.ready && root.currentIndex === tab.index
+                }
             }
         }
     }
 
     Rectangle {
         id: selectionLine
-        visible: root.selectedTab !== null
+        objectName: "underlineSelectionLine"
+        visible: ready && root.selectedTab !== null
         x: leftEdge
         y: tabs.y + root.tabHeight - height
         width: Math.max(0, rightEdge - leftEdge)
@@ -65,7 +85,8 @@ Item {
         property real rightEdge: targetRight
         property bool ready: false
 
-        Component.onCompleted: {
+        function initialize(): void {
+            if (ready || !root.selectedTab) return
             leftEdge = targetX
             rightEdge = targetRight
             ready = true

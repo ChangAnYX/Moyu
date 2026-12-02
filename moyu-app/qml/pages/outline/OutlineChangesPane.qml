@@ -1,9 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC
 import MoyuApp
 import DesignKit as DK
+
 Item {
     id: root
+    enum DiffView { DiffCollapsed, DiffExpanded }
     objectName: "outlineChangesPane"
     readonly property int revision: AppController.storyRevision
     property string chapterId: ""
@@ -19,29 +22,26 @@ Item {
     readonly property var events: {
         return revision >= 0 ? AppController.storyEvents().filter(event => event.chapterId === chapterId) : []
     }
-    readonly property var sceneOptions: [{ id: "", title: "章末 / 未指定场景" }].concat(scenes.map(scene => ({ id: scene.id, title: scene.title })))
+    readonly property var sceneOptions: [{ id: "", title: qsTr("章末 / 未指定场景") }].concat(scenes.map(scene => ({ id: scene.id, title: scene.title })))
     readonly property var beatOptions: {
         const scene = scenes.find(item => item.id === draft.sceneId)
-        return [{ id: "", title: "未指定节拍" }].concat(scene ? (scene.beats || []).map(beat => ({ id: beat.id, title: beat.text })) : [])
+        return [{ id: "", title: qsTr("未指定节拍") }].concat(scene ? (scene.beats || []).map(beat => ({ id: beat.id, title: beat.text })) : [])
     }
     readonly property var effectTypes: [
-        { type: "character", title: "人物字段" }, { type: "knowledge", title: "认知变化" },
-        { type: "character", title: "人物字段" }, { type: "knowledge", title: "认知变化" },
-        { type: "relation", title: "关系变化" }, { type: "lore", title: "世界设定" },
-        { type: "death", title: "角色故去" }
+        { type: "character", title: qsTr("人物字段") }, { type: "knowledge", title: qsTr("认知变化") },
+        { type: "relation", title: qsTr("关系变化") }, { type: "lore", title: qsTr("世界设定") },
+        { type: "death", title: qsTr("角色故去") }
     ]
     readonly property var characterFields: [
-        { key: "state", title: "此刻状态" }, { key: "stage", title: "剧情阶段" },
-        { key: "state", title: "此刻状态" }, { key: "stage", title: "剧情阶段" },
-        { key: "appearance", title: "外貌" }, { key: "physique", title: "体态" },
-        { key: "appearance", title: "外貌" }, { key: "physique", title: "体态" },
-        { key: "personality", title: "性格" }, { key: "habits", title: "习惯" },
-        { key: "speech", title: "语言" }, { key: "background", title: "背景" },
-        { key: "disguise", title: "伪装状态" }
+        { key: "state", title: qsTr("此刻状态") }, { key: "stage", title: qsTr("剧情阶段") },
+        { key: "appearance", title: qsTr("外貌") }, { key: "physique", title: qsTr("体态") },
+        { key: "personality", title: qsTr("性格") }, { key: "habits", title: qsTr("习惯") },
+        { key: "speech", title: qsTr("语言") }, { key: "background", title: qsTr("背景") },
+        { key: "disguise", title: qsTr("伪装状态") }
     ]
     readonly property var loreFields: [
-        { key: "state", title: "此刻状态" }, { key: "desc", title: "核心概述" },
-        { key: "rule", title: "规则与条件" }, { key: "limits", title: "限制 / 代价" }
+        { key: "state", title: qsTr("此刻状态") }, { key: "desc", title: qsTr("核心概述") },
+        { key: "rule", title: qsTr("规则与条件") }, { key: "limits", title: qsTr("限制 / 代价") }
     ]
     function updateDraft(key, value) {
         draft = Object.assign({}, draft, { [key]: value })
@@ -91,7 +91,7 @@ Item {
     function locationLabel(entry) {
         const scene = scenes.find(item => item.id === entry.sceneId)
         const beat = scene && (scene.beats || []).find(item => item.id === entry.beatId)
-        return (scene ? scene.title : "章末") + (beat ? " · " + beat.text : "")
+        return scene ? (beat ? qsTr("%1 · %2").arg(scene.title).arg(beat.text) : scene.title) : qsTr("章末")
     }
     onChapterIdChanged: resetDraft()
 
@@ -108,18 +108,18 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text { text: "变化记录"; color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                Text { text: qsTr("变化记录"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
                 Text {
                     Layout.fillWidth: true
-                    text: "一件剧情事件可影响人物、关系、世界设定等多项内容。候选不改变状态，确认后才从锚点生效。"
+                    text: qsTr("一件剧情事件可影响人物、关系、世界设定等多项内容。候选不改变状态，确认后才从锚点生效。")
                     color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
             }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: root.proposals.length + " 待确认"; color: DK.Theme.muted; font.pixelSize: 10 }
-                Text { text: root.events.length + " 已确认"; color: DK.Theme.muted; font.pixelSize: 10 }
+                Text { text: qsTr("%1 待确认").arg(root.proposals.length); color: DK.Theme.muted; font.pixelSize: 10 }
+                Text { text: qsTr("%1 已确认").arg(root.events.length); color: DK.Theme.muted; font.pixelSize: 10 }
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
             Rectangle {
@@ -135,26 +135,26 @@ Item {
                     spacing: 10
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: "剧情事件 · 一次确认多项影响"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                DK.Button { text: "清空编辑"; compact: true; onClicked: root.resetDraft() }
+                Text { Layout.fillWidth: true; text: qsTr("剧情事件 · 一次确认多项影响"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                DK.Button { text: qsTr("清空编辑"); compact: true; onClicked: root.resetDraft() }
             }
             Text {
                 Layout.fillWidth: true
-                text: "人物、关系、世界设定等可属于同一件事。先存候选不会改变状态；确认时先看前后差异。"
+                text: qsTr("人物、关系、世界设定等可属于同一件事。先存候选不会改变状态；确认时先看前后差异。")
                 color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
             }
-            DK.Field {
+            FieldSingleLine {
                 objectName: "changeTitleField"
                 Layout.fillWidth: true
                 label: "事件名称"
                 value: root.draft.title || ""
                 onEdited: root.updateDraft("title", text)
             }
-            DK.Field {
+            FieldMultiLine {
                 Layout.fillWidth: true
                 label: "事件缘由 / 说明"
                 value: root.draft.note || ""
-                multiline: true; fieldHeight: 65
+                fieldHeight: 65
                 onEdited: root.updateDraft("note", text)
             }
             RowLayout {
@@ -181,11 +181,11 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: "影响项 · " + root.draft.effects.length; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                Text { Layout.fillWidth: true; text: qsTr("影响项 · %1").arg(root.draft.effects.length); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
                 DK.ComboBox { id: effectPicker; Layout.preferredWidth: 160; model: root.effectTypes; textRole: "title" }
                 DK.Button {
                     objectName: "changeAddEffect"
-                    text: "＋ 添加影响"; compact: true
+                    iconName: "add"; text: qsTr("添加影响"); compact: true
                     onClicked: root.addEffect(root.effectTypes[effectPicker.currentIndex].type)
                 }
             }
@@ -202,15 +202,16 @@ Item {
                         Layout.fillWidth: true
                         Text {
                             Layout.fillWidth: true
-                            text: (effectRow.index + 1) + ". " + (root.effectTypes.find(item => item.type === effectRow.modelData.type)?.title || "影响")
+                            text: qsTr("%1. %2").arg(effectRow.index + 1)
+                                .arg(root.effectTypes.find(item => item.type === effectRow.modelData.type)?.title || qsTr("影响"))
                             color: DK.Theme.muted; font.pixelSize: 11; font.bold: true
                         }
-                        DK.Button { text: "移除"; compact: true; onClicked: root.removeEffect(effectRow.index) }
+                        DK.Button { text: qsTr("移除"); compact: true; onClicked: root.removeEffect(effectRow.index) }
                     }
                     RowLayout {
                         visible: effectRow.modelData.type === "character" || effectRow.modelData.type === "capability" || effectRow.modelData.type === "death"
                         Layout.fillWidth: true
-                        Text { text: "人物"; color: DK.Theme.dim; font.pixelSize: 10 }
+                        Text { text: qsTr("人物"); color: DK.Theme.dim; font.pixelSize: 10 }
                         DK.ComboBox {
                             Layout.fillWidth: true; model: root.characters; textRole: "title"
                             currentIndex: Math.max(0, root.characters.findIndex(item => item.id === effectRow.modelData.charId))
@@ -225,12 +226,12 @@ Item {
                             currentIndex: Math.max(0, root.characterFields.findIndex(item => item.key === effectRow.modelData.field))
                             onActivated: index => root.updateEffect(effectRow.index, "field", root.characterFields[index].key)
                         }
-                        DK.TextField {
+                        QQC.TextField {
                             objectName: "changeEffectValue-" + effectRow.index
                             visible: effectRow.modelData.field !== "disguise"
                             Layout.fillWidth: true
                             text: effectRow.modelData.value === undefined ? "" : String(effectRow.modelData.value)
-                            placeholderText: "变化后的值"
+                            placeholderText: qsTr("变化后的值")
                             onEditingFinished: root.updateEffect(effectRow.index, "value", text)
                         }
                         DK.ComboBox {
@@ -255,11 +256,11 @@ Item {
                             onActivated: index => root.updateEffect(effectRow.index, "field", root.loreFields[index].key)
                         }
                     }
-                    DK.TextField {
+                    QQC.TextField {
                         visible: effectRow.modelData.type === "lore"
                         Layout.fillWidth: true
                         text: effectRow.modelData.value || ""
-                        placeholderText: "变化后的设定内容"
+                        placeholderText: qsTr("变化后的设定内容")
                         onEditingFinished: root.updateEffect(effectRow.index, "value", text)
                     }
                     RowLayout {
@@ -270,10 +271,10 @@ Item {
                             currentIndex: Math.max(0, root.characters.findIndex(item => item.id === effectRow.modelData.subjectId))
                             onActivated: index => root.updateEffect(effectRow.index, "subjectId", root.characters[index].id)
                         }
-                        Text { text: "被谁知晓"; color: DK.Theme.dim; font.pixelSize: 10 }
+                        Text { text: qsTr("被谁知晓"); color: DK.Theme.dim; font.pixelSize: 10 }
                         DK.ComboBox {
                             Layout.fillWidth: true
-                            model: [{ id: "reader", title: "读者" }].concat(root.characters)
+                            model: [{ id: "reader", title: qsTr("读者") }].concat(root.characters)
                             textRole: "title"
                             currentIndex: Math.max(0, model.findIndex(item => item.id === effectRow.modelData.observerId))
                             onActivated: index => root.updateEffect(effectRow.index, "observerId", model[index].id)
@@ -282,8 +283,8 @@ Item {
                     DK.ComboBox {
                         visible: effectRow.modelData.type === "knowledge"
                         Layout.fillWidth: true
-                        model: [{ key: "unaware", title: "尚未知情" }, { key: "suspect", title: "开始怀疑" },
-                                { key: "knows", title: "已知真相" }, { key: "misinformed", title: "被误导" }]
+                        model: [{ key: "unaware", title: qsTr("尚未知情") }, { key: "suspect", title: qsTr("开始怀疑") },
+                                { key: "knows", title: qsTr("已知真相") }, { key: "misinformed", title: qsTr("被误导") }]
                         textRole: "title"
                         currentIndex: Math.max(0, model.findIndex(item => item.key === effectRow.modelData.value))
                         onActivated: index => root.updateEffect(effectRow.index, "value", model[index].key)
@@ -298,24 +299,24 @@ Item {
                         }
                         DK.ComboBox {
                             Layout.preferredWidth: 110
-                            model: [{ key: "start", title: "建立" }, { key: "change", title: "改变" }, { key: "end", title: "结束" }]
+                            model: [{ key: "start", title: qsTr("建立") }, { key: "change", title: qsTr("改变") }, { key: "end", title: qsTr("结束") }]
                             textRole: "title"
                             currentIndex: Math.max(0, model.findIndex(item => item.key === effectRow.modelData.operation))
                             onActivated: index => root.updateEffect(effectRow.index, "operation", model[index].key)
                         }
                     }
-                    DK.TextField {
+                    QQC.TextField {
                         visible: effectRow.modelData.type === "relation" && effectRow.modelData.operation !== "end"
                         Layout.fillWidth: true
                         text: effectRow.modelData.state || ""
-                        placeholderText: "关系在此刻的状态"
+                        placeholderText: qsTr("关系在此刻的状态")
                         onEditingFinished: root.updateEffect(effectRow.index, "state", text)
                     }
-                    DK.TextField {
+                    QQC.TextField {
                         visible: effectRow.modelData.type === "relation"
                         Layout.fillWidth: true
                         text: effectRow.modelData.note || ""
-                        placeholderText: "本次关系变化说明（可选）"
+                        placeholderText: qsTr("本次关系变化说明（可选）")
                         onEditingFinished: root.updateEffect(effectRow.index, "note", text)
                     }
                     RowLayout {
@@ -328,8 +329,8 @@ Item {
                         }
                         DK.ComboBox {
                             Layout.preferredWidth: 110
-                            model: [{ key: "gain", title: "获得" }, { key: "transfer", title: "转交" },
-                                    { key: "lose", title: "遗失" }, { key: "destroy", title: "损毁" }]
+                            model: [{ key: "gain", title: qsTr("获得") }, { key: "transfer", title: qsTr("转交") },
+                                    { key: "lose", title: qsTr("遗失") }, { key: "destroy", title: qsTr("损毁") }]
                             textRole: "title"
                             currentIndex: Math.max(0, model.findIndex(item => item.key === effectRow.modelData.operation))
                             onActivated: index => root.updateEffect(effectRow.index, "operation", model[index].key)
@@ -353,7 +354,7 @@ Item {
                         }
                         DK.ComboBox {
                             Layout.preferredWidth: 110
-                            model: [{ key: "unlock", title: "解锁" }, { key: "lock", title: "封锁" }]
+                            model: [{ key: "unlock", title: qsTr("解锁") }, { key: "lock", title: qsTr("封锁") }]
                             textRole: "title"
                             currentIndex: Math.max(0, model.findIndex(item => item.key === effectRow.modelData.operation))
                             onActivated: index => root.updateEffect(effectRow.index, "operation", model[index].key)
@@ -365,7 +366,7 @@ Item {
                 Layout.fillWidth: true
                 DK.Button {
                     objectName: "changeSaveProposal"
-                    text: root.draft.proposalId ? "更新候选" : "存为待确认"
+                    text: root.draft.proposalId ? qsTr("更新候选") : qsTr("存为待确认")
                     compact: true
                     onClicked: {
                         const id = AppController.saveChangeProposal(root.chapterId, root.draft)
@@ -375,7 +376,7 @@ Item {
                 Item { Layout.fillWidth: true }
                 DK.Button {
                     objectName: "changePreview"
-                    text: "预览并确认事件 →"; compact: true; primary: true
+                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("预览并确认事件"); compact: true; primary: true
                     onClicked: {
                         root.reviewResult = AppController.previewChange(root.chapterId, root.draft)
                         if (!root.reviewResult.valid) AppController.notifyUser(root.reviewResult.error || "无法预览")
@@ -386,7 +387,7 @@ Item {
                 visible: !!root.reviewResult.valid
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: "确认预览 · 此位置起生效"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                Text { text: qsTr("确认预览 · 此位置起生效"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
                 Repeater {
                     model: root.reviewResult.changes || []
                     delegate: RowLayout {
@@ -394,13 +395,13 @@ Item {
                         Layout.fillWidth: true
                         Text { Layout.preferredWidth: 150; text: modelData.label; color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap }
                         Text { Layout.fillWidth: true; text: modelData.before; color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
-                        Text { text: "→"; color: DK.Theme.dim }
-                        Text { Layout.fillWidth: true; text: modelData.after; color: DK.Theme.accentText; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        DK.Icon { name: "chevronRight"; color: DK.Theme.dim; size: 12 }
+                        Text { Layout.fillWidth: true; text: modelData.after; color: DK.Theme.blue; font.pixelSize: 10; wrapMode: Text.Wrap }
                     }
                 }
                 DK.Button {
                     objectName: "changeConfirm"
-                    text: "确认此剧情事件"; primary: true; compact: true
+                    text: qsTr("确认此剧情事件"); primary: true; compact: true
                     onClicked: if (AppController.confirmChange(root.chapterId, root.draft)) root.resetDraft()
                 }
             }
@@ -415,8 +416,8 @@ Item {
                     id: proposalsContents
                     anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                     anchors.margins: 11; spacing: 8
-            Text { text: "待确认变化 · " + root.proposals.length; color: "#f0d9a8"; font.pixelSize: 12; font.bold: true }
-            Text { text: "候选不会改写人物状态。"; color: DK.Theme.muted; font.pixelSize: 10 }
+            Text { text: qsTr("待确认变化 · %1").arg(root.proposals.length); color: "#f0d9a8"; font.pixelSize: 12; font.bold: true }
+            Text { text: qsTr("候选不会改写人物状态。"); color: DK.Theme.muted; font.pixelSize: 10 }
             Repeater {
                 model: root.proposals
                 delegate: RowLayout {
@@ -424,18 +425,18 @@ Item {
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
-                        text: modelData.title + " · " + root.locationLabel(modelData)
+                        text: qsTr("%1 · %2").arg(modelData.title).arg(root.locationLabel(modelData))
                         color: DK.Theme.muted; font.pixelSize: 11; elide: Text.ElideRight
                     }
                     DK.Button {
                         objectName: "changeLoadProposal-" + modelData.id
-                        text: "载入审查"; compact: true
+                        text: qsTr("载入审查"); compact: true
                         onClicked: {
                             root.draft = Object.assign({}, modelData, { proposalId: modelData.id })
                             root.reviewResult = ({})
                         }
                     }
-                    DK.Button { text: "丢弃"; compact: true; onClicked: AppController.discardProposal(root.chapterId, modelData.id) }
+                    DK.Button { text: qsTr("丢弃"); compact: true; onClicked: AppController.discardProposal(root.chapterId, modelData.id) }
                 }
             }
                 }
@@ -450,12 +451,12 @@ Item {
                     anchors.margins: 12; spacing: 9
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: "已确认剧情事件"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                Text { text: root.events.length + " 条 · 从这里回看来源与影响"; color: DK.Theme.muted; font.pixelSize: 10 }
+                Text { Layout.fillWidth: true; text: qsTr("已确认剧情事件"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                Text { text: qsTr("%1 条 · 从这里回看来源与影响").arg(root.events.length); color: DK.Theme.muted; font.pixelSize: 10 }
             }
             Text {
                 visible: root.events.length === 0
-                text: "本章没有已确认的变化。"
+                text: qsTr("本章没有已确认的变化。")
                 color: DK.Theme.dim; font.pixelSize: 11
             }
             Repeater {
@@ -463,7 +464,7 @@ Item {
                 delegate: Rectangle {
                     id: eventRow
                     required property var modelData
-                    property bool expanded: false
+                    property int diffView: OutlineChangesPane.DiffCollapsed
                     Layout.fillWidth: true
                     implicitHeight: eventContents.implicitHeight + 20
                     radius: 5
@@ -476,17 +477,18 @@ Item {
                         spacing: 6
                         Text {
                             Layout.fillWidth: true
-                            text: root.locationLabel(eventRow.modelData) + " · " + (eventRow.modelData.effects || []).length + " 项影响"
+                            text: qsTr("%1 · %2 项影响").arg(root.locationLabel(eventRow.modelData))
+                                .arg((eventRow.modelData.effects || []).length)
                             color: "#9cc7b1"; font.pixelSize: 10
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: eventRow.modelData.title || "剧情事件"
+                            text: eventRow.modelData.title || qsTr("剧情事件")
                             color: DK.Theme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: eventRow.modelData.note || "已确认的剧情事实"
+                            text: eventRow.modelData.note || qsTr("已确认的剧情事实")
                             color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                         }
                         Flow {
@@ -497,27 +499,30 @@ Item {
                                 model: eventRow.modelData.effects || []
                                 delegate: DK.Chip {
                                     required property var modelData
-                                    text: root.effectTypes.find(item => item.type === modelData.type)?.title || "影响"
+                                    text: root.effectTypes.find(item => item.type === modelData.type)?.title || qsTr("影响")
                                     height: 21
                                     fontSize: 9
-                                    surfaceColor: DK.Theme.successSurface
-                                    outlineColor: DK.Theme.mint
-                                    textColor: DK.Theme.mint
+                                    surfaceColor: AppTheme.successSurface
+                                    outlineColor: AppTheme.mint
+                                    textColor: AppTheme.mint
                                 }
                             }
                         }
                         DK.Button {
                             objectName: "eventDiff-" + eventRow.modelData.id
-                            text: eventRow.expanded ? "收起前后差异 ▴" : "▸ 查看前后差异"
+                            iconName: eventRow.diffView === OutlineChangesPane.DiffExpanded ? "chevronUp" : "chevronRight"
+                            text: eventRow.diffView === OutlineChangesPane.DiffExpanded
+                                  ? qsTr("收起前后差异") : qsTr("查看前后差异")
                             compact: true
-                            onClicked: eventRow.expanded = !eventRow.expanded
+                            onClicked: eventRow.diffView = eventRow.diffView === OutlineChangesPane.DiffCollapsed
+                                       ? OutlineChangesPane.DiffExpanded : OutlineChangesPane.DiffCollapsed
                         }
                         ColumnLayout {
-                            visible: eventRow.expanded
+                            visible: eventRow.diffView === OutlineChangesPane.DiffExpanded
                             Layout.fillWidth: true
                             spacing: 5
                             Repeater {
-                                model: eventRow.expanded
+                                model: eventRow.diffView === OutlineChangesPane.DiffExpanded
                                     ? AppController.eventChanges(root.chapterId, eventRow.modelData.id) : []
                                 delegate: RowLayout {
                                     required property var modelData
@@ -533,7 +538,7 @@ Item {
                                         text: modelData.before
                                         color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
-                                    Text { text: "→"; color: DK.Theme.muted; font.pixelSize: 10 }
+                                    DK.Icon { name: "chevronRight"; color: DK.Theme.muted; size: 10 }
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.after
@@ -546,9 +551,9 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             Item { Layout.fillWidth: true }
-                            DK.Button { text: "↑"; compact: true; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
-                            DK.Button { text: "↓"; compact: true; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
-                            DK.Button { text: "撤销确认"; compact: true; onClicked: AppController.revokeEvent(root.chapterId, eventRow.modelData.id) }
+                            DK.Button { iconName: "up"; compact: true; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
+                            DK.Button { iconName: "down"; compact: true; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
+                            DK.Button { text: qsTr("撤销确认"); compact: true; onClicked: AppController.revokeEvent(root.chapterId, eventRow.modelData.id) }
                         }
                     }
                 }

@@ -37,7 +37,7 @@ DK.Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
                 spacing: 3
-                Text { text: "本章登场人物"; color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
+                Text { text: qsTr("本章登场人物"); color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
                 Text { width: parent.width; text: root.dialog.chapterLabel || ""; color: DK.Theme.dim; font.pixelSize: 11; elide: Text.ElideRight }
             }
             DK.Button {
@@ -45,7 +45,7 @@ DK.Popup {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                text: "×"
+                iconName: "cancel"
                 compact: true
                 onClicked: root.close()
             }
@@ -97,12 +97,12 @@ DK.Popup {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 38
                             text: root.dialog.search || ""
-                            placeholderText: "搜索姓名、身份、标签或描写"
+                            placeholderText: qsTr("搜索姓名、身份、标签或描写")
                             font.pixelSize: 12
                             onTextEdited: AppController.setCastSearch(text)
                         }
                         Text {
-                            text: root.dialog.visibleCount + " 项 · 本章已选 " + root.dialog.selectedCount + " 人"
+                            text: qsTr("%1 项 · 本章已选 %2 人").arg(root.dialog.visibleCount).arg(root.dialog.selectedCount)
                             color: DK.Theme.dim
                             font.pixelSize: 10
                         }
@@ -123,7 +123,7 @@ DK.Popup {
                             width: castList.width - 14
                             height: 58
                             radius: 7
-                            color: record.previewing ? DK.Theme.selection : "transparent"
+                            color: record.previewing ? AppTheme.selection : "transparent"
                             border.color: record.previewing ? DK.Theme.selectionBorder : "transparent"
                             RowLayout {
                                 anchors.fill: parent
@@ -138,11 +138,11 @@ DK.Popup {
                                     Layout.preferredWidth: 32
                                     Layout.preferredHeight: 32
                                     radius: 10
-                                    color: castRow.record.color || DK.Theme.violet
+                                    color: castRow.record.color || AppTheme.violet
                                     Text {
                                         anchors.centerIn: parent
                                         text: castRow.record.title ? castRow.record.title.slice(0, 1) : "?"
-                                        color: DK.Theme.background
+                                        color: AppTheme.background
                                         font.bold: true
                                     }
                                 }
@@ -166,7 +166,7 @@ DK.Popup {
                                     }
                                 }
                                 DK.Button {
-                                    text: "详情"
+                                    text: qsTr("详情")
                                     compact: true
                                     onClicked: AppController.previewCastChoice(castRow.record.id)
                                 }
@@ -175,7 +175,7 @@ DK.Popup {
                         footer: Text {
                             width: castList.width
                             visible: root.dialog.visibleCount === 0
-                            text: "没有符合条件的人物；可调整筛选，或新建临时角色。"
+                            text: qsTr("没有符合条件的人物；可调整筛选，或新建临时角色。")
                             color: DK.Theme.dim
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
@@ -186,7 +186,8 @@ DK.Popup {
                     DK.Button {
                         objectName: "newNpcButton"
                         Layout.margins: 9
-                        text: "＋ 新建临时角色"
+                        iconName: "add"
+                        text: qsTr("新建临时角色")
                         compact: true
                         onClicked: AppController.beginNewNpc()
                     }
@@ -194,6 +195,7 @@ DK.Popup {
             }
 
             Rectangle {
+                id: castDetailCard
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 10
@@ -202,6 +204,7 @@ DK.Popup {
                 clip: true
                 DK.ScrollView {
                     id: detailScroll
+                    scrollBarEdgeItem: castDetailCard
                     anchors.fill: parent
                     anchors.margins: 14
                     contentWidth: availableWidth
@@ -210,8 +213,8 @@ DK.Popup {
                         spacing: 10
                         Text {
                             Layout.fillWidth: true
-                            text: root.dialog.previewKind === "new" ? "新建临时角色"
-                                : root.dialog.previewKind === "empty" ? "人物详情"
+                            text: root.dialog.previewKind === "new" ? qsTr("新建临时角色")
+                                : root.dialog.previewKind === "empty" ? qsTr("人物详情")
                                 : (root.dialog.preview ? root.dialog.preview.title : "")
                             color: DK.Theme.text
                             font.pixelSize: 17
@@ -221,10 +224,10 @@ DK.Popup {
                         Text {
                             Layout.fillWidth: true
                             text: root.dialog.previewKind === "new"
-                                ? "可以跨章复用；添加后仍需确认名单才会保存。"
+                                ? qsTr("可以跨章复用；添加后仍需确认名单才会保存。")
                                 : root.dialog.previewKind === "npc"
-                                  ? "临时角色 · 已在 " + root.dialog.usage + " 章使用；修改会同步到引用章节。"
-                                  : root.dialog.previewKind === "profile" ? "完整人物卡 · 这里只读预览" : "点击左侧的详情查看档案，勾选决定是否登场。"
+                                  ? qsTr("临时角色 · 已在 %1 章使用；修改会同步到引用章节。").arg(root.dialog.usage)
+                                  : root.dialog.previewKind === "profile" ? qsTr("完整人物卡 · 这里只读预览") : qsTr("点击左侧的详情查看档案，勾选决定是否登场。")
                             color: DK.Theme.dim
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
@@ -232,7 +235,7 @@ DK.Popup {
                         Text {
                             visible: root.dialog.previewKind === "profile"
                             Layout.fillWidth: true
-                            text: root.dialog.profileText || "暂无详细资料"
+                            text: root.dialog.profileText || qsTr("暂无详细资料")
                             color: DK.Theme.muted
                             font.pixelSize: 12
                             lineHeight: 1.65
@@ -242,24 +245,24 @@ DK.Popup {
                             visible: root.dialog.previewKind === "npc" || root.dialog.previewKind === "new"
                             Layout.fillWidth: true
                             spacing: 9
-                            DK.TextField {
+                            QQC.TextField {
                                 id: npcName
                                 objectName: "npcName"
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 38
                                 text: root.dialog.preview ? root.dialog.preview.title || "" : ""
-                                placeholderText: "姓名（必填）"
+                                placeholderText: qsTr("姓名（必填）")
                                 color: DK.Theme.text
                                 placeholderTextColor: DK.Theme.dim
                                 onTextEdited: AppController.setCastNpcField("title", text)
                                 background: Rectangle { radius: 7; color: DK.Theme.inputBackground; border.color: npcName.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong }
                             }
-                            DK.TextField {
+                            QQC.TextField {
                                 id: npcRole
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 38
                                 text: root.dialog.preview ? root.dialog.preview.role || "" : ""
-                                placeholderText: "身份 / 角色"
+                                placeholderText: qsTr("身份 / 角色")
                                 color: DK.Theme.text
                                 placeholderTextColor: DK.Theme.dim
                                 onTextEdited: AppController.setCastNpcField("role", text)
@@ -270,7 +273,7 @@ DK.Popup {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 92
                                 text: root.dialog.preview ? root.dialog.preview.intro || "" : ""
-                                placeholderText: "简单介绍、动机与故事作用"
+                                placeholderText: qsTr("简单介绍、动机与故事作用")
                                 color: DK.Theme.text
                                 placeholderTextColor: DK.Theme.dim
                                 wrapMode: TextEdit.Wrap
@@ -282,7 +285,7 @@ DK.Popup {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 92
                                 text: root.dialog.preview ? root.dialog.preview.appearance || "" : ""
-                                placeholderText: "外貌与可辨识特征"
+                                placeholderText: qsTr("外貌与可辨识特征")
                                 color: DK.Theme.text
                                 placeholderTextColor: DK.Theme.dim
                                 wrapMode: TextEdit.Wrap
@@ -295,7 +298,7 @@ DK.Popup {
                                 DK.Button {
                                     visible: root.dialog.previewKind === "new"
                                     objectName: "addNpcDraft"
-                                    text: "添加并选入本章"
+                                    text: qsTr("添加并选入本章")
                                     primary: true
                                     compact: true
                                     onClicked: AppController.addCastNpc()
@@ -303,13 +306,13 @@ DK.Popup {
                                 DK.Button {
                                     visible: root.dialog.previewKind === "npc"
                                     objectName: "promoteNpc"
-                                    text: "升级为人物卡"
+                                    text: qsTr("升级为人物卡")
                                     compact: true
                                     onClicked: AppController.promoteCastNpc()
                                 }
                                 DK.Button {
                                     visible: root.dialog.previewKind === "npc"
-                                    text: "移出本章名单"
+                                    text: qsTr("移出本章名单")
                                     compact: true
                                     onClicked: AppController.removeCastChoiceFromChapter()
                                 }
@@ -328,15 +331,15 @@ DK.Popup {
             Layout.rightMargin: 16
             Text {
                 Layout.fillWidth: true
-                text: "人物卡与临时角色均可跨章选用"
+                text: qsTr("人物卡与临时角色均可跨章选用")
                 color: DK.Theme.dim
                 font.pixelSize: 10
                 elide: Text.ElideRight
             }
-            DK.Button { text: "取消"; compact: true; onClicked: root.close() }
+            DK.Button { text: qsTr("取消"); compact: true; onClicked: root.close() }
             DK.Button {
                 objectName: "confirmCast"
-                text: "确认登场名单"
+                text: qsTr("确认登场名单")
                 compact: true
                 primary: true
                 onClicked: { AppController.confirmCastDialog(); root.close() }

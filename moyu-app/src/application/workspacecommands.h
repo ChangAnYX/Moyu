@@ -6,8 +6,8 @@
 #include <QVector>
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <QtQml/qqml.h>
+#include "appcontroller.h"
 
-class AppController;
 class QQmlEngine;
 class QJSEngine;
 
@@ -26,6 +26,7 @@ public:
     Q_INVOKABLE void setQuery(const QString &query);
     Q_INVOKABLE bool executeCommand(const QString &id);
     Q_INVOKABLE void goBack();
+    Q_INVOKABLE void revertFailedNavigation(AppController::Module shownModule);
 
 signals:
     void resultsChanged();
@@ -35,9 +36,9 @@ private:
     void recordModuleChange();
 
     AppController &m_controller;
-    QString m_lastModule;
+    AppController::Module m_lastModule;
     QString m_query;
-    QVector<QString> m_backStack;
+    QVector<AppController::Module> m_backStack;
     QVariantList m_results;
     bool m_restoringHistory = false;
 };

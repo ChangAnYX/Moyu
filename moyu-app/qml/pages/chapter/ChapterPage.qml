@@ -11,46 +11,36 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: DK.Theme.pageMargin
-        spacing: DK.Theme.pageSpacing
+        anchors.margins: AppTheme.pageMargin
+        spacing: AppTheme.pageSpacing
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: DK.Theme.pageHeaderHeight
-            ColumnLayout {
+            Layout.preferredHeight: AppTheme.pageHeaderHeight
+            PageHeader {
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignTop
-                spacing: DK.Theme.pageHeaderSpacing
-                Text {
-                    text: "WORKFLOW / 04"
-                    color: DK.Theme.blue
-                    font.pixelSize: 10
-                    font.bold: true
-                    font.letterSpacing: 1.5
-                }
-                Text {
-                    text: "章节"
-                    color: DK.Theme.text
-                    font.pixelSize: 25
-                    font.bold: true
-                }
-                Text {
-                    text: "正文与章节大纲绑定；章节创建与排序在大纲中完成。"
-                    color: DK.Theme.muted
-                    font.pixelSize: 12
-                }
+                eyebrow: qsTr("WORKFLOW / 04")
+                title: qsTr("章节")
+                description: qsTr("正文与章节大纲绑定；章节创建与排序在大纲中完成。")
             }
             Item {
                 Layout.fillWidth: true
             }
             DK.Button {
                 objectName: "outlineDrawerToggle"
-                text: AppController.outlineDrawerVisible ? "收起大纲  ▴" : "本章大纲  ▾"
-                onClicked: AppController.outlineDrawerVisible = !AppController.outlineDrawerVisible
+                iconName: AppController.outlineDrawerState === AppController.DrawerOpen
+                          ? "chevronUp" : "chevronDown"
+                iconOnRight: true
+                text: AppController.outlineDrawerState === AppController.DrawerOpen
+                      ? qsTr("收起大纲") : qsTr("本章大纲")
+                onClicked: AppController.outlineDrawerState = AppController.outlineDrawerState === AppController.DrawerOpen
+                           ? AppController.DrawerClosed : AppController.DrawerOpen
                 Layout.alignment: Qt.AlignBottom
             }
             DK.Button {
-                text: "▷ 阅读"
+                iconName: "readingMode"
+                text: qsTr("阅读")
                 primary: true
                 onClicked: AppController.requestReader(AppController.selectedChapterId)
                 Layout.alignment: Qt.AlignBottom | Qt.AlignRight
@@ -62,18 +52,18 @@ Item {
             Layout.fillHeight: true
             RowLayout {
                 anchors.fill: parent
-                spacing: DK.Theme.sectionSpacing
-            DK.Panel {
+                spacing: AppTheme.sectionSpacing
+            Panel {
                 Layout.preferredWidth: root.width < 1320 ? 155 : 185
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: DK.Theme.panelPadding
-                    spacing: DK.Theme.controlSpacing
+                    anchors.margins: AppTheme.panelPadding
+                    spacing: AppTheme.controlSpacing
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: "章节正文"
+                            text: qsTr("章节正文")
                             color: DK.Theme.text
                             font.pixelSize: 13
                             font.bold: true
@@ -100,14 +90,14 @@ Item {
                             required property int number
                             width: chapterList.width
                             height: 52
-                            radius: DK.Theme.controlRadius
+                            radius: AppTheme.cornerRadius
                             color: itemId === AppController.selectedChapterId ? DK.Theme.blueWash : chapterMouse.containsMouse ? DK.Theme.panelRaised : "transparent"
                             Column {
                                 anchors.fill: parent
                                 anchors.margins: 8
                                 spacing: 3
                                 Text {
-                                    text: "第 " + number + " 章"
+                                    text: qsTr("第 ") + number + " 章"
                                     color: DK.Theme.dim
                                     font.pixelSize: 9
                                 }
@@ -128,7 +118,7 @@ Item {
                         }
                     }
                     Text {
-                        text: "新增与排序请前往「大纲 → 章节大纲」"
+                        text: qsTr("新增与排序请前往「大纲 > 章节大纲」")
                         color: DK.Theme.dim
                         font.pixelSize: 9
                         wrapMode: Text.Wrap
@@ -136,7 +126,7 @@ Item {
                     }
                 }
             }
-            DK.Panel {
+            Panel {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 ColumnLayout {
@@ -146,7 +136,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.margins: 13
                         spacing: 7
-                        DK.TextField {
+                        QQC.TextField {
                             Layout.fillWidth: true
                             text: AppController.chapterTitle
                             onTextEdited: AppController.updateChapterField("title", text)
@@ -159,17 +149,17 @@ Item {
                         }
                         DK.Button {
                             objectName: "outlineDrawerClose"
-                            text: "B"
+                            text: qsTr("B")
                             compact: true
                             onClicked: AppController.notifyUser("段落加粗格式由编辑控件提供")
                         }
                         DK.Button {
-                            text: "I"
+                            text: qsTr("I")
                             compact: true
                             onClicked: AppController.notifyUser("斜体格式由编辑控件提供")
                         }
                         DK.Button {
-                            text: "❝"
+                            text: qsTr("❝")
                             compact: true
                             onClicked: AppController.notifyUser("引用格式由编辑控件提供")
                         }
@@ -194,7 +184,7 @@ Item {
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         persistentSelection: true
-                        placeholderText: "从这里开始写正文…"
+                        placeholderText: qsTr("从这里开始写正文…")
                         placeholderTextColor: DK.Theme.dim
                         background: Rectangle {
                             color: "transparent"
@@ -231,17 +221,18 @@ Item {
             }
             }
             Rectangle {
-                visible: AppController.outlineDrawerVisible
+                visible: AppController.outlineDrawerState === AppController.DrawerOpen
                 anchors.fill: parent
                 color: DK.Theme.scrim
                 z: 2
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: AppController.outlineDrawerVisible = false
+                    onClicked: AppController.outlineDrawerState = AppController.DrawerClosed
                 }
             }
-            DK.Panel {
-                visible: AppController.outlineDrawerVisible
+            Panel {
+                id: chapterDrawerCard
+                visible: AppController.outlineDrawerState === AppController.DrawerOpen
                 width: Math.min(520, Math.max(340, editorArea.width * 0.43))
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
@@ -250,30 +241,33 @@ Item {
                 z: 3
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: DK.Theme.panelPadding
-                    spacing: DK.Theme.controlSpacing
+                    anchors.margins: AppTheme.panelPadding
+                    spacing: AppTheme.controlSpacing
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: "本章大纲"
+                            text: qsTr("本章大纲")
                             color: DK.Theme.text
                             font.pixelSize: 15
                             font.bold: true
                         }
                         Item { Layout.fillWidth: true }
                         DK.Button {
-                            text: "×"
+                            iconName: "cancel"
+                            QQC.ToolTip.text: qsTr("关闭大纲")
+                            QQC.ToolTip.visible: hovered
                             compact: true
-                            onClicked: AppController.outlineDrawerVisible = false
+                            onClicked: AppController.outlineDrawerState = AppController.DrawerClosed
                         }
                     }
                     Text {
-                        text: "与大纲模块共享同一章节身份"
+                        text: qsTr("与大纲模块共享同一章节身份")
                         color: DK.Theme.dim
                         font.pixelSize: 10
                     }
                     DK.ScrollView {
                         id: drawerScroll
+                        scrollBarEdgeItem: chapterDrawerCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -282,25 +276,23 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            spacing: DK.Theme.controlSpacing
-                            DK.Field {
+                            spacing: AppTheme.controlSpacing
+                            FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "章节内容 / 目标"
                                 value: root.selectedChapter.summary || ""
-                                multiline: true
                                 fieldHeight: 75
                                 onEdited: AppController.updateChapterField("summary", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "节拍（每行一项）"
                                 value: root.selectedChapter.beats || ""
-                                multiline: true
                                 fieldHeight: 85
                                 onEdited: AppController.updateChapterField("beats", text)
                             }
                             Text {
-                                text: "登场人物"
+                                text: qsTr("登场人物")
                                 color: DK.Theme.muted
                                 font.pixelSize: 11
                                 font.bold: true
@@ -308,48 +300,45 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.selectedChapter.cast || "尚未设置登场人物"
-                                color: DK.Theme.accentText
+                                color: DK.Theme.blue
                                 font.pixelSize: 11
                                 wrapMode: Text.Wrap
                             }
                             DK.Button {
                                 objectName: "chapterCastPicker"
-                                text: "选择人物 / 临时角色"
+                                text: qsTr("选择人物 / 临时角色")
                                 compact: true
                                 enabled: !!root.selectedChapter.id
                                 onClicked: AppController.requestCastDialog(root.selectedChapter.id)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "情绪方向"
                                 value: root.selectedChapter.emotion || ""
-                                multiline: true
                                 fieldHeight: 60
                                 onEdited: AppController.updateChapterField("emotion", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "主要对话方向"
                                 value: root.selectedChapter.dialogue || ""
-                                multiline: true
                                 fieldHeight: 60
                                 onEdited: AppController.updateChapterField("dialogue", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "写作重点"
                                 value: root.selectedChapter.focus || ""
-                                multiline: true
                                 fieldHeight: 60
                                 onEdited: AppController.updateChapterField("focus", text)
                             }
                         }
                     }
                     DK.Button {
-                        text: "在大纲中完整编辑"
+                        text: qsTr("在大纲中完整编辑")
                         Layout.fillWidth: true
                         onClicked: {
-                            AppController.outlineDrawerVisible = false;
+                            AppController.outlineDrawerState = AppController.DrawerClosed;
                             AppController.module = "outline";
                         }
                     }

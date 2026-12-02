@@ -6,7 +6,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
 
-    // Navigation entries use { id, label, leadingText }.
+    // { id, icon, leadingText }.
     property var navigationItems: []
     property int selectedIndex: -1
     property bool compact: false
@@ -80,7 +80,7 @@ Rectangle {
                                     ? root.itemObjectNamePrefix + String(modelData.id) : ""
                         width: navigationSlot.width
                         height: root.itemHeight
-                        radius: Theme.sidebarItemRadius
+                        radius: Theme.radius
                         color: selected ? root.selectedColor : "transparent"
                         scale: navigationTap.pressed ? 0.97 : 1
                         Behavior on color {
@@ -102,23 +102,21 @@ Rectangle {
                                 NumberAnimation { duration: Theme.motionFast }
                             }
                         }
-                        Text {
+                        Icon {
                             x: root.compact ? 0 : 12
                             width: root.compact ? navigationItem.width : 26
                             height: parent.height
-                            text: navigationItem.modelData.leadingText === undefined
-                                  ? "" : String(navigationItem.modelData.leadingText)
+                            name: navigationItem.modelData.icon === undefined
+                                  ? "" : String(navigationItem.modelData.icon)
                             color: navigationItem.selected ? root.selectedTextColor : root.leadingColor
-                            font.pixelSize: Theme.scaledFont(10)
-                            horizontalAlignment: root.compact ? Text.AlignHCenter : Text.AlignLeft
-                            verticalAlignment: Text.AlignVCenter
+                            size: 16
                         }
                         Text {
                             x: 48
                             width: Math.max(0, parent.width - x - 12)
                             height: parent.height
-                            text: navigationItem.modelData.label === undefined
-                                  ? "" : String(navigationItem.modelData.label)
+                            text: navigationItem.modelData.leadingText === undefined
+                                  ? "" : String(navigationItem.modelData.leadingText)
                             color: navigationItem.selected ? root.selectedTextColor : root.textColor
                             font.pixelSize: Theme.scaledFont(13)
                             font.weight: navigationItem.selected ? Font.DemiBold : Font.Normal

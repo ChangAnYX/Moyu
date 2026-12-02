@@ -9,10 +9,60 @@ Rectangle {
     id: root
     objectName: "windowTitleBar"
     signal appearanceRequested()
+    signal welcomeRequested()
+    signal projectSelected(string id)
+    signal newProjectRequested()
+    signal inboxRequested()
+    signal workspaceRequested()
+    property bool welcomeVisible: false
+    property bool inboxVisible: false
     implicitHeight: 42
-    color: DK.Theme.topbar
+    color: AppTheme.topbar
+
+    component MenuButton: DK.Button {
+        id: menuButton
+        property bool menuVisible: false
+
+        width: 50
+        hoverEnabled: true
+        contentItem: Text {
+            text: menuButton.text
+            color: DK.Theme.muted
+            font.pixelSize: 11
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: 0
+            color: menuButton.hovered || menuButton.menuVisible ? DK.Theme.panelHover : "transparent"
+        }
+    }
+
+    component TitleActionButton: DK.IconButton {
+        id: actionButton
+        implicitWidth: 46
+        implicitHeight: 42
+        iconSize: 16
+        background: Rectangle {
+            radius: 0
+            color: actionButton.down || actionButton.hovered ? DK.Theme.panelHover
+                 : actionButton.selected ? DK.Theme.blueWash : "transparent"
+        }
+    }
 
     function activateCommand(id: string): void {
+        if (id === "action.newProject") {
+            newProjectRequested();
+            commandPopup.close();
+            return;
+        }
+        if (id === "nav.ideas") {
+            inboxRequested();
+            commandPopup.close();
+            return;
+        }
+        if (welcomeVisible && id.startsWith("nav."))
+            workspaceRequested();
         WorkspaceCommands.executeCommand(id);
         commandPopup.close();
     }
@@ -38,33 +88,33 @@ Rectangle {
             height: parent.height
             Text {
                 anchors.centerIn: parent
-                text: "墨"
+                text: qsTr("墨")
                 color: DK.Theme.blue
                 font.pixelSize: 19
                 font.bold: true
             }
         }
-        TitleBarMenuButton {
+        MenuButton {
             id: fileButton
             objectName: "titleFileMenu"
             height: parent.height
-            text: "文件"
+            text: qsTr("文件")
             menuVisible: fileMenu.visible
             onClicked: fileMenu.open()
         }
-        TitleBarMenuButton {
+        MenuButton {
             id: goButton
             objectName: "titleGoMenu"
             height: parent.height
-            text: "转到"
+            text: qsTr("转到")
             menuVisible: goMenu.visible
             onClicked: goMenu.open()
         }
-        TitleBarMenuButton {
+        MenuButton {
             id: viewButton
             objectName: "titleViewMenu"
             height: parent.height
-            text: "视图"
+            text: qsTr("视图")
             menuVisible: viewMenu.visible
             onClicked: viewMenu.open()
         }
@@ -83,9 +133,10 @@ Rectangle {
             objectName: "titleBackButton"
             width: 30
             height: parent.height
-            icon.source: "qrc:/resources/window-bar/returnd.svg"
-            hint: "返回"
-            enabled: WorkspaceCommands.canGoBack
+            iconSize: 16
+            iconName: "chevronLeft"
+            hint: qsTr("返回")
+            enabled: !root.welcomeVisible && !root.inboxVisible && WorkspaceCommands.canGoBack
             onClicked: WorkspaceCommands.goBack()
         }
         Rectangle {
@@ -100,11 +151,11 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: "⌕"
+                text: qsTr("⌕")
                 color: DK.Theme.muted
                 font.pixelSize: 20
             }
-            DK.TextField {
+            QQC.TextField {
                 id: commandField
                 objectName: "titleCommandField"
                 anchors.fill: parent
@@ -114,7 +165,9 @@ Rectangle {
                 bottomPadding: 0
                 color: DK.Theme.text
                 placeholderTextColor: DK.Theme.muted
-                placeholderText: AppController.module === "ideas" ? "全局收件箱  ·  灵感"
+                placeholderText: root.inboxVisible ? qsTr("灵感收件箱  ·  搜索命令")
+                                 : root.welcomeVisible ? qsTr("欢迎页  ·  搜索命令")
+                                 : AppController.module === "ideas" ? "全局收件箱  ·  灵感"
                                  : AppController.projectTitle + "  ·  " + AppController.moduleTitle
                 font.pixelSize: 12
                 selectByMouse: true
@@ -137,7 +190,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Ctrl+K"
+                text: qsTr("Ctrl+K")
                 color: DK.Theme.dim
                 font.pixelSize: 10
                 visible: !commandField.activeFocus && commandField.text.length === 0
@@ -153,26 +206,23 @@ Rectangle {
         height: parent.height
         spacing: 1
 
-        DK.IconButton {
+        TitleActionButton {
             objectName: "toggleAi"
-            caption: true
-            glyph: "✦"
-            hint: AppController.aiVisible ? "收起 AI 协作台" : "打开 AI 协作台"
+            iconName: "chatSparkle"
+            hint: AppController.aiVisible ? qsTr("收起 AI 协作台") : qsTr("打开 AI 协作台")
             selected: AppController.aiVisible
+            visible: !root.welcomeVisible && !root.inboxVisible
             onClicked: WorkspaceCommands.executeCommand("layout.ai")
         }
-        DK.IconButton {
+        TitleActionButton {
             objectName: "windowMinimizeButton"
-            caption: true
-            icon.source: "qrc:/resources/window-bar/minimized.svg"
+            iconName: "chromeMinimize"
             onClicked: root.Window.window.showMinimized()
         }
-        DK.IconButton {
+        TitleActionButton {
             objectName: "windowMaximizeButton"
-            caption: true
-            icon.source: root.Window.window && root.Window.window.visibility === Window.Maximized
-                         ? "qrc:/resources/window-bar/restored.svg"
-                         : "qrc:/resources/window-bar/maximized.svg"
+            iconName: root.Window.window && root.Window.window.visibility === Window.Maximized
+                      ? "chromeRestore" : "chromeMaximize"
             onClicked: {
                 if (root.Window.window.visibility === Window.Maximized)
                     root.Window.window.showNormal();
@@ -180,11 +230,14 @@ Rectangle {
                     root.Window.window.showMaximized();
             }
         }
-        DK.IconButton {
+        TitleActionButton {
+            id: closeButton
             objectName: "windowCloseButton"
-            caption: true
-            danger: true
-            icon.source: "qrc:/resources/window-bar/closed.svg"
+            iconName: "chromeClose"
+            background: Rectangle {
+                radius: 0
+                color: closeButton.down || closeButton.hovered ? AppTheme.danger : "transparent"
+            }
             onClicked: root.Window.window.close()
         }
     }
@@ -195,9 +248,29 @@ Rectangle {
         parent: root
         x: fileButton.x + leftActions.x
         y: root.height
-        width: 178
-        DK.MenuItem { text: "新建项目"; onTriggered: root.activateCommand("action.newProject") }
-        DK.MenuItem { text: "项目工作台"; onTriggered: root.activateCommand("nav.project") }
+        width: 220
+        DK.MenuItem {
+            objectName: "titleWelcomeMenuItem"
+            text: qsTr("欢迎页")
+            enabled: !root.welcomeVisible || root.inboxVisible
+            onTriggered: root.welcomeRequested()
+        }
+        DK.MenuItem { text: qsTr("新建作品"); onTriggered: root.newProjectRequested() }
+        DK.MenuItem { text: qsTr("灵感收件箱"); onTriggered: root.inboxRequested() }
+        DK.MenuSeparator { }
+        DK.MenuItem { text: qsTr("切换作品"); enabled: false }
+        Repeater {
+            model: AppController.projects()
+            delegate: DK.MenuItem {
+                required property string itemId
+                required property string title
+                objectName: "titleSwitchProject-" + itemId
+                text: title
+                checkable: true
+                checked: itemId === AppController.currentProjectId
+                onTriggered: root.projectSelected(itemId)
+            }
+        }
     }
     DK.Menu {
         id: goMenu
@@ -206,12 +279,13 @@ Rectangle {
         x: goButton.x + leftActions.x
         y: root.height
         width: 178
-        DK.MenuItem { text: "项目"; onTriggered: root.activateCommand("nav.project") }
-        DK.MenuItem { text: "项目"; onTriggered: root.activateCommand("nav.project") }
-        DK.MenuItem { text: "大纲"; onTriggered: root.activateCommand("nav.outline") }
-        DK.MenuItem { text: "灵感收件箱"; onTriggered: root.activateCommand("nav.ideas") }
-        DK.MenuItem { text: "章节"; onTriggered: root.activateCommand("nav.chapter") }
-        DK.MenuItem { text: "章节"; onTriggered: root.activateCommand("nav.chapter") }
+        DK.MenuItem { text: qsTr("项目"); onTriggered: root.activateCommand("nav.project") }
+        DK.MenuItem { text: qsTr("设定"); onTriggered: root.activateCommand("nav.setting") }
+        DK.MenuItem { text: qsTr("大纲"); onTriggered: root.activateCommand("nav.outline") }
+        DK.MenuItem { text: qsTr("章节"); onTriggered: root.activateCommand("nav.chapter") }
+        DK.MenuItem { text: qsTr("审阅"); onTriggered: root.activateCommand("nav.review") }
+        DK.MenuSeparator { }
+        DK.MenuItem { text: qsTr("灵感收件箱"); onTriggered: root.activateCommand("nav.ideas") }
     }
     DK.Menu {
         id: viewMenu
@@ -221,13 +295,13 @@ Rectangle {
         y: root.height
         width: 190
         DK.MenuItem {
-            text: "侧边栏"
+            text: qsTr("侧边栏")
             checkable: true
             checked: AppController.railVisible
             onTriggered: root.activateCommand("layout.sidebar")
         }
         DK.MenuItem {
-            text: "AI 协作台"
+            text: qsTr("AI 协作台")
             checkable: true
             checked: AppController.aiVisible
             onTriggered: root.activateCommand("layout.ai")
@@ -235,12 +309,12 @@ Rectangle {
         DK.MenuSeparator { }
         DK.MenuItem {
             objectName: "openAppearanceSettings"
-            text: "外观设置"
+            text: qsTr("外观设置")
             onTriggered: root.appearanceRequested()
         }
     }
 
-    DK.CommandPalette {
+    CommandPalette {
         id: commandPopup
         objectName: "titleCommandPopup"
         parent: root

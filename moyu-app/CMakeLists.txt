@@ -42,8 +42,8 @@ qt_add_qml_module(Moyu
     QML_FILES ${MOYU_QML_FILES}
 )
 
-qt_add_resources(MOYU_RESOURCE_SOURCES resources/resources.qrc)
-target_sources(Moyu PRIVATE ${MOYU_RESOURCE_SOURCES})
+# qt_add_resources(MOYU_RESOURCE_SOURCES resources/resources.qrc)
+# target_sources(Moyu PRIVATE ${MOYU_RESOURCE_SOURCES})
 
 set_target_properties(Moyu PROPERTIES
     MACOSX_BUNDLE TRUE

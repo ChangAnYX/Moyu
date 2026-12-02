@@ -17,7 +17,7 @@ T.ToolTip {
     background: Rectangle {
         color: Theme.panelRaised
         border.color: Theme.borderStrong
-        radius: Theme.controlRadius
+        radius: Theme.radius
     }
 }
 

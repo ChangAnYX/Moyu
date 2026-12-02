@@ -22,7 +22,7 @@ public:
     QString filePath() const { return m_filePath; }
     QString error() const { return m_error; }
 
-    Q_INVOKABLE bool setStyleId(const QString &value);
+    Q_INVOKABLE bool setCornerRadius(int value);
     Q_INVOKABLE bool setThemeId(const QString &value);
     Q_INVOKABLE bool setColor(const QString &scope, const QString &name, const QString &value);
     Q_INVOKABLE bool setMetric(const QString &scope, const QString &name, int value);

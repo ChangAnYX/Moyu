@@ -31,7 +31,7 @@ import DesignKit as DK
             anchors.top: parent.top
             anchors.margins: 13
             spacing: 9
-            Text { text: "关系详情"; color: "#b9cecb"; font.pixelSize: 10; font.bold: true }
+            Text { text: qsTr("关系详情"); color: "#b9cecb"; font.pixelSize: 10; font.bold: true }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#42545a" }
             Text {
                 text: root.selectedNode ? root.selectedNode.title : root.selectedRelation ? root.selectedRelation.label : "选择节点或连线"
@@ -61,7 +61,7 @@ import DesignKit as DK
                     anchors.top: parent.top
                     anchors.margins: 10
                     spacing: 3
-                    Text { text: "此刻状态"; color: "#a2c1c0"; font.pixelSize: 10 }
+                    Text { text: qsTr("此刻状态"); color: "#a2c1c0"; font.pixelSize: 10 }
                     Text {
                         text: root.selectedState.active ? root.selectedState.state : root.selectedState.lastNode ? "已结束" : "尚未建立"
                         color: DK.Theme.text; font.pixelSize: 14; font.bold: true
@@ -75,7 +75,7 @@ import DesignKit as DK
             }
             DK.Button {
                 visible: !!root.selectedRelation && !!root.selectedState.lastNode
-                text: "来源 · " + root.sourceLabel
+                text: qsTr("来源 · ") + root.sourceLabel
                 compact: true
                 onClicked: root.sourceRequested(root.selectedState.lastNode.chapterId, root.selectedState.lastNode.id)
             }
@@ -84,7 +84,7 @@ import DesignKit as DK
                 delegate: DK.Button {
                     required property var modelData
                     Layout.fillWidth: true
-                    text: "第 " + modelData.chapterNumber + " 章 · " + modelData.title
+                    text: qsTr("第 ") + modelData.chapterNumber + " 章 · " + modelData.title
                     compact: true
                     onClicked: root.eventSelected(modelData.id)
                 }
@@ -110,7 +110,7 @@ import DesignKit as DK
                 columns: 2
                 columnSpacing: 8
                 rowSpacing: 8
-                DK.Field {
+                FieldSingleLine {
                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                     label: "关系类型"; value: root.selectedRelation ? root.selectedRelation.label || "" : ""
                     onEdited: if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "label", text)
@@ -122,8 +122,8 @@ import DesignKit as DK
                     onActivated: if (root.selectedRelation)
                         root.relationFieldEdited(root.selectedRelation.id, "direction", currentIndex === 1 ? "forward" : "both")
                 }
-                DK.Field {
-                    Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; multiline: true; fieldHeight: 58
+                FieldMultiLine {
+                    Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 58
                     label: "关系背景"; value: root.selectedRelation ? root.selectedRelation.note || "" : ""
                     onEdited: if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "note", text)
                 }

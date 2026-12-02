@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 DK.Popup {
     id: root
     objectName: "referenceDialog"
@@ -37,7 +38,7 @@ DK.Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
                 spacing: 3
-                Text { text: "选择参考资料"; color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
+                Text { text: qsTr("选择参考资料"); color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
                 Text { width: parent.width; text: root.dialog.objectLabel || ""; color: DK.Theme.dim; font.pixelSize: 11; elide: Text.ElideRight }
             }
             DK.Button {
@@ -45,7 +46,7 @@ DK.Popup {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                text: "×"
+                iconName: "cancel"
                 compact: true
                 onClicked: root.close()
             }
@@ -67,7 +68,7 @@ DK.Popup {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
                     text: root.dialog.search || ""
-                    placeholderText: "搜索标题或全文：人物、设定、大纲、正文…"
+                    placeholderText: qsTr("搜索标题或全文：人物、设定、大纲、正文…")
                     font.pixelSize: 11
                     onTextEdited: AppController.setReferenceSearch(text)
                 }
@@ -83,14 +84,14 @@ DK.Popup {
                 }
                 DK.Button {
                     objectName: "selectAllReferences"
-                    text: "全选筛选结果"
+                    text: qsTr("全选筛选结果")
                     compact: true
                     enabled: root.dialog.visibleCount > 0
                     onClicked: AppController.selectAllVisibleReferences()
                 }
                 DK.Button {
                     objectName: "clearReferences"
-                    text: "清空已选"
+                    text: qsTr("清空已选")
                     compact: true
                     onClicked: AppController.clearReferenceChoices()
                 }
@@ -100,21 +101,21 @@ DK.Popup {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
                 radius: 8
-                color: DK.Theme.selection
+                color: AppTheme.selection
                 border.color: DK.Theme.borderStrong
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
                     anchors.rightMargin: 10
                     spacing: 8
-                    Text { text: "固定上下文"; color: DK.Theme.violet; font.pixelSize: 10 }
+                    Text { text: qsTr("固定上下文"); color: AppTheme.violet; font.pixelSize: 10 }
                     DK.Button {
-                        text: "当前对象 · 预览"
+                        text: qsTr("当前对象 · 预览")
                         compact: true
                         onClicked: AppController.previewReferenceChoice("fixed:object")
                     }
                     DK.Button {
-                        text: "项目创作规则 · 预览"
+                        text: qsTr("项目创作规则 · 预览")
                         compact: true
                         onClicked: AppController.previewReferenceChoice("fixed:rules")
                     }
@@ -165,7 +166,7 @@ DK.Popup {
                             width: referenceList.width - 14
                             height: 69
                             radius: 7
-                            color: record.selected ? DK.Theme.selection : DK.Theme.panelRaised
+                            color: record.selected ? AppTheme.selection : DK.Theme.panelRaised
                             border.color: record.previewing ? DK.Theme.blue : record.selected ? DK.Theme.selectionBorder : DK.Theme.borderStrong
                             RowLayout {
                                 anchors.fill: parent
@@ -196,7 +197,7 @@ DK.Popup {
                                     }
                                 }
                                 DK.Button {
-                                    text: "预览"
+                                    text: qsTr("预览")
                                     compact: true
                                     onClicked: AppController.previewReferenceChoice(referenceRow.record.id)
                                 }
@@ -205,7 +206,7 @@ DK.Popup {
                         footer: Text {
                             width: referenceList.width
                             visible: root.dialog.visibleCount === 0
-                            text: "没有符合条件的资料；可更换分类、范围或搜索词。"
+                            text: qsTr("没有符合条件的资料；可更换分类、范围或搜索词。")
                             color: DK.Theme.dim
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
@@ -295,16 +296,16 @@ DK.Popup {
             Layout.rightMargin: 16
             Text {
                 Layout.fillWidth: true
-                text: "已选 " + root.dialog.selectedCount + " 项 · 约 " + root.dialog.wordCount
+                text: qsTr("已选 ") + root.dialog.selectedCount + " 项 · 约 " + root.dialog.wordCount
                     + " 字（含固定上下文）· 列表 " + root.dialog.visibleCount + " 项"
                 color: DK.Theme.dim
                 font.pixelSize: 10
                 elide: Text.ElideRight
             }
-            DK.Button { text: "取消"; compact: true; onClicked: root.close() }
+            DK.Button { text: qsTr("取消"); compact: true; onClicked: root.close() }
             DK.Button {
                 objectName: "confirmReferences"
-                text: "确认资料"
+                text: qsTr("确认资料")
                 compact: true
                 primary: true
                 onClicked: { AppController.confirmReferenceDialog(); root.close() }

@@ -212,9 +212,16 @@ Rectangle {
                         border.color: graphNode.modelData.type === "lore" ? "#e0c19b" : "#b9d2d3"
                         Text {
                             anchors.centerIn: parent
-                            text: graphNode.modelData.type === "lore" ? (graphNode.modelData.icon || "◇")
-                                  : String(graphNode.modelData.title || "?").slice(0, 1)
+                            visible: graphNode.modelData.type !== "lore"
+                            text: String(graphNode.modelData.title || "?").slice(0, 1)
                             color: "#f9faf8"; font.pixelSize: 27; font.bold: true
+                        }
+                        DK.Icon {
+                            anchors.centerIn: parent
+                            visible: graphNode.modelData.type === "lore"
+                            name: "globe"
+                            color: "#f9faf8"
+                            size: 27
                         }
                     }
                     Rectangle {
@@ -257,7 +264,7 @@ Rectangle {
         Text {
             id: noLinks
             anchors.centerIn: parent
-            text: "此位置还没有已建立的关系。人物和设定仍可作为节点查看。"
+            text: qsTr("此位置还没有已建立的关系。人物和设定仍可作为节点查看。")
             color: "#bbcbce"; font.pixelSize: 10
         }
     }

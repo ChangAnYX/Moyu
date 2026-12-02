@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 Item {
     id: root
+    property Item scrollBarEdgeItem: root
     objectName: "loreProgressionPane"
     readonly property int revision: AppController.storyRevision
     property string loreId: ""
@@ -29,10 +31,10 @@ Item {
         { key: "state", label: "此刻状态" }, { key: "desc", label: "核心概述" },
         { key: "rule", label: "规则与条件" }, { key: "limits", label: "限制 / 代价" }
     ]
-    function display(value) { return value === undefined || value === null || value === "" ? "未设置" : String(value) }
+    function display(value) { return value === undefined || value === null || value === "" ? qsTr("未设置") : String(value) }
     function sourceLabel(source) {
-        if (!source || !source.chapterId) return "起点"
-        return "第 " + (AppController.chapterById(source.chapterId).number || "?") + " 章"
+        if (!source || !source.chapterId) return qsTr("起点")
+        return qsTr("第 %1 章").arg(AppController.chapterById(source.chapterId).number || "?")
     }
     onLoreIdChanged: selectedEventId = events.length ? events[events.length - 1].id : ""
     onEventsChanged: if (selectedEventId && !events.some(event => event.id === selectedEventId))
@@ -40,6 +42,7 @@ Item {
 
     DK.ScrollView {
         anchors.fill: parent
+        scrollBarEdgeItem: root.scrollBarEdgeItem
         clip: true
         contentWidth: availableWidth
         ColumnLayout {
@@ -53,15 +56,17 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: "设定进程"; color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                    Text { text: qsTr("设定进程"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
                     Text {
                         Layout.fillWidth: true
-                        text: "只显示已确认变化；没有节点的章节沿用此前状态。"
+                        text: qsTr("只显示已确认变化；没有节点的章节沿用此前状态。")
                         color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
                 DK.Button {
-                    text: "去章节大纲记变化 →"
+                    iconName: "chevronRight"
+                    iconOnRight: true
+                    text: qsTr("去章节大纲记变化")
                     compact: true
                     onClicked: {
                         if (root.selectedEvent)
@@ -82,8 +87,8 @@ Item {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
                         Layout.preferredHeight: 28
-                        Text { text: "●"; color: "#99bbae"; font.pixelSize: 13 }
-                        Text { text: "故事起点"; color: "#a6c5b8"; font.pixelSize: 10 }
+                        DK.Icon { name: "circleFill"; color: "#99bbae"; size: 13 }
+                        Text { text: qsTr("故事起点"); color: "#a6c5b8"; font.pixelSize: 10 }
                     }
                     Repeater {
                         model: root.events
@@ -104,7 +109,7 @@ Item {
                                 spacing: 3
                                 Text {
                                     Layout.fillWidth: true
-                                    text: "第 " + eventCard.modelData.chapterNumber + " 章 · " + eventCard.modelData.title
+                                    text: qsTr("第 %1 章 · %2").arg(eventCard.modelData.chapterNumber).arg(eventCard.modelData.title)
                                     color: "#a8c9c7"; font.pixelSize: 10; wrapMode: Text.Wrap
                                 }
                                 Text {
@@ -114,7 +119,7 @@ Item {
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: eventCard.modelData.note || "已确认的剧情事实"
+                                    text: eventCard.modelData.note || qsTr("已确认的剧情事实")
                                     color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                 }
                             }
@@ -128,7 +133,7 @@ Item {
                     Text {
                         visible: root.events.length === 0
                         Layout.fillWidth: true
-                        text: "尚无已确认变化。提到这条设定不等于它发生了变化。"
+                        text: qsTr("尚无已确认变化。提到这条设定不等于它发生了变化。")
                         color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
@@ -151,25 +156,27 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 3
-                                Text { text: "该位置的设定结果"; color: "#a8c8bc"; font.pixelSize: 9 }
+                                Text { text: qsTr("该位置的设定结果"); color: "#a8c8bc"; font.pixelSize: 9 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: root.selectedEvent ? "第 " + root.selectedEvent.chapterNumber + " 章 · 事件" + (root.side === "before" ? "前" : "后")
-                                          : root.timelineAnchor === "start" ? "故事起点" : "最新位置"
+                                    text: root.selectedEvent
+                                          ? qsTr("第 %1 章 · %2").arg(root.selectedEvent.chapterNumber)
+                                              .arg(root.side === "before" ? qsTr("事件前") : qsTr("事件后"))
+                                          : root.timelineAnchor === "start" ? qsTr("故事起点") : qsTr("最新位置")
                                     color: DK.Theme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
                                 }
                             }
-                            RowLayout {
+                            DK.SegmentedControl {
                                 visible: !!root.selectedEvent
-                                spacing: 3
-                                DK.Button {
-                                    text: "事件前"; compact: true; Layout.preferredHeight: 25
-                                    onClicked: root.side = "before"
-                                }
-                                DK.Button {
-                                    text: "事件后"; compact: true; Layout.preferredHeight: 25
-                                    onClicked: root.side = "after"
-                                }
+                                tabHeight: 25
+                                inset: 2
+                                model: [qsTr("事件前"), qsTr("事件后")]
+                                currentIndex: root.side === "before" ? 0 : 1
+                                surfaceColor: DK.Theme.panel
+                                selectedColor: DK.Theme.blueWash
+                                selectedTextColor: DK.Theme.blue
+                                unselectedTextColor: DK.Theme.muted
+                                onActivated: index => root.side = index === 0 ? "before" : "after"
                             }
                         }
                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#435751" }
@@ -178,7 +185,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.topMargin: 9
                             Layout.bottomMargin: 3
-                            text: root.selectedEvent ? root.selectedEvent.note || "已确认的剧情事实" : ""
+                            text: root.selectedEvent ? root.selectedEvent.note || qsTr("已确认的剧情事实") : ""
                             color: "#aecbc1"; font.pixelSize: 10; wrapMode: Text.Wrap
                         }
                         Repeater {
@@ -202,7 +209,7 @@ Item {
                                     }
                                     Text {
                                         visible: !loreField.hasSource
-                                        text: "起点"
+                                        text: qsTr("起点")
                                         color: DK.Theme.dim; font.pixelSize: 9
                                     }
                                     DK.Button {
@@ -224,7 +231,7 @@ Item {
                         DK.Button {
                             visible: !!root.selectedEvent
                             Layout.topMargin: 12
-                            text: "查看本章变化记录 →"; compact: true
+                            iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看本章变化记录"); compact: true
                             onClicked: AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
                         }
                     }

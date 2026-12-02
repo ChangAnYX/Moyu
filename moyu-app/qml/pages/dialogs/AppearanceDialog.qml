@@ -15,31 +15,44 @@ DK.Popup {
     focus: true
 
     contentItem: ColumnLayout {
-        spacing: DK.Theme.sectionSpacing
+        spacing: AppTheme.sectionSpacing
 
         RowLayout {
             Layout.fillWidth: true
             Text {
                 Layout.fillWidth: true
-                text: "外观设置"
+                text: qsTr("外观设置")
                 color: DK.Theme.text
                 font.pixelSize: 17
                 font.bold: true
             }
-            DK.Button { text: "完成"; compact: true; onClicked: root.close() }
+            DK.Button { text: qsTr("完成"); compact: true; onClicked: root.close() }
         }
 
-        Text { text: "组件样式"; color: DK.Theme.muted; font.pixelSize: 12 }
-        DK.ComboBox {
-            id: stylePicker
-            objectName: "appearanceStylePicker"
+        Text { text: qsTr("圆角大小"); color: DK.Theme.muted; font.pixelSize: 12 }
+        QQC.TextField {
+            objectName: "appearanceCornerRadius"
             Layout.fillWidth: true
-            model: ["柔和", "利落"]
-            currentIndex: AppTheme.styleId === "sharp" ? 1 : 0
-            onActivated: index => AppTheme.setStyleId(index === 1 ? "sharp" : "soft")
+            implicitHeight: 36
+            text: String(AppTheme.cornerRadius)
+            color: DK.Theme.text
+            font.pixelSize: DK.Theme.scaledFont(12)
+            inputMethodHints: Qt.ImhDigitsOnly
+            validator: IntValidator { bottom: 0; top: 32 }
+            onEditingFinished: {
+                if (acceptableInput)
+                    AppTheme.setCornerRadius(Number(text))
+                else
+                    text = String(AppTheme.cornerRadius)
+            }
+            background: Rectangle {
+                color: DK.Theme.inputBackground
+                border.color: parent.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
+                radius: AppTheme.cornerRadius
+            }
         }
 
-        Text { text: "配色主题"; color: DK.Theme.muted; font.pixelSize: 12 }
+        Text { text: qsTr("配色主题"); color: DK.Theme.muted; font.pixelSize: 12 }
         DK.ComboBox {
             id: themePicker
             objectName: "appearanceThemePicker"
@@ -49,9 +62,9 @@ DK.Popup {
             onActivated: index => AppTheme.setThemeId(index === 1 ? "light" : "dark")
         }
 
-        DK.Divider { Layout.fillWidth: true }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: DK.Theme.border }
         Text {
-            text: "自定义配色（#RRGGBB）"
+            text: qsTr("自定义配色（#RRGGBB）")
             color: DK.Theme.muted
             font.pixelSize: 12
         }
@@ -62,7 +75,7 @@ DK.Popup {
                 { scope: "designKit", key: "text", label: "文字" },
                 { scope: "app", key: "timelineEventSurface", label: "事件卡片" }
             ]
-            delegate: DK.ColorField {
+            delegate: ColorField {
                 id: colorRow
                 required property var modelData
                 Layout.fillWidth: true
@@ -82,14 +95,14 @@ DK.Popup {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
             DK.Button {
-                text: "重置自定义颜色"
+                text: qsTr("重置自定义颜色")
                 compact: true
                 onClicked: AppTheme.resetColors()
             }
         }
         Text {
             Layout.fillWidth: true
-            text: "主题文件：" + AppTheme.filePath
+            text: qsTr("主题文件：") + AppTheme.filePath
             color: DK.Theme.dim
             font.pixelSize: 10
             elide: Text.ElideMiddle
@@ -98,7 +111,7 @@ DK.Popup {
             Layout.fillWidth: true
             visible: AppTheme.error.length > 0
             text: AppTheme.error
-            color: DK.Theme.dangerText
+            color: AppTheme.dangerText
             font.pixelSize: 10
             wrapMode: Text.Wrap
         }

@@ -8,12 +8,16 @@ QQC.ApplicationWindow {
     width: 1380
     height: 850
     visible: false
-    title: AppController.projectTitle
-    color: DK.Theme.background
+    title: appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
+           : appLayout.welcomeVisible ? qsTr("墨语") : AppController.projectTitle
+    color: AppTheme.background
+    property bool startupWelcome: true
     Component.onCompleted: AppTheme.apply()
 
     AppLayout {
+        id: appLayout
         anchors.fill: parent
+        startupWelcome: window.startupWelcome
         onAppearanceRequested: appearanceDialog.open()
     }
 
@@ -46,22 +50,23 @@ QQC.ApplicationWindow {
     }
     Rectangle {
         objectName: "fpsIndicator"
+        visible: appLayout.inProject
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 12
-        anchors.bottomMargin: 9
+        anchors.bottomMargin: 39
         width: 72
         height: 22
         radius: 5
-        color: DK.Theme.topbar
+        color: AppTheme.topbar
         border.color: DK.Theme.borderStrong
-        z: 90
+        z: 1
 
         Text {
             objectName: "fpsLabel"
             anchors.centerIn: parent
             text: "FPS " + FpsMonitor.fps
-            color: DK.Theme.mint
+            color: AppTheme.mint
             font.family: "Consolas"
             font.pixelSize: 10
             font.bold: true

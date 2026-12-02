@@ -8,7 +8,7 @@ T.Popup {
     background: Rectangle {
         color: Theme.panelRaised
         border.color: Theme.borderStrong
-        radius: Theme.popupRadius
+        radius: Theme.radius
     }
     T.Overlay.modal: Rectangle { color: Theme.scrim }
     T.Overlay.modeless: Rectangle { color: Theme.scrimModeless }

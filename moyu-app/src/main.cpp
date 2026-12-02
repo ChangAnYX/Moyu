@@ -41,7 +41,8 @@ int main(int argc, char *argv[])
 #ifdef MOYU_UI_SMOKE
     if (app.arguments().contains(QStringLiteral("--model-smoke")))
         return runModelSmoke(controller) ? 0 : 1;
-    const bool smokeRun = app.arguments().contains(QStringLiteral("--ui-smoke-dir"))
+    const bool welcomeSmoke = app.arguments().contains(QStringLiteral("--welcome-ui-smoke-dir"));
+    const bool smokeRun = welcomeSmoke || app.arguments().contains(QStringLiteral("--ui-smoke-dir"))
         || app.arguments().contains(QStringLiteral("--story-ui-smoke-dir"))
         || app.arguments().contains(QStringLiteral("--navigation-smoke"))
         || app.arguments().contains(QStringLiteral("--navigation-smoke-warm"))
@@ -57,11 +58,12 @@ int main(int argc, char *argv[])
     ThemeStore themeStore(smokeThemeDirectory
                               ? smokeThemeDirectory->filePath(QStringLiteral("theme.json"))
                               : QString{});
-    if (!smokeRun) {
-        controller.selectProject(QStringLiteral("p-demo"));
-        controller.setModule(QStringLiteral("setting"));
-    }
     QQmlApplicationEngine engine;
+#ifdef MOYU_UI_SMOKE
+    engine.setInitialProperties({{QStringLiteral("startupWelcome"), welcomeSmoke || !smokeRun}});
+#else
+    engine.setInitialProperties({{QStringLiteral("startupWelcome"), true}});
+#endif
     AppControllerQml::instance = &controller;
     WorkspaceCommandsQml::instance = &workspaceCommands;
     ThemeStoreQml::instance = &themeStore;
@@ -79,6 +81,9 @@ int main(int argc, char *argv[])
     }
 #ifdef MOYU_UI_SMOKE
     int smokeExitCode = 0;
+    const int welcomeSmokeArgument = app.arguments().indexOf(QStringLiteral("--welcome-ui-smoke-dir"));
+    if (welcomeSmokeArgument >= 0 && welcomeSmokeArgument + 1 < app.arguments().size())
+        runWelcomeUiSmoke(app, engine, controller, app.arguments().at(welcomeSmokeArgument + 1), smokeExitCode);
     const int smokeArgument = app.arguments().indexOf(QStringLiteral("--ui-smoke-dir"));
     if (smokeArgument >= 0 && smokeArgument + 1 < app.arguments().size())
         runUiSmoke(app, engine, controller, app.arguments().at(smokeArgument + 1), smokeExitCode);

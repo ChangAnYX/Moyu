@@ -13,7 +13,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "版本差异"
+                text: qsTr("版本差异")
                 color: DK.Theme.muted
                 font.pixelSize: 11
                 font.bold: true
@@ -28,7 +28,7 @@ Item {
             }
             DK.Button {
                 objectName: "runVersionCompare"
-                text: "查看差异"
+                text: qsTr("查看差异")
                 compact: true
                 enabled: !AppController.comparisonBusy
                 opacity: enabled ? 1 : 0.5
@@ -53,7 +53,7 @@ Item {
                                  AppController.versionAt(index).id, true)
             }
             Text {
-                text: "对比"
+                text: qsTr("对比")
                 color: DK.Theme.dim
                 font.pixelSize: 10
             }
@@ -91,7 +91,7 @@ Item {
             }
         }
 
-        DK.DiffView {
+        DiffView {
             objectName: "versionDiffList"
             Layout.fillWidth: true
             Layout.fillHeight: true

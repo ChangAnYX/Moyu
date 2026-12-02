@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图标浏览器</title>
+  <style>
+    @font-face {
+      font-family: MoyuIcons;
+      src: url("../res/fonts/SegoeFluentIcons.ttf") format("truetype");
+    }
+    :root {
+      color-scheme: light;
+      --page: #f5f7f8;
+      --surface: #fff;
+      --text: #202a31;
+      --muted: #62727a;
+      --line: #d7dfe2;
+      --accent: #216685;
+      --accent-soft: #e5f2f5;
+      --hover: #edf2f4;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #171d20;
+      --surface: #222b2e;
+      --text: #e6eeee;
+      --muted: #afbec1;
+      --line: #3b4a4e;
+      --accent: #8dcedc;
+      --accent-soft: #29444b;
+      --hover: #304044;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.45 "Microsoft YaHei UI", "Segoe UI", sans-serif; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .icon { font-family: MoyuIcons; font-weight: normal; line-height: 1; letter-spacing: 0; }
+    header { position: sticky; top: 0; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar { max-width: 1600px; margin: auto; min-height: 60px; padding: 10px 24px; display: flex; align-items: center; gap: 18px; }
+    h1 { margin: 0; font-size: 17px; font-weight: 650; white-space: nowrap; }
+    .count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .search { flex: 1; min-width: 150px; max-width: 540px; margin-left: auto; }
+    input[type="search"], select { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); padding: 0 11px; outline: none; }
+    input[type="search"]:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .plain-button { height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: var(--surface); white-space: nowrap; }
+    .plain-button:hover, .plain-button:focus-visible { background: var(--hover); border-color: var(--accent); }
+    .layout { max-width: 1600px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) 310px; min-height: calc(100vh - 60px); }
+    main { min-width: 0; padding: 20px 24px 48px; }
+    .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 17px; }
+    .filter { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); height: 32px; padding: 0 12px; }
+    .filter[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .size-control { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .size-control input { width: 100px; accent-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; min-width: 0; height: 104px; padding: 10px 7px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+    .tile:hover, .tile:focus-visible { border-color: var(--accent); background: var(--hover); }
+    .tile[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .tile .icon { font-size: var(--tile-size, 27px); height: 32px; display: grid; place-items: center; }
+    .tile-name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 11px/1.3 Consolas, monospace; }
+    .empty { color: var(--muted); padding: 50px 0; text-align: center; }
+    aside { position: sticky; top: 60px; align-self: start; height: calc(100vh - 60px); overflow: auto; border-left: 1px solid var(--line); background: var(--surface); padding: 22px; }
+    .preview { height: 180px; display: grid; place-items: center; background: var(--page); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 20px; }
+    .preview .icon { font-size: 80px; }
+    .selected-name { margin: 0 0 5px; font: 600 18px/1.3 Consolas, monospace; overflow-wrap: anywhere; }
+    .codepoint { color: var(--muted); font: 12px Consolas, monospace; margin-bottom: 18px; }
+    .actions { display: grid; gap: 8px; }
+    .actions button { width: 100%; text-align: left; }
+    .related-title { margin: 26px 0 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .related { display: flex; flex-wrap: wrap; gap: 6px; }
+    .related button { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; height: 30px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); padding: 0 8px; font: 11px Consolas, monospace; }
+    .related button:hover { border-color: var(--accent); }
+    .related .icon { font-size: 15px; }
+    .status { min-height: 20px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+    @media (max-width: 850px) {
+      .topbar { flex-wrap: wrap; padding: 12px 16px; gap: 8px; }
+      h1 { width: 100%; }
+      .search { order: 2; max-width: none; width: 100%; margin: 0; }
+      .layout { display: flex; flex-direction: column-reverse; }
+      main { padding: 14px 16px 30px; }
+      aside { position: static; align-self: stretch; height: auto; border-left: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; }
+      .preview { height: 90px; width: 100px; float: left; margin: 0 14px 10px 0; }
+      .preview .icon { font-size: 48px; }
+      .selected-name { margin-top: 3px; }
+      .actions { display: flex; flex-wrap: wrap; }
+      .actions button { width: auto; }
+      .related-title, .related { display: none; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <h1>图标浏览器</h1>
+      <span class="count" id="count"></span>
+      <input class="search" id="search" type="search" placeholder="搜索名称或码位，例如 addBold / E710" aria-label="搜索图标" autofocus>
+      <button class="plain-button" id="theme" type="button">深色模式</button>
+    </div>
+  </header>
+  <div class="layout">
+    <main>
+      <div class="filters" role="group" aria-label="图标筛选">
+        <button class="filter" data-filter="all" aria-pressed="true">全部</button>
+        <button class="filter" data-filter="bold" aria-pressed="false">粗线</button>
+        <button class="filter" data-filter="fill" aria-pressed="false">实心</button>
+        <button class="filter" data-filter="medium" aria-pressed="false">中等</button>
+        <label class="size-control">预览大小 <input id="size" type="range" min="20" max="42" value="27"><span id="sizeValue">27</span></label>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden>没有匹配的图标</div>
+    </main>
+    <aside aria-label="图标详情">
+      <div class="preview"><span class="icon" id="previewGlyph" aria-hidden="true"></span></div>
+      <h2 class="selected-name" id="selectedName"></h2>
+      <div class="codepoint" id="codepoint"></div>
+      <div class="actions">
+        <button class="plain-button" id="copyName" type="button">复制图标名</button>
+        <button class="plain-button" id="copyQml" type="button">复制 DK.Icon 代码</button>
+      </div>
+      <div class="related-title">同系列图标</div>
+      <div class="related" id="related"></div>
+      <div class="status" id="status" role="status"></div>
+    </aside>
+  </div>
+  <script src="icon-preview-data.js"></script>
+  <script>
+    const catalog = window.MoyuIconCatalog || {};
+    const entries = Object.entries(catalog).sort((a, b) => a[0].localeCompare(b[0], "en"));
+    const $ = id => document.getElementById(id);
+    const state = { filter: "all", query: "", selected: catalog.add !== undefined ? "add" : entries[0]?.[0] };
+    const glyph = name => String.fromCodePoint(catalog[name]);
+    const baseName = name => name.replace(/(Bold|Fill|Filled|Solid|Med|Medium|Small|20|32)$/, "");
+
+    function select(name) {
+      if (catalog[name] === undefined) return;
+      state.selected = name;
+      $("previewGlyph").textContent = glyph(name);
+      $("selectedName").textContent = name;
+      $("codepoint").textContent = `U+${catalog[name].toString(16).toUpperCase().padStart(4, "0")}`;
+      document.querySelectorAll(".tile[aria-selected='true']").forEach(tile => tile.setAttribute("aria-selected", "false"));
+      document.querySelector(`.tile[data-name="${CSS.escape(name)}"]`)?.setAttribute("aria-selected", "true");
+      const family = baseName(name);
+      $("related").replaceChildren(...entries.filter(([candidate]) => baseName(candidate) === family)
+        .map(([candidate]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          const icon = document.createElement("span");
+          icon.className = "icon";
+          icon.textContent = glyph(candidate);
+          button.append(icon, document.createTextNode(candidate));
+          button.addEventListener("click", () => select(candidate));
+          return button;
+        }));
+    }
+
+    function render() {
+      const query = state.query.trim().toLowerCase();
+      const matches = entries.filter(([name, codepoint]) => {
+        if (state.filter === "bold" && !/bold/i.test(name)) return false;
+        if (state.filter === "fill" && !/(fill|solid)/i.test(name)) return false;
+        if (state.filter === "medium" && !/(med|medium)/i.test(name)) return false;
+        return name.toLowerCase().includes(query) || codepoint.toString(16).toLowerCase().includes(query.replace(/^u\+/, ""));
+      });
+      const fragment = document.createDocumentFragment();
+      for (const [name] of matches) {
+        const tile = document.createElement("button");
+        tile.className = "tile";
+        tile.type = "button";
+        tile.dataset.name = name;
+        tile.setAttribute("aria-selected", String(name === state.selected));
+        const icon = document.createElement("span");
+        icon.className = "icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = glyph(name);
+        const label = document.createElement("span");
+        label.className = "tile-name";
+        label.textContent = name;
+        label.title = name;
+        tile.append(icon, label);
+        tile.addEventListener("click", () => select(name));
+        fragment.append(tile);
+      }
+      $("grid").replaceChildren(fragment);
+      $("count").textContent = `${matches.length} / ${entries.length} 个图标`;
+      $("empty").hidden = matches.length > 0;
+    }
+
+    async function copy(value) {
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+        else {
+          const field = document.createElement("textarea");
+          field.value = value;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.append(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("copy failed");
+        }
+        $("status").textContent = `已复制：${value}`;
+      } catch {
+        $("status").textContent = "复制失败，请手动选择名称。";
+      }
+    }
+
+    $("search").addEventListener("input", event => { state.query = event.target.value; render(); });
+    document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
+      state.filter = button.dataset.filter;
+      document.querySelectorAll(".filter").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      render();
+    }));
+    $("size").addEventListener("input", event => {
+      const value = event.target.value;
+      $("grid").style.setProperty("--tile-size", `${value}px`);
+      $("sizeValue").textContent = value;
+    });
+    $("theme").addEventListener("click", () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      $("theme").textContent = dark ? "浅色模式" : "深色模式";
+    });
+    $("copyName").addEventListener("click", () => copy(state.selected));
+    $("copyQml").addEventListener("click", () => copy(`DK.Icon { name: "${state.selected}" }`));
+    document.addEventListener("keydown", event => {
+      if (event.key === "/" && document.activeElement !== $("search")) {
+        event.preventDefault();
+        $("search").focus();
+      }
+    });
+    if (!entries.length) $("status").textContent = "缺少 icon-preview-data.js，请运行 build_icon_preview_data.py。";
+    else {
+      select(state.selected);
+      render();
+      document.fonts.load("24px MoyuIcons").catch(() => {
+        $("status").textContent = "图标字体加载失败，请检查字体文件是否存在。";
+      });
+    }
+  </script>
+</body>
+</html>

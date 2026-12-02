@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 Rectangle {
     id: root
     property string promptText: ""
@@ -31,31 +32,30 @@ Rectangle {
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: DK.Theme.violet
+                        color: AppTheme.violet
                     }
                     GradientStop {
                         position: 1
                         color: DK.Theme.blue
                     }
                 }
-                Text {
+                DK.Icon {
                     anchors.centerIn: parent
-                    text: "✦"
-                    color: DK.Theme.background
-                    font.pixelSize: 14
-                    font.bold: true
+                    name: "lightbulb"
+                    color: AppTheme.background
+                    size: 14
                 }
             }
             ColumnLayout {
                 spacing: 2
                 Text {
-                    text: "AI 与人一起完善"
+                    text: qsTr("AI 与人一起完善")
                     color: DK.Theme.text
                     font.pixelSize: 13
                     font.bold: true
                 }
                 Text {
-                    text: "仅在你触发后生成，不会自动建议"
+                    text: qsTr("仅在你触发后生成，不会自动建议")
                     color: DK.Theme.muted
                     font.pixelSize: 9
                 }
@@ -63,13 +63,13 @@ Rectangle {
             Item {
                 Layout.fillWidth: true
             }
-            Text {
-                text: "●"
-                color: DK.Theme.mint
-                font.pixelSize: 8
+            DK.Icon {
+                name: "circleFill"
+                color: AppTheme.mint
+                size: 8
             }
         }
-        DK.Panel {
+        Panel {
             Layout.fillWidth: true
             Layout.preferredHeight: 96
             ColumnLayout {
@@ -77,7 +77,7 @@ Rectangle {
                 anchors.margins: 11
                 spacing: 5
                 Text {
-                    text: "当前对象"
+                    text: qsTr("当前对象")
                     color: DK.Theme.dim
                     font.pixelSize: 9
                     font.letterSpacing: 1
@@ -91,7 +91,7 @@ Rectangle {
                     Layout.fillWidth: true
                 }
                 Text {
-                    text: "项目规则固定包含 · 参考资料可选"
+                    text: qsTr("项目规则固定包含 · 参考资料可选")
                     color: DK.Theme.dim
                     font.pixelSize: 9
                     wrapMode: Text.Wrap
@@ -101,7 +101,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "参考资料"
+                text: qsTr("参考资料")
                 color: DK.Theme.text
                 font.pixelSize: 11
                 font.bold: true
@@ -110,7 +110,7 @@ Rectangle {
                 Layout.fillWidth: true
             }
             Text {
-                text: "当前对象固定包含"
+                text: qsTr("当前对象固定包含")
                 color: DK.Theme.dim
                 font.pixelSize: 9
             }
@@ -132,38 +132,39 @@ Rectangle {
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
-                Text {
-                    text: "✓"
-                    color: DK.Theme.mint
-                    font.pixelSize: 12
+                DK.Icon {
+                    name: "accept"
+                    color: AppTheme.mint
+                    size: 12
                 }
             }
         }
         DK.Button {
             objectName: "aiReferencePicker"
-            text: "＋ 选择参考资料"
+            iconName: "add"
+            text: qsTr("选择参考资料")
             compact: true
             Layout.fillWidth: true
             onClicked: AppController.requestReferenceDialog()
         }
-        DK.Field {
+        FieldMultiLine {
             Layout.fillWidth: true
             Layout.preferredHeight: 145
             label: "给当前对象的指令"
             value: ""
             placeholder: "描述希望完善的内容…"
-            multiline: true
             fieldHeight: 115
             onEdited: promptText = text
         }
         DK.Button {
-            text: "✦ 生成候选"
+            iconName: "lightbulb"
+            text: qsTr("生成候选")
             primary: true
             Layout.fillWidth: true
             onClicked: AppController.generateCandidate(root.promptText)
         }
         Text {
-            text: "候选结果 · 可编辑"
+            text: qsTr("候选结果 · 可编辑")
             color: DK.Theme.text
             font.pixelSize: 11
             font.bold: true
@@ -177,7 +178,7 @@ Rectangle {
             font.pixelSize: 11
             wrapMode: TextEdit.Wrap
             selectByMouse: true
-            placeholderText: "生成结果将在这里显示。不会自动写入。"
+            placeholderText: qsTr("生成结果将在这里显示。不会自动写入。")
             placeholderTextColor: DK.Theme.dim
             background: Rectangle {
                 radius: 8
@@ -188,7 +189,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             DK.Button {
-                text: "复制"
+                text: qsTr("复制")
                 compact: true
                 enabled: candidateView.text.length > 0
                 onClicked: {
@@ -203,7 +204,7 @@ Rectangle {
             }
             DK.Button {
                 visible: AppController.module === "chapter"
-                text: "确认追加到正文"
+                text: qsTr("确认追加到正文")
                 compact: true
                 primary: true
                 enabled: AppController.candidate.length > 0
@@ -212,7 +213,7 @@ Rectangle {
             }
         }
         Text {
-            text: "模拟内容仅供交互验证；未接入真实 AI 服务。"
+            text: qsTr("模拟内容仅供交互验证；未接入真实 AI 服务。")
             color: DK.Theme.dim
             font.pixelSize: 9
             wrapMode: Text.Wrap

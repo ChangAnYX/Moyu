@@ -1,9 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC
 import MoyuApp
 import DesignKit as DK
+
 Item {
     id: root
+    enum ReferenceView { ReferencesCollapsed, ReferencesExpanded }
     objectName: "outlineScenePane"
     readonly property int revision: AppController.storyRevision
     property string chapterId: ""
@@ -23,14 +26,14 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: DK.Theme.sectionSpacing
+        spacing: AppTheme.sectionSpacing
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 3
-            Text { text: "场景编排"; color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+            Text { text: qsTr("场景编排"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
             Text {
                 Layout.fillWidth: true
-                text: "按故事顺序安排登场、互动和节拍；左侧是场景线，不是人物变化记录。"
+                text: qsTr("按故事顺序安排登场、互动和节拍；左侧是场景线，不是人物变化记录。")
                 color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
             }
         }
@@ -38,7 +41,7 @@ Item {
         RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: DK.Theme.sectionSpacing
+        spacing: AppTheme.sectionSpacing
         ColumnLayout {
             objectName: "sceneOrderPane"
             Layout.preferredWidth: Math.max(155, root.width * 0.27)
@@ -60,18 +63,17 @@ Item {
                     width: sceneList.width
                     height: 72
                     readonly property bool selected: root.selectedSceneId === modelData.id
-                    DK.TimelineTrack {
-                        x: 7; y: 23; width: 2; height: parent.height + sceneList.spacing
-                        visible: index < root.scenes.length - 1
-                    }
-                    DK.TimelineMarker {
-                        x: 3; y: 18; width: 10; height: 10; radius: 5
-                        diameter: 10
+                    DK.TimelineNode {
+                        x: 3; y: 18; width: 10; height: parent.height + sceneList.spacing + 5
+                        markerDiameter: 10
+                        markerOffset: 0
+                        trackStart: 5
+                        showTrack: index < root.scenes.length - 1
                         filled: true
                         active: parent.selected
-                        tone: DK.Theme.mint
+                        tone: AppTheme.mint
                         inactiveTone: DK.Theme.inputBackground
-                        border.width: active ? 1 : 2
+                        markerBorderWidth: active ? 1 : 2
                     }
                     Rectangle {
                         x: 20; y: 0; width: parent.width - 20; height: 72
@@ -80,7 +82,7 @@ Item {
                         border.color: parent.selected ? "#76a9ad" : "#3e4b55"
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 9; spacing: 2
-                            Text { text: "场景 " + String(index + 1).padStart(2, "0"); color: "#91abb8"; font.pixelSize: 9 }
+                            Text { text: qsTr("场景 ") + String(index + 1).padStart(2, "0"); color: "#91abb8"; font.pixelSize: 9 }
                             Text { Layout.fillWidth: true; text: modelData.title || "未命名场景"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
                             Text {
                                 Layout.fillWidth: true
@@ -95,7 +97,7 @@ Item {
             }
             DK.Button {
                 objectName: "sceneAdd"
-                text: "＋ 添加场景"; compact: true
+                iconName: "add"; text: qsTr("添加场景"); compact: true
                 enabled: !!root.chapterId
                 Layout.leftMargin: 20
                 onClicked: root.selectedSceneId = AppController.addScene(root.chapterId)
@@ -124,19 +126,19 @@ Item {
                         spacing: 10
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: "场景 " + (root.scenes.findIndex(item => item.id === root.selectedSceneId) + 1); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                    Text { Layout.fillWidth: true; text: qsTr("场景 ") + (root.scenes.findIndex(item => item.id === root.selectedSceneId) + 1); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
                     DK.Button {
                         visible: !!root.scene
-                        text: "在此记录变化 →"; compact: true
+                        iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化"); compact: true
                         onClicked: root.recordChange(root.selectedSceneId, "")
                     }
                     DK.Button {
                         visible: !!root.scene
-                        text: "移除"; compact: true
+                        text: qsTr("移除"); compact: true
                         onClicked: AppController.removeScene(root.chapterId, root.selectedSceneId)
                     }
                 }
-                DK.Field {
+                FieldSingleLine {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     label: "场景标题 / 地点 / 时间"
@@ -144,15 +146,15 @@ Item {
                     dense: true; fieldHeight: 36
                     onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "title", text)
                 }
-                DK.Field {
+                FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     label: "本场内容"
                     value: root.scene ? root.scene.summary || "" : ""
-                    multiline: true; dense: true; fieldHeight: 72
+                    dense: true; fieldHeight: 72
                     onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "summary", text)
                 }
-                Text { visible: !!root.scene; text: "本场登场人物"; color: DK.Theme.muted; font.pixelSize: 11; font.bold: true }
+                Text { visible: !!root.scene; text: qsTr("本场登场人物"); color: DK.Theme.muted; font.pixelSize: 11; font.bold: true }
                 Flow {
                     visible: !!root.scene
                     Layout.fillWidth: true
@@ -180,14 +182,14 @@ Item {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: "场景节拍"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                    Text { text: qsTr("场景节拍"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
                     Text {
                         Layout.fillWidth: true
-                        text: "节拍是故事位置；点击“记变化”只带入锚点。"
+                        text: qsTr("节拍是故事位置；点击“记变化”只带入锚点。")
                         color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
-                Text { visible: !!root.scene && (root.scene.beats || []).length === 0; text: "尚无节拍；事件也可放在场景末。"; color: DK.Theme.dim; font.pixelSize: 10 }
+                Text { visible: !!root.scene && (root.scene.beats || []).length === 0; text: qsTr("尚无节拍；事件也可放在场景末。"); color: DK.Theme.dim; font.pixelSize: 10 }
                 Repeater {
                     model: root.scene ? root.scene.beats || [] : []
                     delegate: RowLayout {
@@ -195,30 +197,30 @@ Item {
                         required property int index
                         Layout.fillWidth: true
                         Text { text: String(index + 1).padStart(2, "0"); color: DK.Theme.dim; font.pixelSize: 10 }
-                        DK.TextField {
+                        QQC.TextField {
                             Layout.fillWidth: true
                             text: modelData.text || ""
                             onTextEdited: AppController.updateBeat(root.chapterId, root.selectedSceneId, modelData.id, text)
                         }
-                        DK.Button { text: "记变化"; compact: true; onClicked: root.recordChange(root.selectedSceneId, modelData.id) }
-                        DK.Button { text: "↑"; compact: true; Layout.preferredWidth: 28; enabled: index > 0; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
-                        DK.Button { text: "↓"; compact: true; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
-                        DK.Button { text: "×"; compact: true; onClicked: AppController.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
+                        DK.Button { text: qsTr("记变化"); compact: true; onClicked: root.recordChange(root.selectedSceneId, modelData.id) }
+                        DK.Button { iconName: "up"; compact: true; Layout.preferredWidth: 28; enabled: index > 0; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
+                        DK.Button { iconName: "down"; compact: true; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
+                        DK.Button { iconName: "cancel"; compact: true; onClicked: AppController.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
                     }
                 }
-                DK.Button { visible: !!root.scene; text: "＋ 添加节拍"; compact: true; onClicked: AppController.addBeat(root.chapterId, root.selectedSceneId) }
+                DK.Button { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); compact: true; onClicked: AppController.addBeat(root.chapterId, root.selectedSceneId) }
                 Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
                 ColumnLayout {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: "人物互动与关系焦点"; color: DK.Theme.muted; font.pixelSize: 11; font.bold: true }
-                    Text { Layout.fillWidth: true; text: "可引用多条并存关系；本场焦点不改变全局优先级。"; color: DK.Theme.dim; font.pixelSize: 9; wrapMode: Text.Wrap }
+                    Text { text: qsTr("人物互动与关系焦点"); color: DK.Theme.muted; font.pixelSize: 11; font.bold: true }
+                    Text { Layout.fillWidth: true; text: qsTr("可引用多条并存关系；本场焦点不改变全局优先级。"); color: DK.Theme.dim; font.pixelSize: 9; wrapMode: Text.Wrap }
                 }
                 Text {
                     visible: !!root.scene && (root.scene.interactions || []).length === 0
                     Layout.fillWidth: true
-                    text: "本场尚未安排人物互动。"
+                    text: qsTr("本场尚未安排人物互动。")
                     color: DK.Theme.dim; font.pixelSize: 10
                 }
                 Repeater {
@@ -228,7 +230,7 @@ Item {
                         objectName: "sceneInteractionCard"
                         required property var modelData
                         required property int index
-                        property bool referencesExpanded: false
+                        property int referenceView: OutlineScenePane.ReferencesCollapsed
                         Layout.fillWidth: true
                         implicitHeight: interactionContents.implicitHeight + 20
                         color: "#25333a"
@@ -240,23 +242,33 @@ Item {
                             spacing: 7
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { Layout.fillWidth: true; text: "互动 " + (interactionRow.index + 1); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
-                                DK.Button { text: "移除"; compact: true; onClicked: AppController.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
+                                Text { Layout.fillWidth: true; text: qsTr("互动 ") + (interactionRow.index + 1); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
+                                DK.Button { text: qsTr("移除"); compact: true; onClicked: AppController.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
                             }
-                            DK.TextField {
+                            QQC.TextField {
                                 Layout.fillWidth: true
                                 text: interactionRow.modelData.summary || ""
-                                placeholderText: "这次互动如何推进情节或呈现关系？"
+                                placeholderText: qsTr("这次互动如何推进情节或呈现关系？")
                                 onTextEdited: AppController.updateInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id, text)
                             }
-                            Text {
-                                text: (interactionRow.referencesExpanded ? "▾ " : "▸ ") + "引用已有关系 · " + (interactionRow.modelData.relationIds || []).length + " 条"
-                                color: "#a9d6d2"; font.pixelSize: 10
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: interactionRow.referencesExpanded = !interactionRow.referencesExpanded }
+                            RowLayout {
+                                DK.Icon {
+                                    name: interactionRow.referenceView === OutlineScenePane.ReferencesExpanded
+                                          ? "chevronDown" : "chevronRight"
+                                    color: "#a9d6d2"; size: 10
+                                }
+                                Text {
+                                    text: qsTr("引用已有关系 · %1 条").arg((interactionRow.modelData.relationIds || []).length)
+                                    color: "#a9d6d2"; font.pixelSize: 10
+                                }
+                                TapHandler {
+                                    onTapped: interactionRow.referenceView = interactionRow.referenceView === OutlineScenePane.ReferencesCollapsed
+                                              ? OutlineScenePane.ReferencesExpanded : OutlineScenePane.ReferencesCollapsed
+                                }
                             }
                             Flickable {
                                 objectName: "sceneRelationRefs"
-                                visible: interactionRow.referencesExpanded
+                                visible: interactionRow.referenceView === OutlineScenePane.ReferencesExpanded
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Math.min(relationChoices.implicitHeight, 150)
                                 contentWidth: width
@@ -266,7 +278,7 @@ Item {
                                     id: relationChoices
                                     width: parent.width
                                     spacing: 5
-                                    Text { visible: root.relations.length === 0; text: "先到关系网络建立关系类型。"; color: DK.Theme.dim; font.pixelSize: 10 }
+                                    Text { visible: root.relations.length === 0; text: qsTr("先到关系网络建立关系类型。"); color: DK.Theme.dim; font.pixelSize: 10 }
                                     Repeater {
                                         model: root.relations
                                         delegate: DK.CheckBox {
@@ -284,36 +296,36 @@ Item {
                 }
                 DK.Button {
                     visible: !!root.scene
-                    text: "＋ 添加互动"; compact: true
+                    iconName: "add"; text: qsTr("添加互动"); compact: true
                     onClicked: AppController.addInteraction(root.chapterId, root.selectedSceneId)
                 }
                 Text {
                     visible: !!root.scene
                     Layout.fillWidth: true
-                    text: "引用关系仅表示本场重点呈现，不会建立、改变或结束关系。"
+                    text: qsTr("引用关系仅表示本场重点呈现，不会建立、改变或结束关系。")
                     color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
                 Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
-                Text { visible: !!root.scene; text: "本场写作安排"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
-                DK.Field {
+                Text { visible: !!root.scene; text: qsTr("本场写作安排"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "情绪方向"
                     value: root.scene ? root.scene.emotion || "" : ""
-                    multiline: true; fieldHeight: 65
+                    fieldHeight: 65
                     onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "emotion", text)
                 }
-                DK.Field {
+                FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "对话方向"
                     value: root.scene ? root.scene.dialogue || "" : ""
-                    multiline: true; fieldHeight: 65
+                    fieldHeight: 65
                     onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "dialogue", text)
                 }
-                DK.Field {
+                FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "写作重点"
                     value: root.scene ? root.scene.focus || "" : ""
-                    multiline: true; fieldHeight: 65
+                    fieldHeight: 65
                     onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "focus", text)
                 }
                 RowLayout {
@@ -327,7 +339,7 @@ Item {
                     }
                     DK.Button {
                         objectName: "sceneRecordChange"
-                        text: "在此记录变化 →"; compact: true; primary: true
+                        iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化"); compact: true; primary: true
                         onClicked: root.recordChange(root.selectedSceneId, beatPicker.currentValue || "")
                     }
                 }
@@ -336,7 +348,7 @@ Item {
                 ColumnLayout {
                     visible: !root.scene
                     Layout.fillWidth: true
-                    Text { text: "新建场景后开始编排"; color: DK.Theme.muted; font.pixelSize: 12 }
+                    Text { text: qsTr("新建场景后开始编排"); color: DK.Theme.muted; font.pixelSize: 12 }
                 }
                 ColumnLayout {
                     visible: !!root.scene
@@ -344,13 +356,13 @@ Item {
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "本场已确认事实"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                        Text { text: qsTr("本场已确认事实"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
                         Item { Layout.fillWidth: true }
                         Text { text: root.sceneEvents.length + " 件"; color: DK.Theme.dim; font.pixelSize: 10 }
                     }
                     Text {
                         visible: root.sceneEvents.length === 0
-                        text: "尚无确认事件；登场与互动本身不是变化。"
+                        text: qsTr("尚无确认事件；登场与互动本身不是变化。")
                         color: DK.Theme.dim; font.pixelSize: 10
                     }
                     Repeater {
@@ -362,7 +374,7 @@ Item {
                             color: "#25332f"; border.color: "#405a4e"
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 6; spacing: 2
-                                Text { text: "第 " + (modelData.chapterNumber || "?") + " 章 · " + (modelData.title || "剧情事件"); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
+                                Text { text: qsTr("第 ") + (modelData.chapterNumber || "?") + " 章 · " + (modelData.title || "剧情事件"); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
                                 Text { text: (modelData.effects || []).length + " 项影响"; color: DK.Theme.dim; font.pixelSize: 9 }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openChange(modelData.id) }

@@ -35,10 +35,10 @@ DK.ScrollView {
         return result
     }
     readonly property var measures: [
-        { label: "涉及人物", key: "changedIds", tone: "#315a70", text: "#c0eaff" },
-        { label: "关系变化", key: "relations", tone: "#2d625b", text: "#c3f1df" },
-        { label: "设定变化", key: "lore", tone: "#6b5538", text: "#ffe1aa" },
-        { label: "复合事件", key: "compound", tone: "#70505e", text: "#ffd2e1" }
+        { label: "涉及人物", key: "changedIds", tone: "#315a70", text: qsTr("#c0eaff") },
+        { label: "关系变化", key: "relations", tone: "#2d625b", text: qsTr("#c3f1df") },
+        { label: "设定变化", key: "lore", tone: "#6b5538", text: qsTr("#ffe1aa") },
+        { label: "复合事件", key: "compound", tone: "#70505e", text: qsTr("#ffd2e1") }
     ]
 
     function chapterCountFor(fact, personId) {
@@ -75,7 +75,7 @@ DK.ScrollView {
                     { label: "确认事件", value: root.board.eventCount || 0, note: "只计已确认变化" },
                     { label: "交汇章节", value: root.board.crossingCount || 0, note: "根据已有事件计算" }
                 ]
-                delegate: DK.MetricCard {
+                delegate: MetricCard {
                     required property var modelData
                     Layout.fillWidth: true
                     Layout.preferredHeight: 80
@@ -90,20 +90,23 @@ DK.ScrollView {
             Layout.fillWidth: true
             Layout.preferredHeight: 265
             spacing: 14
-            DK.Panel {
+            Panel {
+                id: chapterDensityCard
                 Layout.fillWidth: true
                 Layout.preferredWidth: 650
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
-                    DK.SectionHeader {
+                    ColumnLayout {
                         Layout.fillWidth: true
                         Layout.margins: 15
-                        title: "章节密度"
-                        description: "蓝色为登场人数，橙色为确认事件；点击进入章节大纲"
+                        spacing: 3
+                        Text { text: qsTr("章节密度"); color: DK.Theme.text; font.pixelSize: DK.Theme.scaledFont(14); font.bold: true }
+                        Text { text: qsTr("蓝色为登场人数，橙色为确认事件；点击进入章节大纲"); color: DK.Theme.dim; font.pixelSize: DK.Theme.scaledFont(10); wrapMode: Text.Wrap }
                     }
                     DK.ScrollView {
+                        scrollBarEdgeItem: chapterDensityCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.leftMargin: 15
@@ -127,13 +130,13 @@ DK.ScrollView {
                                         anchors.leftMargin: 5
                                         anchors.rightMargin: 5
                                         spacing: 8
-                                        Text { Layout.preferredWidth: 65; text: "第 " + activityRow.modelData.number + " 章"; color: DK.Theme.text; font.pixelSize: 11 }
+                                        Text { Layout.preferredWidth: 65; text: qsTr("第 ") + activityRow.modelData.number + " 章"; color: DK.Theme.text; font.pixelSize: 11 }
                                         Text { Layout.fillWidth: true; text: activityRow.modelData.title || "未命名"; color: DK.Theme.text; font.pixelSize: 11; elide: Text.ElideRight }
                                         ColumnLayout {
                                             Layout.preferredWidth: 80
                                             spacing: 3
                                             Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.castIds.length * 12)); Layout.preferredHeight: 4; radius: 2; color: DK.Theme.blue }
-                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.events.length * 12)); Layout.preferredHeight: 4; radius: 2; color: DK.Theme.amber }
+                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.events.length * 12)); Layout.preferredHeight: 4; radius: 2; color: AppTheme.amber }
                                         }
                                         Text { Layout.preferredWidth: 85; text: activityRow.modelData.castIds.length + " 人 · " + activityRow.modelData.events.length + " 事件"; color: DK.Theme.muted; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
                                     }
@@ -143,10 +146,11 @@ DK.ScrollView {
                             }
                         }
                     }
-                    DK.EmptyState { visible: root.chapters.length === 0; text: "尚无章节，请先在大纲创建。"; Layout.margins: 16 }
+                    EmptyState { visible: root.chapters.length === 0; text: qsTr("尚无章节，请先在大纲创建。"); Layout.margins: 16 }
                 }
             }
-            DK.Panel {
+            Panel {
+                id: storyLineCard
                 Layout.fillWidth: true
                 Layout.preferredWidth: 350
                 Layout.fillHeight: true
@@ -156,10 +160,11 @@ DK.ScrollView {
                     spacing: 10
                     ColumnLayout {
                         spacing: 3
-                        Text { text: "故事主线"; color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
-                        Text { text: "来自全文大纲；下方交汇由已确认事件计算"; color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        Text { text: qsTr("故事主线"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                        Text { text: qsTr("来自全文大纲；下方交汇由已确认事件计算"); color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
                     }
                     DK.ScrollView {
+                        scrollBarEdgeItem: storyLineCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         contentWidth: availableWidth
@@ -175,7 +180,7 @@ DK.ScrollView {
             }
         }
 
-        DK.Panel {
+        Panel {
             Layout.fillWidth: true
             Layout.preferredHeight: root.people.length && root.chapters.length ? Math.min(550, 215 + root.people.length * 43) : 145
             ColumnLayout {
@@ -183,8 +188,8 @@ DK.ScrollView {
                 spacing: 0
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.margins: 15; spacing: 3
-                    Text { text: "人物时间线"; color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
-                    Text { text: "实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"; color: DK.Theme.dim; font.pixelSize: 10 }
+                    Text { text: qsTr("人物时间线"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"); color: DK.Theme.dim; font.pixelSize: 10 }
                 }
                 Flickable {
                     visible: root.people.length > 0 && root.chapters.length > 0
@@ -205,7 +210,7 @@ DK.ScrollView {
                             height: 46
                             Rectangle {
                                 width: 190; height: 46; color: "#29323c"; border.color: "#38434e"
-                                Text { anchors.centerIn: parent; text: "人物 / 章节"; color: DK.Theme.muted; font.pixelSize: 11 }
+                                Text { anchors.centerIn: parent; text: qsTr("人物 / 章节"); color: DK.Theme.muted; font.pixelSize: 11 }
                             }
                             Repeater {
                                 model: root.chapters
@@ -261,7 +266,7 @@ DK.ScrollView {
                         }
                     }
                 }
-                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: 16; text: "先创建人物卡和章节，才能绘制人物时间线。"; color: DK.Theme.muted; font.pixelSize: 12 }
+                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: 16; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: DK.Theme.muted; font.pixelSize: 12 }
                 Rectangle {
                     visible: root.people.length > 0 && root.chapters.length > 0
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: 15; Layout.rightMargin: 15; Layout.bottomMargin: 14
@@ -275,7 +280,7 @@ DK.ScrollView {
                                 Text { text: (root.selectedPerson ? root.selectedPerson.title : "") + " · 变化记录"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
                                 Text { text: root.selectedEvents.length + " 件已确认事件 · 点击事件可跳到来源"; color: DK.Theme.muted; font.pixelSize: 10 }
                             }
-                            DK.Button { objectName: "dashboardOpenPerson"; text: "打开人物进程 →"; compact: true; enabled: root.selectedPerson !== null; onClicked: root.openPerson(root.selectedPerson.id) }
+                            DK.Button { objectName: "dashboardOpenPerson"; iconName: "chevronRight"; iconOnRight: true; text: qsTr("打开人物进程"); compact: true; enabled: root.selectedPerson !== null; onClicked: root.openPerson(root.selectedPerson.id) }
                         }
                         Flickable {
                             Layout.fillWidth: true; Layout.fillHeight: true; clip: true
@@ -293,7 +298,7 @@ DK.ScrollView {
                                         radius: 6; color: AppTheme.timelineEventSurface; border.color: AppTheme.timelineEventBorder
                                         ColumnLayout {
                                             anchors.fill: parent; anchors.margins: 9; spacing: 3
-                                            Text { text: "第 " + eventCard.modelData.chapterNumber + " 章"; color: AppTheme.timelineEventCaption; font.pixelSize: 10 }
+                                            Text { text: qsTr("第 ") + eventCard.modelData.chapterNumber + " 章"; color: AppTheme.timelineEventCaption; font.pixelSize: 10 }
                                             Text { Layout.fillWidth: true; text: eventCard.modelData.title || "已确认变化"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
                                             Text { Layout.fillWidth: true; text: eventCard.modelData.note || "已确认变化"; color: DK.Theme.muted; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
@@ -301,24 +306,24 @@ DK.ScrollView {
                                     }
                                 }
                             }
-                            Text { visible: root.selectedEvents.length === 0; anchors.centerIn: parent; text: "没有已确认变化；登场安排仍显示在上方时间轴中。"; color: DK.Theme.muted; font.pixelSize: 11 }
+                            Text { visible: root.selectedEvents.length === 0; anchors.centerIn: parent; text: qsTr("没有已确认变化；登场安排仍显示在上方时间轴中。"); color: DK.Theme.muted; font.pixelSize: 11 }
                         }
                     }
                 }
             }
         }
 
-        DK.Panel {
+        Panel {
             Layout.fillWidth: true
             Layout.preferredHeight: root.chapters.length ? 340 : 145
             ColumnLayout {
                 anchors.fill: parent; spacing: 0
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.margins: 15; spacing: 3
-                    Text { text: "剧情交汇热图"; color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
-                    Text { text: "人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"; color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Text { text: qsTr("剧情交汇热图"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"); color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
                 }
-                DK.HeatmapGrid {
+                HeatmapGrid {
                     visible: root.chapters.length > 0
                     Layout.fillWidth: true; Layout.preferredHeight: 221
                     Layout.leftMargin: 14; Layout.rightMargin: 14; Layout.bottomMargin: 10
@@ -334,13 +339,13 @@ DK.ScrollView {
                     markedFor: (measure, chapter) => chapter.crossing
                     onColumnActivated: chapter => root.openChapter(chapter.id)
                 }
-                Text { visible: !root.chapters.length; Layout.margins: 16; text: "先创建章节大纲，交汇热图会自动生成。"; color: DK.Theme.muted; font.pixelSize: 12 }
+                Text { visible: !root.chapters.length; Layout.margins: 16; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: DK.Theme.muted; font.pixelSize: 12 }
                 RowLayout {
                     visible: root.chapters.length > 0
                     Layout.fillWidth: true; Layout.leftMargin: 15; Layout.rightMargin: 15; Layout.bottomMargin: 14
                     spacing: 7
-                    Text { text: "重点交汇"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
-                    Text { visible: root.crossings.length === 0; text: "尚无确认事件构成的交汇。"; color: DK.Theme.muted; font.pixelSize: 10 }
+                    Text { text: qsTr("重点交汇"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                    Text { visible: root.crossings.length === 0; text: qsTr("尚无确认事件构成的交汇。"); color: DK.Theme.muted; font.pixelSize: 10 }
                     Repeater {
                         model: root.crossings.slice(0, 3)
                         delegate: Rectangle {
@@ -350,7 +355,7 @@ DK.ScrollView {
                             radius: 5; color: "#3f382e"; border.color: "#785f42"
                             Column {
                                 anchors.fill: parent; anchors.margins: 5
-                                Text { text: "第 " + crossingCard.modelData.number + " 章 · " + crossingCard.modelData.title; color: "#f4d3a0"; font.pixelSize: 10; elide: Text.ElideRight; width: parent.width }
+                                Text { text: qsTr("第 ") + crossingCard.modelData.number + " 章 · " + crossingCard.modelData.title; color: "#f4d3a0"; font.pixelSize: 10; elide: Text.ElideRight; width: parent.width }
                                 Text { text: crossingCard.modelData.events.length + " 件确认事件 · " + crossingCard.modelData.compound + " 件复合事件"; color: "#d6b684"; font.pixelSize: 9 }
                             }
                             TapHandler { onTapped: root.openChapter(crossingCard.modelData.id) }

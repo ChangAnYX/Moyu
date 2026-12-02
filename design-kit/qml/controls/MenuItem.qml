@@ -35,7 +35,7 @@ T.MenuItem {
     }
     background: Rectangle {
         color: control.down || control.highlighted ? Theme.panelHover : "transparent"
-        radius: Theme.controlRadius
+        radius: Theme.radius
     }
 }
 

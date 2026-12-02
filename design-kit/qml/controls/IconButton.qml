@@ -1,14 +1,15 @@
 import QtQuick
+import QtQuick.Templates as T
 
-Button {
+T.Button {
     id: root
     property string glyph: ""
+    property string iconName: ""
+    property int iconSize: 17
     property string hint: ""
     property bool selected: false
-    property bool danger: false
-    property bool caption: false
 
-    implicitWidth: caption ? 46 : 32
+    implicitWidth: 32
     implicitHeight: 42
     padding: 0
     hoverEnabled: true
@@ -22,23 +23,28 @@ Button {
             sourceSize.width: 16
             sourceSize.height: 16
             fillMode: Image.PreserveAspectFit
-            visible: root.icon.source.toString().length > 0
+            visible: root.iconName.length === 0 && root.icon.source.toString().length > 0
+        }
+        Icon {
+            anchors.fill: parent
+            name: root.iconName
+            size: root.iconSize
+            color: root.enabled ? Theme.text : Theme.dim
         }
         Text {
             anchors.fill: parent
-            visible: root.icon.source.toString().length === 0
+            visible: root.iconName.length === 0 && root.icon.source.toString().length === 0
             text: root.glyph
             color: root.enabled ? Theme.text : Theme.dim
             font.family: "Segoe UI Symbol"
-            font.pixelSize: Theme.scaledFont(root.caption ? 16 : 17)
+            font.pixelSize: Theme.scaledFont(root.iconSize)
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
     }
     background: Rectangle {
-        radius: root.caption ? 0 : Theme.controlRadius
-        color: root.danger && (root.hovered || root.down) ? Theme.danger
-             : root.down || root.hovered ? Theme.panelHover
+        radius: Theme.radius
+        color: root.down || root.hovered ? Theme.panelHover
              : root.selected ? Theme.blueWash : "transparent"
     }
     ToolTip {

@@ -4,6 +4,7 @@ import MoyuApp
 import DesignKit as DK
 Item {
     id: root
+    enum EditorView { EditorCollapsed, EditorExpanded }
     objectName: "relationshipGraphPane"
     readonly property int revision: AppController.storyRevision
     Layout.fillWidth: true
@@ -21,7 +22,7 @@ Item {
     property string side: "after"
     property string selectedNodeKey: ""
     property string selectedRelationId: ""
-    property bool createOpen: false
+    property int editorView: SettingsRelationshipGraph.EditorCollapsed
     readonly property var selectedEvent: events.find(event => event.id === selectedEventId) || null
     readonly property var point: selectedEvent
         ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
@@ -64,22 +65,32 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: "RELATIONSHIP GRAPH"; color: DK.Theme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
-                    Text { text: "关系图"; color: DK.Theme.text; font.pixelSize: 19; font.bold: true }
+                    Text { text: qsTr("RELATIONSHIP GRAPH"); color: DK.Theme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
+                    Text { text: qsTr("关系图"); color: DK.Theme.text; font.pixelSize: 19; font.bold: true }
                     Text {
                         Layout.fillWidth: true
-                        text: "人物与世界设定同为节点；连线只表示此位置已建立的并存关系。"
+                        text: qsTr("人物与世界设定同为节点；连线只表示此位置已建立的并存关系。")
                         color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
                     }
                 }
                 RowLayout {
                     spacing: 6
-                    Text { text: "● 人物"; color: DK.Theme.muted; font.pixelSize: 10 }
-                    Text { text: "● 设定"; color: "#bc8b62"; font.pixelSize: 10 }
+                    Row {
+                        spacing: 3
+                        DK.Icon { name: "circleFill"; color: DK.Theme.muted; size: 8 }
+                        Text { text: qsTr("人物"); color: DK.Theme.muted; font.pixelSize: 10 }
+                    }
+                    Row {
+                        spacing: 3
+                        DK.Icon { name: "circleFill"; color: "#bc8b62"; size: 8 }
+                        Text { text: qsTr("设定"); color: "#bc8b62"; font.pixelSize: 10 }
+                    }
                     DK.Button {
-                        text: "建立关系类型 →"
+                        iconName: "chevronRight"
+                        iconOnRight: true
+                        text: qsTr("建立关系类型")
                         compact: true
-                        onClicked: root.createOpen = true
+                        onClicked: root.editorView = SettingsRelationshipGraph.EditorExpanded
                     }
                 }
             }
@@ -94,22 +105,29 @@ Item {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     spacing: 10
-                    Text { text: "当前查看位置"; color: "#a4bec1"; font.pixelSize: 10 }
+                    Text { text: qsTr("当前查看位置"); color: "#a4bec1"; font.pixelSize: 10 }
                     Text {
                         Layout.fillWidth: true
-                        text: root.selectedEvent ? "第 " + root.selectedEvent.chapterNumber + " 章 · " + root.selectedEvent.title
-                              + (root.side === "before" ? " · 事件前" : " · 事件后")
-                              : root.timelineAnchor === "start" ? "故事起点" : "最新位置"
+                        text: root.selectedEvent
+                              ? qsTr("第 %1 章 · %2 · %3").arg(root.selectedEvent.chapterNumber)
+                                  .arg(root.selectedEvent.title).arg(root.side === "before" ? qsTr("事件前") : qsTr("事件后"))
+                              : root.timelineAnchor === "start" ? qsTr("故事起点") : qsTr("最新位置")
                         color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight
                     }
-                    RowLayout {
+                    DK.SegmentedControl {
                         visible: !!root.selectedEvent
-                        spacing: 3
-                        DK.Button { text: "事件前"; compact: true; Layout.preferredHeight: 25; onClicked: root.side = "before" }
-                        DK.Button { text: "事件后"; compact: true; Layout.preferredHeight: 25; onClicked: root.side = "after" }
+                        tabHeight: 25
+                        inset: 2
+                        model: [qsTr("事件前"), qsTr("事件后")]
+                        currentIndex: root.side === "before" ? 0 : 1
+                        surfaceColor: DK.Theme.panel
+                        selectedColor: DK.Theme.blueWash
+                        selectedTextColor: DK.Theme.blue
+                        unselectedTextColor: DK.Theme.muted
+                        onActivated: index => root.side = index === 0 ? "before" : "after"
                     }
                     Text {
-                        text: root.activeEdges.length + " 条生效关系 · " + root.nodes.length + " 个节点"
+                        text: qsTr("%1 条生效关系 · %2 个节点").arg(root.activeEdges.length).arg(root.nodes.length)
                         color: DK.Theme.muted; font.pixelSize: 10
                     }
                 }
@@ -166,14 +184,17 @@ Item {
                 RelationTypeEditor {
                     id: typeEditor
                     nodes: root.nodes
-                    createOpen: root.createOpen
-                    onToggleRequested: root.createOpen = !root.createOpen
+                    viewIndex: root.editorView === SettingsRelationshipGraph.EditorExpanded
+                               ? RelationTypeEditor.Expanded : RelationTypeEditor.Collapsed
+                    onToggleRequested: root.editorView = root.editorView === SettingsRelationshipGraph.EditorCollapsed
+                                       ? SettingsRelationshipGraph.EditorExpanded
+                                       : SettingsRelationshipGraph.EditorCollapsed
                     onCreateRequested: draft => {
                         const id = AppController.createRelationType(draft)
                         if (id) {
                             root.selectRelation(id)
                             typeEditor.resetForm()
-                            root.createOpen = false
+                            root.editorView = SettingsRelationshipGraph.EditorCollapsed
                         }
                     }
                 }

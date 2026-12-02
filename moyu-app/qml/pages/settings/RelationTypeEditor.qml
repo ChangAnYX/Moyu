@@ -1,11 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC
 import DesignKit as DK
 
-    Rectangle {
+Rectangle {
     id: root
+    enum View { Collapsed, Expanded }
     property var nodes: []
-    property bool createOpen: false
+    property int viewIndex: RelationTypeEditor.Collapsed
     signal toggleRequested()
     signal createRequested(var draft)
     function resetForm() { relationLabel.clear(); relationNote.clear() }
@@ -25,45 +27,46 @@ import DesignKit as DK
             anchors.margins: 13
             spacing: 9
             DK.Button {
-                text: (root.createOpen ? "▾" : "▸") + " 建立关系类型"
+                iconName: root.viewIndex === RelationTypeEditor.Expanded ? "chevronDown" : "chevronRight"
+                text: qsTr("建立关系类型")
                 compact: true
                 onClicked: root.toggleRequested()
             }
             Text {
-                visible: root.createOpen
+                visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
-                text: "创建关系类型不等于确认剧情变化；起点不存在的关系需在变化记录中建立。"
+                text: qsTr("创建关系类型不等于确认剧情变化；起点不存在的关系需在变化记录中建立。")
                 color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
             }
             RowLayout {
-                visible: root.createOpen
+                visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
                 DK.ComboBox { id: fromPicker; Layout.fillWidth: true; model: root.nodes; textRole: "title"; valueRole: "key" }
-                Text { text: "→"; color: DK.Theme.dim }
+                DK.Icon { name: "chevronRight"; color: DK.Theme.dim; size: 12 }
                 DK.ComboBox { id: toPicker; Layout.fillWidth: true; model: root.nodes; textRole: "title"; valueRole: "key" }
             }
             DK.ComboBox {
                 id: directionPicker
-                visible: root.createOpen
+                visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
-                model: ["双向", "起点指向终点"]
+                model: [qsTr("双向"), qsTr("起点指向终点")]
             }
-            DK.TextField {
+            QQC.TextField {
                 id: relationLabel
-                visible: root.createOpen
+                visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
-                placeholderText: "关系类型名称"
+                placeholderText: qsTr("关系类型名称")
             }
-            DK.TextField {
+            QQC.TextField {
                 id: relationNote
-                visible: root.createOpen
+                visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
-                placeholderText: "关系背景说明"
+                placeholderText: qsTr("关系背景说明")
             }
-            DK.CheckBox { id: initiallyActive; visible: root.createOpen; text: "故事起点已存在" }
+            DK.CheckBox { id: initiallyActive; visible: root.viewIndex === RelationTypeEditor.Expanded; text: qsTr("故事起点已存在") }
             DK.Button {
-                visible: root.createOpen
-                text: "创建关系类型"; primary: true; compact: true
+                visible: root.viewIndex === RelationTypeEditor.Expanded
+                text: qsTr("创建关系类型"); primary: true; compact: true
             onClicked: {
                 const from = root.nodes[fromPicker.currentIndex]
                 const to = root.nodes[toPicker.currentIndex]

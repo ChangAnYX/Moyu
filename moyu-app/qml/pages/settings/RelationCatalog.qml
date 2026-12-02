@@ -4,9 +4,10 @@ import DesignKit as DK
 
 Rectangle {
     id: root
+    enum View { Collapsed, Expanded }
     property var relations: []
     property string selectedRelationId: ""
-    property bool catalogOpen: false
+    property int viewIndex: RelationCatalog.Collapsed
     signal relationSelected(string id)
 
     Layout.fillWidth: true
@@ -22,17 +23,19 @@ Rectangle {
         anchors.margins: 10
         spacing: 8
         DK.Button {
-            text: (root.catalogOpen ? "▾" : "▸") + " 所有关系类型 · " + root.relations.length
+            iconName: root.viewIndex === RelationCatalog.Expanded ? "chevronDown" : "chevronRight"
+            text: qsTr("所有关系类型 · %1").arg(root.relations.length)
             compact: true
-            onClicked: root.catalogOpen = !root.catalogOpen
+            onClicked: root.viewIndex = root.viewIndex === RelationCatalog.Collapsed
+                       ? RelationCatalog.Expanded : RelationCatalog.Collapsed
         }
         Flow {
-            visible: root.catalogOpen
+            visible: root.viewIndex === RelationCatalog.Expanded
             Layout.fillWidth: true
             Layout.preferredHeight: childrenRect.height
             spacing: 7
             Repeater {
-                model: root.catalogOpen ? root.relations : []
+                model: root.viewIndex === RelationCatalog.Expanded ? root.relations : []
                 delegate: DK.Button {
                     required property var modelData
                     text: modelData.label + " · " + modelData.status

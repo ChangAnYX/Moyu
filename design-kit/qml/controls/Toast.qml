@@ -5,7 +5,7 @@ Rectangle {
     property string message: ""
     implicitWidth: Math.max(180, label.implicitWidth + 34)
     implicitHeight: 42
-    radius: Theme.controlRadius
+    radius: Theme.radius
     color: Theme.panelHover
     border.color: Theme.borderStrong
     opacity: 0

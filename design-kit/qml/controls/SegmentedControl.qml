@@ -11,38 +11,49 @@ Item {
     property int tabPadding: 12
     property int inset: 3
     property string tabObjectNamePrefix: ""
-    property color surfaceColor: Theme.segmentedSurface
-    property color selectedColor: Theme.segmentedSelected
-    property color selectedTextColor: Theme.text
-    property color unselectedTextColor: Theme.muted
+    property color surfaceColor: Theme.panelRaised
+    property color selectedColor: Theme.blue
+    property color selectedTextColor: Theme.primaryText
+    property color unselectedTextColor: Theme.text
     signal activated(int index)
 
-    readonly property Item selectedTab: root.model !== null && root.currentIndex >= 0
-                                        && root.currentIndex < tabRepeater.count
-                                        ? tabRepeater.itemAt(root.currentIndex) : null
+    property Item selectedTab: null
+    function updateSelectedTab(): void {
+        selectedTab = currentIndex >= 0 && currentIndex < tabRepeater.count
+                      ? tabRepeater.itemAt(currentIndex) : null
+    }
+    onCurrentIndexChanged: updateSelectedTab()
+    onSelectedTabChanged: if (!selection.ready) Qt.callLater(selection.initialize)
 
     implicitWidth: tabs.implicitWidth + inset * 2
     implicitHeight: tabHeight + inset * 2
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.segmentedRadius
+        radius: Theme.radius
         color: root.surfaceColor
         border.color: Theme.border
     }
 
     Rectangle {
         id: selection
-        visible: root.selectedTab !== null
-        x: tabs.x + (root.selectedTab ? root.selectedTab.x : 0)
+        objectName: "segmentedSelection"
+        visible: ready && root.selectedTab !== null
+        x: targetX
         anchors.verticalCenter: parent.verticalCenter
         width: root.selectedTab ? root.selectedTab.width : 0
         height: root.tabHeight
-        radius: Theme.segmentedRadius
+        radius: Theme.radius
         color: root.selectedColor
 
+        readonly property real targetX: tabs.x + (root.selectedTab ? root.selectedTab.x : 0)
         property bool ready: false
-        Component.onCompleted: ready = true
+        function initialize(): void {
+            if (ready || !root.selectedTab || root.selectedTab.width <= 0) return
+            x = targetX
+            width = root.selectedTab.width
+            ready = true
+        }
         Behavior on x {
             enabled: selection.ready
             NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
@@ -59,9 +70,16 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 3
         z: 1
+        onPositioningComplete: Qt.callLater(selection.initialize)
         Repeater {
             id: tabRepeater
             model: root.model
+            onItemAdded: (index, item) => {
+                if (index === root.currentIndex) root.selectedTab = item
+            }
+            onItemRemoved: (index, item) => {
+                if (item === root.selectedTab) root.updateSelectedTab()
+            }
             delegate: Button {
                 id: tab
                 required property int index
@@ -90,10 +108,11 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
                 }
                 background: Rectangle {
-                    radius: Theme.segmentedRadius
-                    color: Theme.segmentedHover
-                    opacity: tab.hovered && root.currentIndex !== tab.index ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                    radius: Theme.radius
+                    color: root.currentIndex === tab.index && !selection.ready ? root.selectedColor
+                         : tab.hovered && root.currentIndex !== tab.index
+                           ? Theme.panelHover : "transparent"
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                 }
             }
         }

@@ -12,7 +12,7 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + horizontalPadding * 2
     implicitHeight: 22
-    radius: Theme.badgeRadius
+    radius: Math.min(Theme.radius, height / 2)
     color: surfaceColor
     border.color: outlineColor
 

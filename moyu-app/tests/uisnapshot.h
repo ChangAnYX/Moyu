@@ -9,6 +9,9 @@ class QQmlApplicationEngine;
 void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                 AppController &controller, const QString &outputDirectory,
                 int &exitCode);
+void runWelcomeUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
+                       AppController &controller, const QString &outputDirectory,
+                       int &exitCode);
 void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                      AppController &controller, const QString &outputDirectory,
                      int &exitCode);

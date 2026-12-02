@@ -15,7 +15,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: DK.Theme.scrimSoft
+        color: AppTheme.scrimSoft
         MouseArea {
             anchors.fill: parent
             onClicked: root.closeRequested()
@@ -43,20 +43,20 @@ Item {
                 ColumnLayout {
                     spacing: 3
                     Text {
-                        text: "CHARACTER LINKS"
+                        text: qsTr("CHARACTER LINKS")
                         color: DK.Theme.blue
                         font.pixelSize: 10
                         font.bold: true
                         font.letterSpacing: 1.4
                     }
                     Text {
-                        text: "关系网络"
+                        text: qsTr("关系网络")
                         color: DK.Theme.text
                         font.pixelSize: 19
                         font.bold: true
                     }
                     Text {
-                        text: "围绕当前人物编辑双向关系与剧情影响。"
+                        text: qsTr("围绕当前人物编辑双向关系与剧情影响。")
                         color: DK.Theme.dim
                         font.pixelSize: 10
                     }
@@ -64,7 +64,7 @@ Item {
                 Item { Layout.fillWidth: true }
                 DK.Button {
                     objectName: "relationDrawerClose"
-                    text: "×"
+                    iconName: "cancel"
                     compact: true
                     onClicked: root.closeRequested()
                 }
@@ -93,7 +93,7 @@ Item {
                     width: 150
                     height: 57
                     radius: 12
-                    color: DK.Theme.selection
+                    color: AppTheme.selection
                     border.color: DK.Theme.selectionBorder
                     RowLayout {
                         anchors.centerIn: parent
@@ -102,7 +102,7 @@ Item {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
                             radius: 16
-                            color: AppController.characterById(AppController.selectedCharacterId).color || DK.Theme.violet
+                            color: AppController.characterById(AppController.selectedCharacterId).color || AppTheme.violet
                             Text {
                                 anchors.centerIn: parent
                                 text: AppController.characterName.substring(0, 1)
@@ -120,7 +120,7 @@ Item {
                                 font.bold: true
                             }
                             Text {
-                                text: "当前人物"
+                                text: qsTr("当前人物")
                                 color: DK.Theme.muted
                                 font.pixelSize: 9
                             }
@@ -173,14 +173,14 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    text: "关系明细"
+                    text: qsTr("关系明细")
                     color: DK.Theme.text
                     font.pixelSize: 12
                     font.bold: true
                 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: "关系、描述均可直接编辑"
+                    text: qsTr("关系、描述均可直接编辑")
                     color: DK.Theme.dim
                     font.pixelSize: 10
                 }
@@ -233,12 +233,12 @@ Item {
                             }
                             Item { Layout.fillWidth: true }
                             DK.Button {
-                                text: "移除"
+                                text: qsTr("移除")
                                 compact: true
                                 onClicked: AppController.removeRelation(itemId)
                             }
                         }
-                        DK.TextField {
+                        QQC.TextField {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 29
                             text: meta
@@ -262,7 +262,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     visible: relationList.count === 0
-                    text: "当前人物尚无关系，使用下方表单添加第一条。"
+                    text: qsTr("当前人物尚无关系，使用下方表单添加第一条。")
                     color: DK.Theme.dim
                     font.pixelSize: 11
                     wrapMode: Text.Wrap
@@ -272,7 +272,7 @@ Item {
             }
 
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
-            Text { text: "建立关系"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+            Text { text: qsTr("建立关系"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -284,11 +284,11 @@ Item {
                     textRole: "title"
                     valueRole: "id"
                 }
-                DK.TextField {
+                QQC.TextField {
                     id: relationLabel
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
-                    placeholderText: "关系类型"
+                    placeholderText: qsTr("关系类型")
                     color: DK.Theme.text
                     font.pixelSize: 10
                     background: Rectangle { color: DK.Theme.inputBackground; radius: 8; border.color: DK.Theme.borderStrong }
@@ -298,14 +298,15 @@ Item {
                 id: relationNote
                 Layout.fillWidth: true
                 Layout.preferredHeight: 54
-                placeholderText: "关系如何形成、变化，以及对情节的影响"
+                placeholderText: qsTr("关系如何形成、变化，以及对情节的影响")
                 color: DK.Theme.text
                 font.pixelSize: 10
                 wrapMode: TextEdit.Wrap
                 background: Rectangle { color: DK.Theme.inputBackground; radius: 8; border.color: DK.Theme.borderStrong }
             }
             DK.Button {
-                text: "＋ 添加到关系网络"
+                iconName: "add"
+                text: qsTr("添加到关系网络")
                 primary: true
                 Layout.fillWidth: true
                 enabled: targetPicker.currentIndex >= 0

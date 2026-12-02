@@ -629,36 +629,58 @@ void AppController::seedDemoWorkspace()
     refreshProjectModel();
 }
 
+QString AppController::module() const
+{
+    switch (m_module) {
+    case SettingModule: return QStringLiteral("setting");
+    case OutlineModule: return QStringLiteral("outline");
+    case ChapterModule: return QStringLiteral("chapter");
+    case ReviewModule: return QStringLiteral("review");
+    case IdeasModule: return QStringLiteral("ideas");
+    default: return QStringLiteral("project");
+    }
+}
+
 QString AppController::moduleTitle() const
 {
-    if (m_module == "ideas") return QStringLiteral("灵感");
-    if (m_module == "setting") return QStringLiteral("设定");
-    if (m_module == "outline") return QStringLiteral("大纲");
-    if (m_module == "chapter") return QStringLiteral("章节");
-    if (m_module == "review") return QStringLiteral("审阅");
+    if (m_module == IdeasModule) return QStringLiteral("灵感");
+    if (m_module == SettingModule) return QStringLiteral("设定");
+    if (m_module == OutlineModule) return QStringLiteral("大纲");
+    if (m_module == ChapterModule) return QStringLiteral("章节");
+    if (m_module == ReviewModule) return QStringLiteral("审阅");
     return QStringLiteral("项目");
 }
 
 int AppController::moduleIndex() const
 {
-    if (m_module == QLatin1String("ideas")) return 5;
-    if (m_module == QLatin1String("setting")) return 1;
-    if (m_module == QLatin1String("outline")) return 2;
-    if (m_module == QLatin1String("chapter")) return 3;
-    if (m_module == QLatin1String("review")) return 4;
-    return 0;
+    return static_cast<int>(m_module);
 }
 
 void AppController::setModule(const QString &value)
 {
-    if (m_module == value) return;
-    if (value != QStringLiteral("chapter")) setOutlineDrawerVisible(false);
+    if (value == QStringLiteral("project")) setCurrentModule(ProjectModule);
+    else if (value == QStringLiteral("setting")) setCurrentModule(SettingModule);
+    else if (value == QStringLiteral("outline")) setCurrentModule(OutlineModule);
+    else if (value == QStringLiteral("chapter")) setCurrentModule(ChapterModule);
+    else if (value == QStringLiteral("review")) setCurrentModule(ReviewModule);
+    else if (value == QStringLiteral("ideas")) setCurrentModule(IdeasModule);
+}
+
+void AppController::setCurrentModule(Module value)
+{
+    if (m_module == value || value < ProjectModule || value > IdeasModule) return;
+    if (value != ChapterModule) setOutlineDrawerState(DrawerClosed);
     m_module = value;
     emit moduleChanged();
 }
 void AppController::setRailVisible(bool value) { if(m_railVisible!=value){m_railVisible=value;emit railVisibleChanged();} }
 void AppController::setAiVisible(bool value) { if(m_aiVisible!=value){m_aiVisible=value;emit aiVisibleChanged();} }
-void AppController::setOutlineDrawerVisible(bool value) { if(m_outlineDrawerVisible!=value){m_outlineDrawerVisible=value;emit outlineDrawerVisibleChanged();} }
+void AppController::setOutlineDrawerState(OutlineDrawerState value)
+{
+    if (m_outlineDrawerState == value) return;
+    m_outlineDrawerState = value;
+    emit outlineDrawerStateChanged();
+}
 void AppController::rebuildWordCounts()
 {
     m_chapterWordCounts.clear();
@@ -1181,7 +1203,7 @@ void AppController::removeRelation(const QString &id)
 void AppController::generateCandidate(const QString &instruction)
 {
     if(instruction.trimmed().isEmpty()){emit toastRequested("先写下给当前对象的指令");return;}
-    const QString target=m_module=="chapter"?chapterTitle():m_module=="setting"?characterName():projectTitle();
+    const QString target=m_module==ChapterModule?chapterTitle():m_module==SettingModule?characterName():projectTitle();
     m_candidate=QString("【本地模拟候选】\n\n围绕“%1”，建议先明确一个可验证的变化，再让人物的选择承担代价。\n\n这段结果只属于当前对象，可编辑、复制；正文对象才支持确认应用。\n\n对象：%2").arg(instruction.trimmed(),target);
     emit candidateChanged();
 }

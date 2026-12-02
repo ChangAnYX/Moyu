@@ -20,7 +20,16 @@ class QJSEngine;
 class AppController final : public QObject
 {
     Q_OBJECT
+public:
+    enum Module { ProjectModule, SettingModule, OutlineModule, ChapterModule, ReviewModule, IdeasModule };
+    Q_ENUM(Module)
+    enum SettingTab { SettingLore, SettingCharacters, SettingRelationships };
+    Q_ENUM(SettingTab)
+    enum OutlineDrawerState { DrawerClosed, DrawerOpen };
+    Q_ENUM(OutlineDrawerState)
+private:
     Q_PROPERTY(QString module READ module WRITE setModule NOTIFY moduleChanged)
+    Q_PROPERTY(Module currentModule READ currentModule WRITE setCurrentModule NOTIFY moduleChanged)
     Q_PROPERTY(int moduleIndex READ moduleIndex NOTIFY moduleChanged)
     Q_PROPERTY(QString moduleTitle READ moduleTitle NOTIFY moduleChanged)
     Q_PROPERTY(QString projectTitle READ projectTitle NOTIFY projectChanged)
@@ -45,7 +54,7 @@ class AppController final : public QObject
     Q_PROPERTY(QString candidate READ candidate NOTIFY candidateChanged)
     Q_PROPERTY(bool railVisible READ railVisible WRITE setRailVisible NOTIFY railVisibleChanged)
     Q_PROPERTY(bool aiVisible READ aiVisible WRITE setAiVisible NOTIFY aiVisibleChanged)
-    Q_PROPERTY(bool outlineDrawerVisible READ outlineDrawerVisible WRITE setOutlineDrawerVisible NOTIFY outlineDrawerVisibleChanged)
+    Q_PROPERTY(OutlineDrawerState outlineDrawerState READ outlineDrawerState WRITE setOutlineDrawerState NOTIFY outlineDrawerStateChanged)
     Q_PROPERTY(int totalWords READ totalWords NOTIFY totalWordsChanged)
     Q_PROPERTY(int currentChapterWords READ currentChapterWords NOTIFY chapterWordsChanged)
     Q_PROPERTY(int versionCount READ versionCount NOTIFY versionsChanged)
@@ -79,10 +88,12 @@ class AppController final : public QObject
     Q_PROPERTY(int ideaCount READ ideaCount NOTIFY ideasChanged)
 public:
     explicit AppController(QObject *parent = nullptr);
-    QString module() const { return m_module; }
+    QString module() const;
+    Module currentModule() const { return m_module; }
     int moduleIndex() const;
     QString moduleTitle() const;
     void setModule(const QString &value);
+    void setCurrentModule(Module value);
     int currentProjectIndex() const { return m_projects.indexOf(m_project.value("id").toString()); }
     QString currentProjectId() const { return m_project.value("id").toString(); }
     QString projectTitle() const { return m_project.value("title").toString(); }
@@ -99,7 +110,7 @@ public:
     QString candidate() const { return m_candidate; }
     bool railVisible() const { return m_railVisible; }
     bool aiVisible() const { return m_aiVisible; }
-    bool outlineDrawerVisible() const { return m_outlineDrawerVisible; }
+    OutlineDrawerState outlineDrawerState() const { return m_outlineDrawerState; }
     int totalWords() const { return m_totalWords; }
     int currentChapterWords() const { return m_chapterWordCounts.value(m_selectedChapterId); }
     int versionCount() const;
@@ -271,7 +282,7 @@ public:
     Q_INVOKABLE bool addCastNpc();
     Q_INVOKABLE void promoteCastNpc();
     Q_INVOKABLE void removeCastChoiceFromChapter();
-    Q_INVOKABLE void setSettingContext(bool charactersTab, const QString &loreId);
+    Q_INVOKABLE void setSettingContext(SettingTab tab, const QString &loreId);
     Q_INVOKABLE void setOutlineContext(int tier, const QString &volumeId);
     QString writingPosition() const;
     Q_INVOKABLE QVariantList writingPositionOptions() const;
@@ -287,7 +298,7 @@ public:
     Q_INVOKABLE void clearReferenceChoices();
     Q_INVOKABLE void previewReferenceChoice(const QString &id);
     Q_INVOKABLE void setReferenceBodyMode(const QString &mode);
-    void setRailVisible(bool value); void setAiVisible(bool value); void setOutlineDrawerVisible(bool value);
+    void setRailVisible(bool value); void setAiVisible(bool value); void setOutlineDrawerState(OutlineDrawerState value);
 signals:
     void moduleChanged(); void projectChanged(); void selectedChapterChanged(); void selectedCharacterChanged();
     void totalWordsChanged(); void chapterWordsChanged();
@@ -306,7 +317,7 @@ signals:
     void chapterMoveAvailabilityChanged();
     void chapterStatsChanged();
     void selectedRelationsChanged();
-    void candidateChanged(); void railVisibleChanged(); void aiVisibleChanged(); void outlineDrawerVisibleChanged();
+    void candidateChanged(); void railVisibleChanged(); void aiVisibleChanged(); void outlineDrawerStateChanged();
     void toastRequested(const QString &message);
     void castDialogRequested(); void castDialogChanged();
     void referenceDialogRequested(); void referenceDialogChanged(); void aiContextChanged();
@@ -373,10 +384,11 @@ private:
         QHash<QString, QString> modes;
         bool initialized = false;
     };
-    QVariantMap m_project; QVector<QVariantMap> m_projectStore; QString m_module = "project";
+    QVariantMap m_project; QVector<QVariantMap> m_projectStore; Module m_module = ProjectModule;
     QHash<QString, ProjectWorkspace> m_workspaces;
     QHash<QString, QVector<QVariantMap>> m_versionStore;
-    QString m_selectedChapterId, m_selectedCharacterId, m_candidate; bool m_railVisible = true, m_aiVisible = false, m_outlineDrawerVisible = false;
+    QString m_selectedChapterId, m_selectedCharacterId, m_candidate; bool m_railVisible = true, m_aiVisible = false;
+    OutlineDrawerState m_outlineDrawerState = DrawerClosed;
     QString m_readerChapterId;
     int m_totalWords = 0;
     QHash<QString, int> m_chapterWordCounts;
@@ -431,7 +443,7 @@ private:
     QSet<QString> m_referenceSelected;
     QHash<QString, QString> m_referenceModes;
     QHash<QString, ReferenceSession> m_referenceSessions;
-    bool m_settingCharactersTab = false;
+    SettingTab m_settingTab = SettingLore;
     QString m_settingLoreId;
     int m_outlineContextTier = 2;
     QString m_outlineContextVolumeId;

@@ -17,15 +17,9 @@ namespace {
 const QSet<QString> &designColors()
 {
     static const QSet<QString> keys = {
-        "background", "topbar", "panel", "panelRaised", "panelHover", "border",
-        "borderStrong", "text", "muted", "dim", "blue", "blueStrong", "blueWash",
-        "mint", "amber", "violet", "danger", "accentText", "inputBackground",
-        "sidebar", "selection", "selectionBorder", "dangerSurface", "dangerText",
-        "successSurface", "scrim", "scrimSoft", "scrimModeless", "primaryText",
-        "segmentedSurface", "segmentedSelected", "segmentedHover",
-        "buttonActiveSurface", "buttonActiveBorder", "buttonActiveText",
-        "buttonSourceLinkSurface", "buttonSourceLinkBorder",
-        "buttonSourceLinkHoverBorder", "buttonSourceLinkText"
+        "panel", "panelRaised", "panelHover", "border", "borderStrong",
+        "text", "muted", "dim", "blue", "blueWash", "inputBackground",
+        "sidebar", "selectionBorder", "scrim", "scrimModeless", "primaryText"
     };
     return keys;
 }
@@ -33,12 +27,9 @@ const QSet<QString> &designColors()
 const QSet<QString> &designMetrics()
 {
     static const QSet<QString> keys = {
-        "radius", "controlRadius", "segmentedRadius", "sidebarItemRadius",
-        "checkBoxRadius", "buttonSourceLinkRadius", "popupRadius", "badgeRadius", "avatarRadius",
-        "dotRadius", "lineRadius", "hairlineGap", "microSpacing", "controlSpacing",
-        "sectionSpacing", "panelPadding", "pageMargin", "pageSpacing", "pageHeaderHeight",
-        "pageHeaderSpacing", "buttonHeight", "compactButtonHeight", "menuItemHeight",
-        "scrollbarWidth", "motionFast", "motionNormal", "motionSlow", "fontScalePercent"
+        "panelPadding", "buttonHeight", "compactButtonHeight", "menuItemHeight",
+        "scrollbarWidth", "motionFast", "motionNormal", "motionSlow",
+        "fontScalePercent"
     };
     return keys;
 }
@@ -46,6 +37,8 @@ const QSet<QString> &designMetrics()
 const QSet<QString> &appColors()
 {
     static const QSet<QString> keys = {
+        "background", "topbar", "mint", "amber", "violet", "danger",
+        "selection", "dangerSurface", "dangerText", "successSurface", "scrimSoft",
         "timelineEventSurface", "timelineEventBorder", "timelineEventCaption",
         "relationshipTimelineSurface", "relationshipTimelineBorder",
         "relationshipTimelineSelected", "relationshipTimelineCaption"
@@ -55,7 +48,11 @@ const QSet<QString> &appColors()
 
 const QSet<QString> &appMetrics()
 {
-    static const QSet<QString> keys = {"timelineRowHeight", "timelinePointWidth"};
+    static const QSet<QString> keys = {
+        "panelPadding", "controlSpacing", "sectionSpacing", "pageMargin",
+        "pageSpacing", "pageHeaderHeight", "pageHeaderSpacing",
+        "timelineRowHeight", "timelinePointWidth"
+    };
     return keys;
 }
 
@@ -103,8 +100,8 @@ QVariantMap emptyScope()
 
 QVariantMap defaults()
 {
-    return {{QStringLiteral("schemaVersion"), 1},
-            {QStringLiteral("styleId"), QStringLiteral("soft")},
+    return {{QStringLiteral("schemaVersion"), 2},
+            {QStringLiteral("cornerRadius"), 8},
             {QStringLiteral("themeId"), QStringLiteral("dark")},
             {QStringLiteral("designKit"), emptyScope()},
             {QStringLiteral("app"), emptyScope()}};
@@ -113,15 +110,45 @@ QVariantMap defaults()
 QVariantMap normalized(const QVariantMap &source)
 {
     QVariantMap result = defaults();
-    const QString style = source.value(QStringLiteral("styleId")).toString();
-    if (style == QLatin1String("soft") || style == QLatin1String("sharp"))
-        result.insert(QStringLiteral("styleId"), style);
+    const bool legacy = source.value(QStringLiteral("schemaVersion")).toInt() == 1;
+    const QVariantMap legacyDesign = source.value(QStringLiteral("designKit")).toMap();
+    const QVariantMap legacyMetrics = legacyDesign.value(QStringLiteral("metrics")).toMap();
+    const QVariant radiusValue = legacy
+        ? legacyMetrics.value(QStringLiteral("radius"),
+              legacyMetrics.value(QStringLiteral("controlRadius"),
+                  source.value(QStringLiteral("styleId")).toString() == QLatin1String("sharp")
+                      ? QVariant(3) : QVariant(8)))
+        : source.value(QStringLiteral("cornerRadius"));
+    bool radiusOk = false;
+    const int radius = radiusValue.toInt(&radiusOk);
+    if (radiusOk && radiusValue.metaType().id() != QMetaType::Bool
+        && radiusValue.metaType().id() != QMetaType::QString && radius >= 0 && radius <= 32)
+        result.insert(QStringLiteral("cornerRadius"), radius);
     const QString theme = source.value(QStringLiteral("themeId")).toString();
     if (theme == QLatin1String("light"))
         result.insert(QStringLiteral("themeId"), theme);
 
+    QVariantMap incomingApp = source.value(QStringLiteral("app")).toMap();
+    if (legacy) {
+        for (const QString key : appColors()) {
+            QVariantMap colors = incomingApp.value(QStringLiteral("colors")).toMap();
+            if (!colors.contains(key) && legacyDesign.value(QStringLiteral("colors")).toMap().contains(key)) {
+                colors.insert(key, legacyDesign.value(QStringLiteral("colors")).toMap().value(key));
+                incomingApp.insert(QStringLiteral("colors"), colors);
+            }
+        }
+        for (const QString key : appMetrics()) {
+            QVariantMap metrics = incomingApp.value(QStringLiteral("metrics")).toMap();
+            if (!metrics.contains(key) && legacyMetrics.contains(key)) {
+                metrics.insert(key, legacyMetrics.value(key));
+                incomingApp.insert(QStringLiteral("metrics"), metrics);
+            }
+        }
+    }
+
     for (const QString scopeName : {QStringLiteral("designKit"), QStringLiteral("app")}) {
-        const QVariantMap incoming = source.value(scopeName).toMap();
+        const QVariantMap incoming = scopeName == QLatin1String("app")
+            ? incomingApp : source.value(scopeName).toMap();
         QVariantMap scope = emptyScope();
         QVariantMap colors;
         const QVariantMap inputColors = incoming.value(QStringLiteral("colors")).toMap();
@@ -207,12 +234,17 @@ void ThemeStore::load(bool migrateLegacy)
             return;
         }
         const QJsonObject root = document.object();
-        if (root.value(QStringLiteral("schemaVersion")).toInt(-1) != 1) {
+        const int version = root.value(QStringLiteral("schemaVersion")).toInt(-1);
+        if (version != 1 && version != 2) {
             m_unreadableFile = true;
             setError(QStringLiteral("不支持的主题文件版本"));
             return;
         }
         m_config = normalized(root.toVariantMap());
+        if (version == 1) {
+            m_dirty = true;
+            flush();
+        }
         return;
     }
     if (!migrateLegacy)
@@ -226,6 +258,7 @@ void ThemeStore::load(bool migrateLegacy)
     if (!hasLegacy)
         return;
     QVariantMap migrated = defaults();
+    migrated.insert(QStringLiteral("schemaVersion"), 1);
     migrated.insert(QStringLiteral("styleId"), legacy.value(QStringLiteral("styleId")));
     migrated.insert(QStringLiteral("themeId"), legacy.value(QStringLiteral("themeId")));
     const QJsonDocument colors = QJsonDocument::fromJson(
@@ -248,13 +281,13 @@ void ThemeStore::scheduleSave()
     m_saveTimer.start();
 }
 
-bool ThemeStore::setStyleId(const QString &value)
+bool ThemeStore::setCornerRadius(int value)
 {
-    if (value != QLatin1String("soft") && value != QLatin1String("sharp"))
+    if (value < 0 || value > 32)
         return false;
-    if (m_config.value(QStringLiteral("styleId")) == value)
+    if (m_config.value(QStringLiteral("cornerRadius")) == value)
         return true;
-    m_config.insert(QStringLiteral("styleId"), value);
+    m_config.insert(QStringLiteral("cornerRadius"), value);
     scheduleSave();
     return true;
 }

@@ -3,11 +3,14 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 RowLayout {
     id: root
+    enum View { Initial, Progression }
     property string selectedLoreId: "s1"
     property string worldFilter: "全部"
-    property bool progression: false
+    property int viewIndex: SettingsLorePane.Initial
+    signal viewRequested(int view)
     signal relationshipRequested(string id)
     property var selectedLore: AppController.loreById(selectedLoreId)
     onSelectedLoreIdChanged: selectedLore = AppController.loreById(selectedLoreId)
@@ -27,19 +30,19 @@ RowLayout {
             anchors.fill: parent
             anchors.margins: 13
             spacing: 0
-            Text { text: "世界设定索引"; color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+            Text { text: qsTr("世界设定索引"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
             Text {
                 Layout.topMargin: 2
-                text: "地点、势力、规则与技术"
+                text: qsTr("地点、势力、规则与技术")
                 color: DK.Theme.dim; font.pixelSize: 10
             }
-            DK.TextField {
+            QQC.TextField {
                 id: loreSearch
                 Layout.fillWidth: true
                 Layout.preferredHeight: 39
                 Layout.topMargin: 8
                 Layout.bottomMargin: 8
-                placeholderText: "搜索设定"
+                placeholderText: qsTr("搜索设定")
                 color: DK.Theme.text
                 placeholderTextColor: DK.Theme.dim
                 font.pixelSize: 11
@@ -97,7 +100,7 @@ RowLayout {
                     width: worldList.width
                     height: 58
                     radius: 9
-                    color: root.selectedLoreId === itemId ? DK.Theme.selection
+                    color: root.selectedLoreId === itemId ? AppTheme.selection
                            : rowMouse.containsMouse ? DK.Theme.panelHover : "transparent"
                     border.color: root.selectedLoreId === itemId ? DK.Theme.selectionBorder : "transparent"
                     RowLayout {
@@ -110,11 +113,11 @@ RowLayout {
                             Layout.preferredHeight: 31
                             radius: 9
                             color: "#33445a"
-                            Text {
+                            DK.Icon {
                                 anchors.centerIn: parent
-                                text: worldRow.record.icon || "◇"
-                                color: DK.Theme.accentText
-                                font.pixelSize: 15
+                                name: "globe"
+                                color: DK.Theme.blue
+                                size: 15
                             }
                         }
                         ColumnLayout {
@@ -147,6 +150,7 @@ RowLayout {
     }
 
     Rectangle {
+        id: loreDetailsCard
         Layout.fillWidth: true
         Layout.fillHeight: true
         radius: 13
@@ -164,7 +168,7 @@ RowLayout {
                     Layout.fillWidth: true
                     spacing: 3
                     Text {
-                        text: "WORLD / " + (root.selectedLore.subtitle || "设定").toUpperCase()
+                        text: qsTr("WORLD / ") + (root.selectedLore.subtitle || "设定").toUpperCase()
                         color: DK.Theme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1
                     }
                     Text {
@@ -173,17 +177,17 @@ RowLayout {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: "起点资料与已确认变化分开保存；进程按故事位置解析。"
+                        text: qsTr("起点资料与已确认变化分开保存；进程按故事位置解析。")
                         color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
                 DK.Button {
-                    text: "查看关系图 →"; compact: true
+                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看关系图"); compact: true
                     enabled: root.selectedLoreId !== ""
                     onClicked: root.relationshipRequested(root.selectedLoreId)
                 }
                 DK.Button {
-                    text: "删除"; compact: true
+                    text: qsTr("删除"); compact: true
                     enabled: root.selectedLoreId !== ""
                     onClicked: AppController.requestConfirm("remove-lore", root.selectedLoreId)
                 }
@@ -193,22 +197,24 @@ RowLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 45
                 Layout.bottomMargin: 10
-                model: ["初始设定", "设定进程"]
-                currentIndex: root.progression
-                onActivated: index => root.progression = index === 1
+                model: [qsTr("初始设定"), qsTr("设定进程")]
+                currentIndex: root.viewIndex
+                onActivated: index => root.viewRequested(index)
             }
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 LoreProgressionPane {
                     anchors.fill: parent
-                    visible: root.progression
+                    visible: root.viewIndex === SettingsLorePane.Progression
                     loreId: root.selectedLoreId
+                    scrollBarEdgeItem: loreDetailsCard
                     onRelationshipRequested: id => root.relationshipRequested(id)
                 }
                 DK.ScrollView {
-                    visible: !root.progression
+                    visible: root.viewIndex === SettingsLorePane.Initial
                     anchors.fill: parent
+                    scrollBarEdgeItem: loreDetailsCard
                     clip: true
                     contentWidth: availableWidth
                     ColumnLayout {
@@ -227,7 +233,7 @@ RowLayout {
                                 anchors.right: parent.right
                                 anchors.top: parent.top
                                 anchors.margins: 9
-                                text: "故事起点　这里保留最初设定；故事中的变化请在章节大纲确认，不覆盖起点。"
+                                text: qsTr("故事起点　这里保留最初设定；故事中的变化请在章节大纲确认，不覆盖起点。")
                                 color: "#bcd3c9"; font.pixelSize: 10; wrapMode: Text.Wrap
                             }
                         }
@@ -236,7 +242,7 @@ RowLayout {
                             columns: 2
                             columnSpacing: 12
                             rowSpacing: 13
-                            DK.Field {
+                            FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "设定名称"; value: root.selectedLore.title || ""
                                 onEdited: {
@@ -244,7 +250,7 @@ RowLayout {
                                     root.selectedLore = AppController.loreById(root.selectedLoreId)
                                 }
                             }
-                            DK.Field {
+                            FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "分类 / 类型"; value: root.selectedLore.subtitle || ""
                                 onEdited: {
@@ -252,41 +258,41 @@ RowLayout {
                                     root.selectedLore = AppController.loreById(root.selectedLoreId)
                                 }
                             }
-                            DK.Field {
+                            FieldSingleLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "初始状态"; value: root.selectedLore.initialState || ""
                                 placeholder: "故事开始时：开放、封闭、稳定……"
                                 onEdited: AppController.updateLoreField(root.selectedLoreId, "initialState", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "核心概述"; value: root.selectedLore.body || ""
-                                multiline: true; fieldHeight: 150
+                                fieldHeight: 150
                                 onEdited: AppController.updateLoreField(root.selectedLoreId, "description", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "规则与适用条件"; value: root.selectedLore.rule || ""
                                 placeholder: "什么时候生效？范围、条件和例外是什么？"
-                                multiline: true; fieldHeight: 100
+                                fieldHeight: 100
                                 onEdited: AppController.updateLoreField(root.selectedLoreId, "rule", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.fillWidth: true; dense: true
                                 label: "限制 / 代价"; value: root.selectedLore.limits || ""
-                                multiline: true; fieldHeight: 95
+                                fieldHeight: 95
                                 onEdited: AppController.updateLoreField(root.selectedLoreId, "limits", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.fillWidth: true; dense: true
                                 label: "故事表现 / 线索"; value: root.selectedLore.examples || ""
-                                multiline: true; fieldHeight: 95
+                                fieldHeight: 95
                                 onEdited: AppController.updateLoreField(root.selectedLoreId, "examples", text)
                             }
-                            DK.Field {
+                            FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "作者备注"; value: root.selectedLore.authorNotes || ""
-                                multiline: true; fieldHeight: 90
+                                fieldHeight: 90
                                 onEdited: AppController.updateLoreField(root.selectedLoreId, "authorNotes", text)
                             }
                         }

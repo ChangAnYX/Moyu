@@ -17,7 +17,7 @@ DK.Popup {
     focus: true
     padding: 0
     closePolicy: QQC.Popup.CloseOnEscape
-    background: Rectangle { color: DK.Theme.background }
+    background: Rectangle { color: AppTheme.background }
 
     function openFor(): void {
         readingFontSize = 18;
@@ -44,9 +44,9 @@ DK.Popup {
                 font.bold: true
                 Layout.fillWidth: true
             }
-            DK.Button { text: "A−"; compact: true; onClicked: root.readingFontSize = Math.max(14, root.readingFontSize - 1) }
-            DK.Button { text: "A+"; compact: true; onClicked: root.readingFontSize = Math.min(28, root.readingFontSize + 1) }
-            DK.Button { text: "退出阅读"; compact: true; onClicked: root.close() }
+            DK.Button { text: qsTr("A−"); compact: true; onClicked: root.readingFontSize = Math.max(14, root.readingFontSize - 1) }
+            DK.Button { text: qsTr("A+"); compact: true; onClicked: root.readingFontSize = Math.min(28, root.readingFontSize + 1) }
+            DK.Button { text: qsTr("退出阅读"); compact: true; onClicked: root.close() }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
         DK.ScrollView {
@@ -62,7 +62,7 @@ DK.Popup {
                 Text {
                     Layout.fillWidth: true
                     Layout.topMargin: 54
-                    text: "第 " + (root.chapter.number || "—") + " 章 · " + (root.chapter.title || "未命名")
+                    text: qsTr("第 ") + (root.chapter.number || "—") + " 章 · " + (root.chapter.title || "未命名")
                     color: DK.Theme.text
                     font.pixelSize: 28
                     font.bold: true
@@ -85,11 +85,11 @@ DK.Popup {
             Layout.preferredHeight: 64
             Layout.leftMargin: 24
             Layout.rightMargin: 24
-            DK.Button { text: "← 上一章"; compact: true; onClicked: AppController.stepReader(-1) }
+            DK.Button { iconName: "chevronLeft"; text: qsTr("上一章"); compact: true; onClicked: AppController.stepReader(-1) }
             Item { Layout.fillWidth: true }
             Text { text: String(root.readingFontSize) + " px"; color: DK.Theme.dim; font.pixelSize: 11 }
             Item { Layout.fillWidth: true }
-            DK.Button { text: "下一章 →"; compact: true; onClicked: AppController.stepReader(1) }
+            DK.Button { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); compact: true; onClicked: AppController.stepReader(1) }
         }
     }
 }
