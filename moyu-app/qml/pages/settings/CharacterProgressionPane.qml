@@ -7,11 +7,11 @@ Item {
     enum DetailState { DetailsExpanded, DetailsCollapsed }
     objectName: "characterProgressionPane"
     property Item scrollBarEdgeItem: root
-    readonly property int revision: AppController.storyRevision
-    property string characterId: ""
+    property var request: ({ characterId: "", revision: -1 })
+    readonly property string characterId: request.characterId || ""
     signal relationshipRequested(string id)
-    readonly property var progressionData: revision >= 0 && characterId
-        ? AppController.characterProgression(characterId)
+    readonly property var progressionData: request.revision >= 0 && request.characterId
+        ? AppController.characterProgression(request.characterId)
         : ({ events: [], startState: ({}), latestState: ({}) })
     readonly property var events: progressionData.events || []
     property string selectedEventId: ""
@@ -41,17 +41,9 @@ Item {
         Qt.callLater(scrollToSelectedEvent)
     }
     function scrollToSelectedEvent() {
-        // Selecting an event expands its details and changes the timeline layout.
-        progressionContent.ensurePolished()
         const index = events.findIndex(event => event.id === selectedEventId)
-        const row = eventRepeater.itemAt(index)
-        const flickable = progressionScroll.contentItem
-        if (!row || !flickable) return
-        const top = row.mapToItem(flickable.contentItem, 0, 0).y - 12
-        const minimumY = flickable.originY
-        const maximumY = minimumY + Math.max(0, flickable.contentHeight - flickable.height)
-        flickable.cancelFlick()
-        flickable.contentY = Math.max(minimumY, Math.min(top, maximumY))
+        if (index < 0) return
+        eventList.positionViewAtIndex(index, ListView.Beginning)
     }
     function display(value) {
         if (value === undefined || value === null || value === "") return "尚未填写"
@@ -135,13 +127,19 @@ Item {
         scrollBarEdgeItem: root.scrollBarEdgeItem
         clip: true
         contentWidth: availableWidth
-        ColumnLayout {
-            id: progressionContent
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
+        ListView {
+            id: eventList
+            objectName: "characterProgressionEventList"
+            anchors.fill: parent
+            clip: true
+            model: root.events.length
+            reuseItems: true
+            cacheBuffer: Math.max(0, height / 2)
             spacing: 0
-
+            header: ColumnLayout {
+                width: eventList.width
+                height: implicitHeight
+                spacing: 0
             RowLayout {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 14
@@ -212,18 +210,17 @@ Item {
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }
-            Repeater {
-                id: eventRepeater
-                model: root.events
-                delegate: ColumnLayout {
+            }
+            delegate: ColumnLayout {
                     id: eventRow
-                    required property var modelData
                     required property int index
+                    readonly property var modelData: root.events[index] || ({ beforeState: ({}), afterState: ({}) })
                     objectName: "characterProgressionEvent-" + modelData.id
                     readonly property bool active: root.selectedEventId === modelData.id
                     readonly property var state: active && root.side === "before"
                         ? modelData.beforeState : modelData.afterState
-                    Layout.fillWidth: true
+                    width: eventList.width
+                    height: implicitHeight
                     spacing: 0
                     RowLayout {
                         Layout.fillWidth: true
@@ -582,7 +579,6 @@ Item {
                     }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#3b4a51" }
                 }
-            }
         }
     }
 }

@@ -116,6 +116,7 @@ Item {
                     spacing: 4
                     delegate: Rectangle {
                         id: projectRow
+                        objectName: "welcomeProjectRow-" + itemId
                         required property string itemId
                         required property string title
                         required property string subtitle

@@ -10,9 +10,28 @@ Item {
     enum View { Initial, Progression }
     property var selectedCharacter: AppController.characterById(AppController.selectedCharacterId)
     property int viewIndex: SettingsCharacterPane.Initial
+    property var progressionRequest: ({ characterId: "", revision: -1 })
     signal viewRequested(int view)
-    onViewIndexChanged: if (viewIndex === SettingsCharacterPane.Progression) progressionLoader.active = true
-    Component.onCompleted: if (viewIndex === SettingsCharacterPane.Progression) progressionLoader.active = true
+    function refreshProgression(): void {
+        if (viewIndex !== SettingsCharacterPane.Progression) return
+        const characterId = AppController.selectedCharacterId
+        const revision = AppController.storyRevision
+        if (progressionRequest.characterId === characterId && progressionRequest.revision === revision)
+            return
+        progressionRequest = { characterId: characterId, revision: revision }
+    }
+    onViewIndexChanged: {
+        if (viewIndex === SettingsCharacterPane.Progression) {
+            refreshProgression()
+            progressionLoader.active = true
+        }
+    }
+    Component.onCompleted: {
+        if (viewIndex === SettingsCharacterPane.Progression) {
+            refreshProgression()
+            progressionLoader.active = true
+        }
+    }
     signal relationshipRequested(string id)
     Layout.fillWidth: true
     Layout.fillHeight: true
@@ -233,7 +252,7 @@ Item {
                         active: false
                         sourceComponent: Component {
                             CharacterProgressionPane {
-                                characterId: AppController.selectedCharacterId
+                                request: root.progressionRequest
                                 scrollBarEdgeItem: characterDetailsCard
                                 onRelationshipRequested: id => root.relationshipRequested(id)
                             }
@@ -441,8 +460,12 @@ Item {
     }
     Connections {
         target: AppController
+        function onSelectedCharacterChanged(): void {
+            root.refreshProgression()
+        }
         function onStoryRevisionChanged(): void {
             root.selectedCharacter = AppController.characterById(AppController.selectedCharacterId)
+            root.refreshProgression()
         }
     }
 }

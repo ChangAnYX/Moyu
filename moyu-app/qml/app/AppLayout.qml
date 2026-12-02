@@ -8,10 +8,16 @@ Item {
     objectName: "appLayout"
     signal appearanceRequested()
     property bool startupWelcome: true
+    property bool settingsPrewarmEnabled: true
     property bool welcomeVisible: startupWelcome
     readonly property bool inboxVisible: welcomeVisible && welcomePage.viewIndex === 1
     readonly property bool inProject: !welcomeVisible
-    onInProjectChanged: if (inProject) requestPage(AppController.currentModule)
+    onInProjectChanged: {
+        if (inProject) {
+            requestPage(AppController.currentModule)
+            scheduleSettingsPrewarm()
+        } else settingsPrewarmTimer.stop()
+    }
     property bool awaitingNewProject: false
     property string projectBeforeCreation: ""
     property real sidebarWidth: AppController.railVisible
@@ -27,6 +33,9 @@ Item {
     property int requestedPage: -1
     property int stagedPage: -1
     property int stagedFrames: 0
+    property string settingsCacheProjectId: ""
+    property bool settingsCacheResetPending: false
+    onShownPageChanged: if (shownPage === AppController.ProjectModule) scheduleSettingsPrewarm()
     Behavior on sidebarWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     Behavior on dockWidth {
         enabled: !root.resizingAi
@@ -94,6 +103,21 @@ Item {
         }
     }
 
+    function scheduleSettingsPrewarm(): void {
+        if (settingsPrewarmEnabled && inProject && !settingsLoader.active)
+            settingsPrewarmTimer.restart()
+    }
+
+    function resetSettingsCacheIfHidden(): void {
+        if (!settingsCacheResetPending || settingsHost.visible
+                || requestedPage === AppController.SettingModule
+                || stagedPage === AppController.SettingModule)
+            return
+        settingsLoader.active = false
+        settingsCacheResetPending = false
+        scheduleSettingsPrewarm()
+    }
+
     function showCharacterProgression(id: string): void {
         AppController.selectedCharacterId = id;
         pendingCharacterProgressionId = id;
@@ -155,6 +179,7 @@ Item {
         shownPage = stagedPage;
         requestedPage = -1;
         stagedPage = -1;
+        resetSettingsCacheIfHidden();
     }
 
     function pageFailed(page: int): void {
@@ -168,9 +193,16 @@ Item {
         }
         WorkspaceCommands.revertFailedNavigation(shownPage);
         AppController.notifyUser(qsTr("页面打开失败，已保留当前页面"));
+        resetSettingsCacheIfHidden();
     }
 
-    Component.onCompleted: if (root.inProject) root.requestPage(AppController.currentModule)
+    Component.onCompleted: {
+        root.settingsCacheProjectId = AppController.currentProjectId
+        if (root.inProject) {
+            root.requestPage(AppController.currentModule)
+            root.scheduleSettingsPrewarm()
+        }
+    }
     FrameAnimation {
         id: pageReveal
         onTriggered: {
@@ -185,6 +217,28 @@ Item {
         }
     }
     Timer {
+        id: settingsPrewarmTimer
+        interval: 180
+        repeat: true
+        onTriggered: {
+            if (!root.settingsPrewarmEnabled || !root.inProject || settingsLoader.active) {
+                stop()
+                return
+            }
+            if (root.shownPage !== AppController.ProjectModule
+                    && root.requestedPage < 0) {
+                stop()
+                return
+            }
+            if (root.shownPage !== AppController.ProjectModule
+                    || root.requestedPage >= 0 || root.stagedPage >= 0
+                    || projectLoader.status !== Loader.Ready)
+                return
+            settingsLoader.active = true
+            stop()
+        }
+    }
+    Timer {
         // Incubate one page at a time while navigation is idle.
         interval: 180
         repeat: true
@@ -192,6 +246,14 @@ Item {
         onTriggered: {
             if (projectLoader.status !== Loader.Ready || root.requestedPage >= 0)
                 return;
+            if (root.settingsPrewarmEnabled && root.inProject
+                    && root.shownPage === AppController.ProjectModule) {
+                if (!settingsLoader.active || settingsLoader.status === Loader.Loading)
+                    return;
+                if (settingsLoader.item && !settingsLoader.item.prewarmComplete
+                        && !settingsLoader.item.prewarmFailed)
+                    return;
+            }
             if (!outlineLoader.active) {
                 outlineLoader.active = true;
                 return;
@@ -222,6 +284,14 @@ Item {
                 root.requestPage(AppController.currentModule);
         }
         function onProjectChanged(): void {
+            const projectId = AppController.currentProjectId
+            if (projectId !== root.settingsCacheProjectId) {
+                root.settingsCacheProjectId = projectId
+                root.settingsCacheResetPending = true
+                root.pendingCharacterProgressionId = ""
+                settingsPrewarmTimer.stop()
+                Qt.callLater(root.resetSettingsCacheIfHidden)
+            }
             if (root.awaitingNewProject
                     && AppController.currentProjectId !== root.projectBeforeCreation)
                 root.openProject(AppController.currentProjectId);
@@ -456,7 +526,9 @@ Item {
     Component { id: projectComponent; ProjectPage {
         onPersonProgressionRequested: id => root.showCharacterProgression(id)
     } }
-    Component { id: settingsComponent; SettingsPage {  } }
+    Component { id: settingsComponent; SettingsPage {
+        prewarmEnabled: root.settingsPrewarmEnabled && root.inProject
+    } }
     Component { id: outlineComponent; OutlinePage {  } }
     Component { id: chapterComponent; ChapterPage {  } }
     Component { id: reviewComponent; ReviewPage {  } }

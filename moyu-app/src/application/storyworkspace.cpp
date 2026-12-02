@@ -1,4 +1,5 @@
 #include "appcontroller.h"
+#include "diagnostics/perftrace.h"
 
 #include <QUuid>
 #include <algorithm>
@@ -103,6 +104,7 @@ void AppController::touchStory()
 
 QVariantList AppController::storyNodes() const
 {
+    PerfTrace trace("storyNodes");
     const StoryTimeline::Data data = storyData();
     const QVariantMap latest = {{"chapterId", "__latest__"}};
     QVariantList nodes;
@@ -124,6 +126,7 @@ QVariantList AppController::storyNodes() const
 
 QVariantList AppController::relationTypes() const
 {
+    PerfTrace trace("relationTypes");
     const StoryTimeline::Data data = storyData();
     QVariantList result;
     for (QVariantMap relation : m_relations) {
@@ -174,6 +177,7 @@ QVariantList AppController::sceneCastChoices(const QString &chapterId, const QSt
 
 QVariantList AppController::storyEvents(const QString &type, const QString &id) const
 {
+    PerfTrace trace("storyEvents", type + ':' + id);
     const StoryTimeline::Data data = storyData();
     QVariantList result;
     for (const QVariant &value : StoryTimeline::orderedEvents(data, {{"chapterId", "__latest__"}})) {
@@ -225,18 +229,24 @@ QVariantList AppController::changeProposals(const QString &chapterId) const
 
 QVariantMap AppController::characterState(const QString &id, const QVariantMap &point) const
 {
+    PerfTrace trace("characterState", id);
     return StoryTimeline::character(storyData(), id, point);
 }
 
 QVariantMap AppController::characterProgression(const QString &id) const
 {
+    PerfTrace trace("characterProgression", id);
     if (m_characterProgressionCacheRevision != m_storyRevision) {
         m_characterProgressionCache.clear();
         m_characterProgressionCacheRevision = m_storyRevision;
     }
     const auto cached = m_characterProgressionCache.constFind(id);
-    if (cached != m_characterProgressionCache.cend()) return cached.value();
+    if (cached != m_characterProgressionCache.cend()) {
+        trace.lap("cacheHit");
+        return cached.value();
+    }
     const QVariantMap result = StoryTimeline::characterProgression(storyData(), id);
+    trace.lap("build");
     if (m_characterProgressionCache.size() >= 8) m_characterProgressionCache.clear();
     m_characterProgressionCache.insert(id, result);
     return result;
@@ -244,11 +254,13 @@ QVariantMap AppController::characterProgression(const QString &id) const
 
 QVariantMap AppController::loreState(const QString &id, const QVariantMap &point) const
 {
+    PerfTrace trace("loreState", id);
     return StoryTimeline::lore(storyData(), id, point);
 }
 
 QVariantMap AppController::relationState(const QString &id, const QVariantMap &point) const
 {
+    PerfTrace trace("relationState", id);
     return StoryTimeline::relation(storyData(), id, point);
 }
 

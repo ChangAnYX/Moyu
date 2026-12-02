@@ -7,6 +7,16 @@ import DesignKit as DK
 Item {
     id: root
     objectName: "settingsPage"
+    property bool prewarmEnabled: false
+    readonly property bool prewarmComplete: characterLoader.status === Loader.Ready
+        && loreLoader.status === Loader.Ready && relationshipLoader.status === Loader.Ready
+    readonly property bool prewarmFailed: characterLoader.status === Loader.Error
+        || loreLoader.status === Loader.Error || relationshipLoader.status === Loader.Error
+    onPrewarmEnabledChanged: {
+        if (prewarmEnabled && !prewarmComplete && !prewarmFailed)
+            tabPrewarmTimer.restart()
+        else tabPrewarmTimer.stop()
+    }
     property int currentTab: AppController.currentProjectId === "p-demo"
                              ? AppController.SettingCharacters : AppController.SettingLore
     property int characterView: SettingsCharacterPane.Initial
@@ -20,6 +30,10 @@ Item {
         default: return loreLoader;
         }
     }
+    function syncSettingContext(): void {
+        if (AppController.currentModule === AppController.SettingModule)
+            AppController.setSettingContext(currentTab, selectedLoreId)
+    }
     function showCharacterProgression(id: string): void {
         AppController.selectedCharacterId = id;
         characterView = SettingsCharacterPane.Progression;
@@ -31,16 +45,40 @@ Item {
     }
     onCurrentTabChanged: {
         loaderForTab(currentTab).active = true;
-        AppController.setSettingContext(currentTab, selectedLoreId);
+        syncSettingContext();
+        if (prewarmEnabled) tabPrewarmTimer.restart()
     }
     onSelectedLoreIdChanged: {
         if (loreLoader.item && loreLoader.item.selectedLoreId !== selectedLoreId)
             loreLoader.item.selectedLoreId = selectedLoreId
-        AppController.setSettingContext(currentTab, selectedLoreId)
+        syncSettingContext()
     }
     Component.onCompleted: {
         loaderForTab(currentTab).active = true;
-        AppController.setSettingContext(currentTab, selectedLoreId)
+        syncSettingContext()
+        if (prewarmEnabled) tabPrewarmTimer.restart()
+    }
+
+    Timer {
+        id: tabPrewarmTimer
+        interval: 320
+        repeat: true
+        onTriggered: {
+            const current = root.loaderForTab(root.currentTab)
+            if (current.status === Loader.Error || root.prewarmFailed) {
+                stop()
+                return
+            }
+            if (current.status !== Loader.Ready) return
+            for (const loader of [characterLoader, loreLoader, relationshipLoader]) {
+                if (!loader.active) {
+                    loader.active = true
+                    return
+                }
+                if (loader.status !== Loader.Ready) return
+            }
+            stop()
+        }
     }
 
     ColumnLayout {
@@ -74,12 +112,14 @@ Item {
             Layout.preferredHeight: 50
             spacing: 6
             DK.Button {
+                objectName: "settingsLoreTab"
                 iconName: "globe"
                 text: qsTr("世界设定 %1").arg(AppController.loreCount)
                 primary: root.currentTab === AppController.SettingLore
                 onClicked: root.currentTab = AppController.SettingLore
             }
             DK.Button {
+                objectName: "settingsCharacterTab"
                 iconName: "contact"
                 text: qsTr("人物卡 %1").arg(AppController.characterCount)
                 primary: root.currentTab === AppController.SettingCharacters
@@ -107,7 +147,8 @@ Item {
             id: loreLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === AppController.SettingLore
+            visible: root.currentTab === AppController.SettingLore && status === Loader.Ready
+            asynchronous: true
             active: false
             sourceComponent: Component {
                 SettingsLorePane {
@@ -139,7 +180,8 @@ Item {
             id: relationshipLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === AppController.SettingRelationships
+            visible: root.currentTab === AppController.SettingRelationships && status === Loader.Ready
+            asynchronous: true
             active: false
             sourceComponent: Component {
                 SettingsRelationshipGraph {
@@ -155,9 +197,25 @@ Item {
                 }
             }
         }
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: (root.currentTab === AppController.SettingLore && loreLoader.status !== Loader.Ready)
+                     || (root.currentTab === AppController.SettingRelationships
+                         && relationshipLoader.status !== Loader.Ready)
+            Text {
+                anchors.centerIn: parent
+                text: qsTr("正在打开设定…")
+                color: DK.Theme.dim
+                font.pixelSize: 12
+            }
+        }
     }
     Connections {
         target: AppController
+        function onModuleChanged(): void {
+            root.syncSettingContext()
+        }
         function onSelectedCharacterChanged(): void {
             if (characterLoader.item)
                 characterLoader.item.selectedCharacter = AppController.characterById(AppController.selectedCharacterId);
@@ -180,7 +238,7 @@ Item {
         function onProjectChanged(): void {
             if (!AppController.loreById(root.selectedLoreId).id)
                 root.selectedLoreId = AppController.loreCount ? AppController.loreAt(0).id : "";
-            AppController.setSettingContext(root.currentTab, root.selectedLoreId);
+            root.syncSettingContext();
         }
     }
 }

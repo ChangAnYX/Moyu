@@ -42,11 +42,15 @@ int main(int argc, char *argv[])
     if (app.arguments().contains(QStringLiteral("--model-smoke")))
         return runModelSmoke(controller) ? 0 : 1;
     const bool welcomeSmoke = app.arguments().contains(QStringLiteral("--welcome-ui-smoke-dir"));
+    const bool performanceBaseline = app.arguments().contains(
+        QStringLiteral("--performance-baseline"))
+        || app.arguments().contains(QStringLiteral("--performance-baseline-prewarmed"));
     const bool smokeRun = welcomeSmoke || app.arguments().contains(QStringLiteral("--ui-smoke-dir"))
         || app.arguments().contains(QStringLiteral("--story-ui-smoke-dir"))
         || app.arguments().contains(QStringLiteral("--navigation-smoke"))
         || app.arguments().contains(QStringLiteral("--navigation-smoke-warm"))
-        || app.arguments().contains(QStringLiteral("--character-switch-smoke"));
+        || app.arguments().contains(QStringLiteral("--character-switch-smoke"))
+        || performanceBaseline;
 #else
     const bool smokeRun = false;
 #endif
@@ -59,10 +63,15 @@ int main(int argc, char *argv[])
                               ? smokeThemeDirectory->filePath(QStringLiteral("theme.json"))
                               : QString{});
     QQmlApplicationEngine engine;
+    const bool settingsPrewarmEnabled = qEnvironmentVariable("MOYU_SETTINGS_PREWARM", "1")
+        != QStringLiteral("0");
 #ifdef MOYU_UI_SMOKE
-    engine.setInitialProperties({{QStringLiteral("startupWelcome"), welcomeSmoke || !smokeRun}});
+    engine.setInitialProperties({{QStringLiteral("startupWelcome"),
+                                  welcomeSmoke || performanceBaseline || !smokeRun},
+                                 {QStringLiteral("settingsPrewarmEnabled"), settingsPrewarmEnabled}});
 #else
-    engine.setInitialProperties({{QStringLiteral("startupWelcome"), true}});
+    engine.setInitialProperties({{QStringLiteral("startupWelcome"), true},
+                                 {QStringLiteral("settingsPrewarmEnabled"), settingsPrewarmEnabled}});
 #endif
     AppControllerQml::instance = &controller;
     WorkspaceCommandsQml::instance = &workspaceCommands;
@@ -98,6 +107,8 @@ int main(int argc, char *argv[])
         runNavigationSmoke(app, engine, controller, smokeExitCode, warmNavigationSmoke);
     if (app.arguments().contains(QStringLiteral("--character-switch-smoke")))
         runCharacterSwitchSmoke(app, engine, controller, smokeExitCode);
+    if (performanceBaseline)
+        runPerformanceBaseline(app, engine, controller, smokeExitCode);
 #endif
     const int eventLoopExitCode = app.exec();
 #ifdef MOYU_UI_SMOKE

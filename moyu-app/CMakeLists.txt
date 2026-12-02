@@ -13,6 +13,7 @@ qt_add_executable(Moyu
     src/application/themestore.cpp
     src/diagnostics/fpsmonitor.h
     src/diagnostics/fpsmonitor.cpp
+    src/diagnostics/perftrace.h
     src/models/listmodel.h
     src/models/listmodel.cpp
     src/models/filteredlistmodel.h
@@ -79,7 +80,8 @@ endif()
 option(MOYU_UI_SMOKE "Enable local UI snapshot verification" OFF)
 if(MOYU_UI_SMOKE)
     find_package(Qt6 6.10 REQUIRED COMPONENTS Test)
-    target_sources(Moyu PRIVATE tests/uisnapshot.cpp tests/uisnapshot.h)
+    target_sources(Moyu PRIVATE tests/uisnapshot.cpp tests/uisnapshot.h
+        tests/perfbaseline.cpp)
     target_compile_definitions(Moyu PRIVATE MOYU_UI_SMOKE)
     target_link_libraries(Moyu PRIVATE Qt6::Test)
 endif()

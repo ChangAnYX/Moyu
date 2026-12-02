@@ -1,4 +1,5 @@
 #include "appcontroller.h"
+#include "diagnostics/perftrace.h"
 #include <QDateTime>
 #include <QDebug>
 #include <QFutureWatcher>
@@ -742,12 +743,14 @@ void AppController::saveWorkspace()
 {
     const QString id = m_project.value("id").toString();
     if (id.isEmpty()) return;
+    PerfTrace trace("saveWorkspace", id);
     if (m_wordCountTimer.isActive()) {
         m_wordCountTimer.stop();
         dispatchWordCount();
     }
     flushChapterBody();
     recordAutoVersion();
+    trace.lap("flushAndVersion");
     ProjectWorkspace &workspace = m_workspaces[id];
     workspace.chapters = m_chapters.items();
     workspace.volumes = m_volumes.items();
@@ -763,10 +766,12 @@ void AppController::saveWorkspace()
     workspace.chapterWordCounts = m_chapterWordCounts;
     workspace.collapsedVolumeIds = m_collapsedVolumeIds;
     workspace.chapterMoveHistory = m_chapterMoveHistory;
+    trace.lap("copyWorkspace");
 }
 
 void AppController::loadWorkspace(const QString &projectId)
 {
+    PerfTrace trace("loadWorkspace", projectId);
     m_autoVersionTimer.stop();
     m_autoVersionChapterId.clear();
     ++m_outlineRevision;
@@ -782,6 +787,7 @@ void AppController::loadWorkspace(const QString &projectId)
     m_relations = workspace.relations;
     m_items = workspace.items;
     m_lore.setItems(workspace.lore);
+    trace.lap("modelReset");
     m_versionStore = workspace.versions;
     m_totalWords = workspace.totalWords;
     m_chapterWordCounts = workspace.chapterWordCounts;
@@ -801,12 +807,14 @@ void AppController::loadWorkspace(const QString &projectId)
     rebuildSelectedRelations();
     refreshVersionModel();
     rebuildOutlineRows();
+    trace.lap("derivedModels");
     emit chapterStatsChanged();
     emit volumesChanged();
     emit chapterVolumeFilterChanged();
     emit chapterMoveAvailabilityChanged();
     emit loreCategoriesChanged();
     touchStory();
+    trace.lap("notifications");
 }
 
 void AppController::setProjectField(const QString &field,const QString &value)
@@ -850,15 +858,20 @@ void AppController::selectProject(const QString &projectId)
     if (m_project.value("id").toString() == projectId) return;
     for(const auto &p:m_projectStore) if(p.value("id")==projectId
                                           && !p.value("archived").toBool()) {
+        PerfTrace trace("selectProject", projectId);
         discardCastDialog();
         discardReferenceDialog();
         saveWorkspace();
+        trace.lap("saveCurrent");
         m_project=p;
         loadWorkspace(projectId);
+        trace.lap("loadTarget");
         emit selectedChapterChanged();
         emit selectedCharacterChanged();
         emit totalWordsChanged(); emit chapterWordsChanged();
-        emit projectChanged(); emit toastRequested("已切换项目"); return;
+        emit projectChanged(); emit toastRequested("已切换项目");
+        trace.lap("notifications");
+        return;
     }
 }
 

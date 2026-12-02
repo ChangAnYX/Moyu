@@ -12,12 +12,14 @@ QQC.ApplicationWindow {
            : appLayout.welcomeVisible ? qsTr("墨语") : AppController.projectTitle
     color: AppTheme.background
     property bool startupWelcome: true
+    property bool settingsPrewarmEnabled: true
     Component.onCompleted: AppTheme.apply()
 
     AppLayout {
         id: appLayout
         anchors.fill: parent
         startupWelcome: window.startupWelcome
+        settingsPrewarmEnabled: window.settingsPrewarmEnabled
         onAppearanceRequested: appearanceDialog.open()
     }
 

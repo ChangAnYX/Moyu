@@ -20,3 +20,5 @@ void runNavigationSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                         AppController &controller, int &exitCode, bool waitForWarmup);
 void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                             AppController &controller, int &exitCode);
+void runPerformanceBaseline(QGuiApplication &app, QQmlApplicationEngine &engine,
+                            AppController &controller, int &exitCode);

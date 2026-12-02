@@ -906,7 +906,6 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                      [timer, state, window, &app, &controller, capture, clickItem, awaitItem, dragItem] {
         switch (state->stage++) {
         case 0:
-            controller.selectProject(QStringLiteral("p-demo"));
             controller.setModule(QStringLiteral("setting"));
             break;
         case 1: {
@@ -1793,6 +1792,7 @@ void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
         };
         switch (state->stage++) {
         case 0:
+            controller.selectProject(QStringLiteral("p-demo"));
             controller.setModule(QStringLiteral("setting"));
             break;
         case 1: {
@@ -2422,6 +2422,7 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
         qint64 firstFrameNs = -1;
         qint64 lastFrameNs = 0;
         qint64 worstFrameGapNs = 0;
+        bool lastEventScrollChecked = false;
     };
     auto state = std::make_shared<State>();
     state->clock.start();
@@ -2555,6 +2556,30 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
             state->phase = 3;
             return;
         }
+        if (state->phase == 4) {
+            if (now < state->readyAtNs) return;
+            QQuickItem *progression = findVisualItem(window->contentItem(),
+                QStringLiteral("characterProgressionPane"));
+            QQuickItem *list = findVisualItem(window->contentItem(),
+                QStringLiteral("characterProgressionEventList"));
+            const QVariantList events = controller.storyEvents(QStringLiteral("character"), state->targetId);
+            const QString lastId = events.isEmpty() ? QString()
+                : events.constLast().toMap().value("id").toString();
+            QQuickItem *row = findVisualItem(window->contentItem(),
+                QStringLiteral("characterProgressionEvent-") + lastId);
+            const qreal top = row && list ? row->mapToItem(list, QPointF()).y() : -1;
+            if (!progression || !list || lastId.isEmpty() || !row
+                || progression->property("selectedEventId").toString() != lastId
+                || top < -1 || top >= list->height()
+                || list->property("contentY").toReal() <= 0) {
+                if (now - state->readyAtNs < 1000000000LL) return;
+                fail(QStringLiteral("last progression event was not visible after locating: ") + lastId);
+                return;
+            }
+            state->lastEventScrollChecked = true;
+            state->phase = 3;
+            return;
+        }
         if (state->firstFrameNs < 0) {
             if (now - state->clickNs > 2000000000LL)
                 fail(QStringLiteral("no frame after selecting: ") + state->targetId);
@@ -2576,6 +2601,28 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
             fail(QStringLiteral("visible detail did not update: ") + state->targetId);
             return;
         }
+        if (state->mode == 1) {
+            const QVariant value = progression->property("events");
+            const QVariantList events = value.metaType() == QMetaType::fromType<QJSValue>()
+                ? value.value<QJSValue>().toVariant().toList() : value.toList();
+            const QVariantList expected = controller.storyEvents(QStringLiteral("character"), state->targetId);
+            if (events.size() != expected.size() || events.isEmpty()) {
+                fail(QStringLiteral("progression event count did not update: ") + state->targetId);
+                return;
+            }
+            if (state->step == 0 && !state->lastEventScrollChecked) {
+                QQuickItem *list = findVisualItem(window->contentItem(),
+                    QStringLiteral("characterProgressionEventList"));
+                if (!list || !list->setProperty("contentY", 0)
+                    || !QMetaObject::invokeMethod(progression, "locateLastEvent")) {
+                    fail(QStringLiteral("cannot locate last progression event"));
+                    return;
+                }
+                state->readyAtNs = now + 50000000LL;
+                state->phase = 4;
+                return;
+            }
+        }
         const Sample sample {
             state->mode, state->step >= state->ids.size(), state->targetId,
             (state->firstFrameNs - state->clickNs) / 1000000.0,
@@ -2584,7 +2631,9 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
         state->samples.append(sample);
         qInfo().noquote() << QStringLiteral(
             "Character switch mode=%1 visit=%2 id=%3 clickDispatch=%4ms frameWait=%5ms clickToFrame=%6ms worstFrameGap=%7ms frames=%8")
-            .arg(sample.mode == 0 ? QStringLiteral("initial") : QStringLiteral("progression"))
+            .arg(sample.mode == 0 ? QStringLiteral("initial")
+                 : sample.mode == 1 ? QStringLiteral("progression")
+                                    : QStringLiteral("initial-after-progression"))
             .arg(sample.repeat ? QStringLiteral("repeat") : QStringLiteral("first"))
             .arg(sample.id)
             .arg((state->selectedNs - state->clickNs) / 1000000.0, 0, 'f', 1)
@@ -2594,8 +2643,8 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
             .arg(sample.frames);
         if (++state->step == state->ids.size() * 2) {
             state->step = 0;
-            if (++state->mode == 2) {
-                for (int mode = 0; mode < 2; ++mode) {
+            if (++state->mode == 3) {
+                for (int mode = 0; mode < 3; ++mode) {
                     for (int repeat = 0; repeat < 2; ++repeat) {
                         QVector<double> times;
                         double worstGap = 0;
@@ -2607,7 +2656,9 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
                         std::sort(times.begin(), times.end());
                         qInfo().noquote() << QStringLiteral(
                             "Character switch summary mode=%1 visit=%2 medianClickToFrame=%3ms maxClickToFrame=%4ms worstFrameGap=%5ms")
-                            .arg(mode == 0 ? QStringLiteral("initial") : QStringLiteral("progression"))
+                            .arg(mode == 0 ? QStringLiteral("initial")
+                                 : mode == 1 ? QStringLiteral("progression")
+                                             : QStringLiteral("initial-after-progression"))
                             .arg(repeat ? QStringLiteral("repeat") : QStringLiteral("first"))
                             .arg(times.at(times.size() / 2), 0, 'f', 1)
                             .arg(times.constLast(), 0, 'f', 1)
@@ -2617,7 +2668,7 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
                 stop(true);
                 return;
             }
-            settings->setProperty("characterView", 1);
+            settings->setProperty("characterView", state->mode == 1 ? 1 : 0);
             state->readyAtNs = now + 300000000LL;
         } else {
             state->readyAtNs = now + 50000000LL;

@@ -6,6 +6,7 @@ import DesignKit as DK
 
 RowLayout {
     id: root
+    objectName: "settingsLorePane"
     enum View { Initial, Progression }
     property string selectedLoreId: "s1"
     property string worldFilter: "全部"
