@@ -15,29 +15,29 @@ RowLayout {
     Text {
         Layout.preferredWidth: 72
         text: root.label
-        color: DK.Theme.muted
-        font.pixelSize: DK.Theme.scaledFont(12)
+        color: AppTheme.muted
+        font.pixelSize: AppTheme.scaledFont(12)
     }
     Rectangle {
         implicitWidth: 18
         implicitHeight: 18
-        radius: AppTheme.cornerRadius
+        radius: AppTheme.controlRadius
         color: root.value
-        border.color: DK.Theme.borderStrong
+        border.color: AppTheme.borderStrong
     }
     QQC.TextField {
         id: input
         objectName: root.inputObjectName
         Layout.fillWidth: true
         text: root.value
-        color: DK.Theme.text
-        font.pixelSize: DK.Theme.scaledFont(12)
+        color: AppTheme.text
+        font.pixelSize: AppTheme.scaledFont(12)
         validator: RegularExpressionValidator { regularExpression: /^#[0-9A-Fa-f]{6}$/ }
         onEditingFinished: root.colorCommitted(text)
         background: Rectangle {
-            color: DK.Theme.inputBackground
-            border.color: parent.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
-            radius: AppTheme.cornerRadius
+            color: AppTheme.inputBackground
+            border.color: parent.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+            radius: AppTheme.controlRadius
         }
         Connections {
             target: root

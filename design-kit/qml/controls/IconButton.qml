@@ -29,23 +29,25 @@ T.Button {
             anchors.fill: parent
             name: root.iconName
             size: root.iconSize
-            color: root.enabled ? Theme.text : Theme.dim
+            color: root.enabled ? Theme.neutralText : Theme.neutralTextDisabled
         }
         Text {
             anchors.fill: parent
             visible: root.iconName.length === 0 && root.icon.source.toString().length === 0
             text: root.glyph
-            color: root.enabled ? Theme.text : Theme.dim
+            color: root.enabled ? Theme.neutralText : Theme.neutralTextDisabled
             font.family: "Segoe UI Symbol"
-            font.pixelSize: Theme.scaledFont(root.iconSize)
+            font.pixelSize: root.iconSize
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
     }
     background: Rectangle {
-        radius: Theme.radius
-        color: root.down || root.hovered ? Theme.panelHover
-             : root.selected ? Theme.blueWash : "transparent"
+        radius: Theme.controlRadius
+        color: !root.enabled ? Theme.neutralDisabled
+             : root.down ? Theme.neutralPressed
+             : root.hovered ? Theme.neutralHover
+             : root.selected ? Theme.neutralPressed : "transparent"
     }
     ToolTip {
         parent: root

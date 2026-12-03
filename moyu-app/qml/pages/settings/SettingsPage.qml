@@ -104,14 +104,6 @@ Item {
                 description: qsTr("人物与世界保留起点资料；确认事件驱动进程，关系历史在网络中查看。")
             }
             Item { Layout.fillWidth: true }
-            DK.Button {
-                visible: root.currentTab !== AppController.SettingRelationships
-                Layout.alignment: Qt.AlignRight | Qt.AlignBottom
-                iconName: "add"
-                text: root.currentTab === AppController.SettingCharacters ? qsTr("新建人物卡") : qsTr("新建设定")
-                primary: true
-                onClicked: AppController.requestForm(root.currentTab === AppController.SettingCharacters ? "character" : "lore", "")
-            }
         }
 
         RowLayout {
@@ -147,7 +139,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
             Layout.bottomMargin: 12
-            color: DK.Theme.border
+            color: AppTheme.border
         }
 
         Loader {
@@ -216,7 +208,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("正在打开设定…")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 12
             }
         }

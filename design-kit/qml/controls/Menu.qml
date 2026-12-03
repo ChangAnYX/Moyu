@@ -16,8 +16,8 @@ T.Menu {
         clip: true
     }
     background: Rectangle {
-        color: Theme.panel
-        border.color: Theme.borderStrong
-        radius: Theme.radius
+        color: Theme.neutralSurface
+        border.color: Theme.neutralBorder
+        radius: Theme.panelRadius
     }
 }

@@ -6,7 +6,7 @@ import DesignKit as DK
 QQC.ApplicationWindow {
     id: window
     width: 1380
-    height: 850
+    height: 900
     visible: false
     title: appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
            : appLayout.welcomeVisible ? qsTr("墨语") : AppController.projectTitle
@@ -61,7 +61,7 @@ QQC.ApplicationWindow {
         height: 22
         radius: 5
         color: AppTheme.topbar
-        border.color: DK.Theme.borderStrong
+        border.color: AppTheme.borderStrong
         z: 1
 
         Text {

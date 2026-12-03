@@ -16,8 +16,8 @@ ListView {
             Rectangle {
                 width: (parent.width - 8) / 2
                 height: parent.height
-                radius: AppTheme.cornerRadius
-                color: record.leftKind === "removed" ? AppTheme.dangerSurface : DK.Theme.inputBackground
+                radius: AppTheme.panelRadius
+                color: record.leftKind === "removed" ? AppTheme.dangerSurface : AppTheme.inputBackground
                 Text {
                     id: leftText
                     anchors.left: parent.left
@@ -25,16 +25,16 @@ ListView {
                     anchors.top: parent.top
                     anchors.margins: 9
                     text: record.left || " "
-                    color: record.leftKind === "removed" ? AppTheme.dangerText : DK.Theme.muted
-                    font.pixelSize: DK.Theme.scaledFont(11)
+                    color: record.leftKind === "removed" ? AppTheme.dangerText : AppTheme.muted
+                    font.pixelSize: AppTheme.scaledFont(11)
                     wrapMode: Text.Wrap
                 }
             }
             Rectangle {
                 width: (parent.width - 8) / 2
                 height: parent.height
-                radius: AppTheme.cornerRadius
-                color: record.rightKind === "added" ? AppTheme.successSurface : DK.Theme.inputBackground
+                radius: AppTheme.panelRadius
+                color: record.rightKind === "added" ? AppTheme.successSurface : AppTheme.inputBackground
                 Text {
                     id: rightText
                     anchors.left: parent.left
@@ -42,8 +42,8 @@ ListView {
                     anchors.top: parent.top
                     anchors.margins: 9
                     text: record.right || " "
-                    color: record.rightKind === "added" ? AppTheme.mint : DK.Theme.muted
-                    font.pixelSize: DK.Theme.scaledFont(11)
+                    color: record.rightKind === "added" ? AppTheme.mint : AppTheme.muted
+                    font.pixelSize: AppTheme.scaledFont(11)
                     wrapMode: Text.Wrap
                 }
             }

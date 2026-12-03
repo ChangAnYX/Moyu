@@ -3,13 +3,15 @@ import QtQuick.Templates as T
 
 T.Popup {
     id: control
-    padding: Theme.panelPadding
+    property color modalScrimColor: "#99080b10"
+    property color modelessScrimColor: "#20000000"
+    padding: 16
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
     background: Rectangle {
-        color: Theme.panelRaised
-        border.color: Theme.borderStrong
-        radius: Theme.radius
+        color: Theme.neutralSurface
+        border.color: Theme.neutralBorder
+        radius: Theme.panelRadius
     }
-    T.Overlay.modal: Rectangle { color: Theme.scrim }
-    T.Overlay.modeless: Rectangle { color: Theme.scrimModeless }
+    T.Overlay.modal: Rectangle { color: control.modalScrimColor }
+    T.Overlay.modeless: Rectangle { color: control.modelessScrimColor }
 }

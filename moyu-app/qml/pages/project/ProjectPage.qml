@@ -72,7 +72,7 @@ Item {
                 anchors.bottom: parent.bottom
                 height: 1
                 z: -1
-                color: DK.Theme.border
+                color: AppTheme.border
             }
         }
 
@@ -94,7 +94,7 @@ Item {
                     }
                     GradientStop {
                         position: 1
-                        color: DK.Theme.panel
+                        color: AppTheme.panel
                     }
                 }
                 ColumnLayout {
@@ -105,13 +105,13 @@ Item {
                         spacing: 8
                         Text {
                             text: qsTr("CURRENT PROJECT")
-                            color: DK.Theme.blue
+                            color: AppTheme.blue
                             font.pixelSize: 10
                             font.bold: true
                             font.letterSpacing: 1.2
                         }
                         Rectangle {
-                            radius: Math.min(AppTheme.cornerRadius, height / 2)
+                            radius: Math.min(AppTheme.controlRadius, height / 2)
                             color: AppTheme.successSurface
                             Layout.preferredHeight: 23
                             Layout.preferredWidth: statusText.implicitWidth + 18
@@ -126,13 +126,13 @@ Item {
                     }
                     Text {
                         text: AppController.projectTitle
-                        color: DK.Theme.text
+                        color: AppTheme.text
                         font.pixelSize: 26
                         font.bold: true
                     }
                     Text {
                         text: AppController.projectSynopsis
-                        color: DK.Theme.muted
+                        color: AppTheme.muted
                         font.pixelSize: 12
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -149,8 +149,8 @@ Item {
                                 horizontalPadding: 8
                                 text: modelData
                                 surfaceColor: AppTheme.selection
-                                outlineColor: DK.Theme.selectionBorder
-                                textColor: DK.Theme.text
+                                outlineColor: AppTheme.selectionBorder
+                                textColor: AppTheme.text
                             }
                         }
                     }
@@ -171,7 +171,7 @@ Item {
                             value: AppController.totalWords.toLocaleString(),
                             unit: qsTr("字"),
                             iconName: "edit",
-                            tone: DK.Theme.blue
+                            tone: AppTheme.blue
                         },
                         {
                             label: qsTr("章节大纲"),
@@ -207,7 +207,7 @@ Item {
                                 Layout.fillWidth: true
                                 Text {
                                     text: modelData.label
-                                    color: DK.Theme.muted
+                                    color: AppTheme.muted
                                     font.pixelSize: 10
                                     Layout.fillWidth: true
                                     wrapMode: Text.Wrap
@@ -225,14 +225,14 @@ Item {
                                 Layout.fillWidth: true
                                 Text {
                                     text: modelData.value
-                                    color: DK.Theme.text
+                                    color: AppTheme.text
                                     font.pixelSize: 23
                                     Layout.fillWidth: true
                                     font.bold: true
                                 }
                                 Text {
                                     text: modelData.unit
-                                    color: DK.Theme.dim
+                                    color: AppTheme.dim
                                     font.pixelSize: 10
                                 }
                             }
@@ -261,13 +261,13 @@ Item {
                             spacing: 3
                             Text {
                                 text: qsTr("作品基础信息")
-                                color: DK.Theme.text
+                                color: AppTheme.text
                                 font.pixelSize: 14
                                 font.bold: true
                             }
                             Text {
                                 text: qsTr("字段修改将即时更新到当前项目的内存数据。")
-                                color: DK.Theme.dim
+                                color: AppTheme.dim
                                 font.pixelSize: 10
                             }
                         }
@@ -364,7 +364,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("正在打开数据看板…")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 12
             }
         }

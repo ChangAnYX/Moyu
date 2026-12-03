@@ -21,8 +21,8 @@ Rectangle {
         spacing: 5
         RowLayout {
             Layout.fillWidth: true
-            Text { text: qsTr("已确认的关系变化"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
-            Text { text: qsTr("只按事件出现，不按每章占位"); color: DK.Theme.muted; font.pixelSize: 10 }
+            Text { text: qsTr("已确认的关系变化"); color: AppTheme.text; font.pixelSize: 11; font.bold: true }
+            Text { text: qsTr("只按事件出现，不按每章占位"); color: AppTheme.muted; font.pixelSize: 10 }
         }
         ListView {
             id: eventTimeline
@@ -47,7 +47,7 @@ Rectangle {
                     markerOffset: 13
                     markerDiameter: 7
                     trackCrossOffset: 0
-                    trackTone: root.selectedEventId === modelData.id ? AppTheme.amber : DK.Theme.borderStrong
+                    trackTone: root.selectedEventId === modelData.id ? AppTheme.amber : AppTheme.borderStrong
                     filled: true
                     active: root.selectedEventId === modelData.id
                     tone: AppTheme.amber
@@ -66,7 +66,7 @@ Rectangle {
                     Text {
                         Layout.fillWidth: true
                         text: timePoint.modelData.title
-                        color: DK.Theme.text; font.pixelSize: 10; font.bold: true
+                        color: AppTheme.text; font.pixelSize: 10; font.bold: true
                         elide: Text.ElideRight
                     }
                 }

@@ -30,7 +30,7 @@ Panel {
             }
             Text {
                 text: qsTr("全文大纲定义故事整体方向；具体写作拆解放到卷与章节。")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
             }
             RowLayout {
@@ -40,13 +40,13 @@ Panel {
                     spacing: 2
                     Text {
                         text: qsTr("卷结构")
-                        color: DK.Theme.text
+                        color: AppTheme.text
                         font.pixelSize: 13
                         font.bold: true
                     }
                     Text {
                         text: qsTr("每卷承接主线中的一个阶段")
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font.pixelSize: 10
                     }
                 }
@@ -54,6 +54,7 @@ Panel {
                     Layout.fillWidth: true
                 }
                 CompactButton {
+                    primary: true
                     iconName: "add"
                     text: qsTr("新增卷")
                     onClicked: AppController.requestForm("volume", "")
@@ -61,7 +62,7 @@ Panel {
             }
             Repeater {
                 model: AppController.volumes()
-                delegate: Rectangle {
+                delegate: Panel {
                     id: volumeCard
                     required property string itemId
                     required property string title
@@ -69,9 +70,8 @@ Panel {
                     required property int index
                     Layout.fillWidth: true
                     Layout.preferredHeight: 163
-                    radius: AppTheme.cornerRadius
-                    color: DK.Theme.panelRaised
-                    border.color: DK.Theme.borderStrong
+                    color: AppTheme.panelRaised
+                    border.color: AppTheme.borderStrong
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
@@ -81,19 +81,19 @@ Panel {
                             Rectangle {
                                 Layout.preferredWidth: 29
                                 Layout.preferredHeight: 29
-                                radius: AppTheme.cornerRadius
+                                radius: AppTheme.panelRadius
                                 color: AppTheme.selection
                                 Text {
                                     anchors.centerIn: parent
                                     text: String(volumeCard.index + 1).padStart(2, "0")
-                                    color: DK.Theme.blue
+                                    color: AppTheme.blue
                                     font.pixelSize: 11
                                     font.bold: true
                                 }
                             }
                             Text {
                                 text: volumeCard.title
-                                color: DK.Theme.text
+                                color: AppTheme.text
                                 font.pixelSize: 13
                                 font.bold: true
                                 Layout.fillWidth: true
@@ -107,21 +107,21 @@ Panel {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 65
                             text: volumeCard.body
-                            color: DK.Theme.text
+                            color: AppTheme.text
                             font.pixelSize: 11
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
                             onTextChanged: if (activeFocus)
                                 AppController.updateVolumeField(volumeCard.itemId, "body", text)
                             background: Rectangle {
-                                radius: AppTheme.cornerRadius
-                                color: DK.Theme.sidebar
-                                border.color: DK.Theme.borderStrong
+                                radius: AppTheme.panelRadius
+                                color: AppTheme.sidebar
+                                border.color: AppTheme.borderStrong
                             }
                         }
                         Text {
                             text: qsTr("章节大纲 · 章节号全书连续")
-                            color: DK.Theme.dim
+                            color: AppTheme.dim
                             font.pixelSize: 10
                         }
                     }

@@ -10,10 +10,10 @@
 #include <QtGlobal>
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <QtQml/qqml.h>
-#include "models/listmodel.h"
-#include "models/filteredlistmodel.h"
+#include "ui/models/listmodel.h"
+#include "ui/models/filteredlistmodel.h"
 #include "storytimeline.h"
-#include "store/Store.h"
+#include "service/store/Store.h"
 
 class QQmlEngine;
 class QJSEngine;

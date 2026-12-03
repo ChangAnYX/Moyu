@@ -2,14 +2,6 @@ cmake_minimum_required(VERSION 3.21)
 
 project(Moyu VERSION 0.1 LANGUAGES CXX)
 
-if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
-    # CMake 4.1 RC can store a mojibake prefix on Chinese Windows, so Ninja
-    # silently misses header dependencies. Match the compiler's actual output.
-    if(CMAKE_CXX_CL_SHOWINCLUDES_PREFIX MATCHES "娉ㄦ剰")
-        set(CMAKE_CL_SHOWINCLUDES_PREFIX "注意: 包含文件:  ")
-    endif()
-endif()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)

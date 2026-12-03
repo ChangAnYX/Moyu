@@ -4,6 +4,8 @@ import QtQuick.Templates as T
 import DesignKit as DK
 
 DK.Popup {
+    modalScrimColor: AppTheme.scrim
+    modelessScrimColor: AppTheme.scrimModeless
     id: root
     property var model: []
     property string emptyText: "没有匹配的命令"
@@ -35,7 +37,7 @@ DK.Popup {
                 required property int index
                 width: ListView.view.width
                 height: 44
-                radius: AppTheme.cornerRadius
+                radius: AppTheme.controlRadius
                 color: results.currentIndex === index ? AppTheme.selection : "transparent"
                 Text {
                     anchors.left: parent.left
@@ -43,8 +45,8 @@ DK.Popup {
                     anchors.top: parent.top
                     anchors.topMargin: 5
                     text: resultRow.modelData.title || ""
-                    color: DK.Theme.text
-                    font.pixelSize: DK.Theme.scaledFont(12)
+                    color: AppTheme.text
+                    font.pixelSize: AppTheme.scaledFont(12)
                 }
                 Text {
                     anchors.left: parent.left
@@ -52,8 +54,8 @@ DK.Popup {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 5
                     text: resultRow.modelData.detail || ""
-                    color: DK.Theme.muted
-                    font.pixelSize: DK.Theme.scaledFont(10)
+                    color: AppTheme.muted
+                    font.pixelSize: AppTheme.scaledFont(10)
                 }
                 HoverHandler { onHoveredChanged: if (hovered) results.currentIndex = resultRow.index }
                 TapHandler { onTapped: root.activated(resultRow.modelData) }

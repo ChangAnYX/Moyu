@@ -102,8 +102,8 @@ DK.ScrollView {
                         Layout.fillWidth: true
                         Layout.margins: 15
                         spacing: 3
-                        Text { text: qsTr("章节密度"); color: DK.Theme.text; font.pixelSize: DK.Theme.scaledFont(14); font.bold: true }
-                        Text { text: qsTr("蓝色为登场人数，橙色为确认事件；点击进入章节大纲"); color: DK.Theme.dim; font.pixelSize: DK.Theme.scaledFont(10); wrapMode: Text.Wrap }
+                        Text { text: qsTr("章节密度"); color: AppTheme.text; font.pixelSize: AppTheme.scaledFont(14); font.bold: true }
+                        Text { text: qsTr("蓝色为登场人数，橙色为确认事件；点击进入章节大纲"); color: AppTheme.dim; font.pixelSize: AppTheme.scaledFont(10); wrapMode: Text.Wrap }
                     }
                     DK.ScrollView {
                         scrollBarEdgeItem: chapterDensityCard
@@ -124,21 +124,21 @@ DK.ScrollView {
                                     width: parent.width
                                     height: 30
                                     radius: 5
-                                    color: activityHover.hovered ? DK.Theme.panelHover : "transparent"
+                                    color: activityHover.hovered ? AppTheme.panelHover : "transparent"
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: 5
                                         anchors.rightMargin: 5
                                         spacing: 8
-                                        Text { Layout.preferredWidth: 65; text: qsTr("第 ") + activityRow.modelData.number + " 章"; color: DK.Theme.text; font.pixelSize: 11 }
-                                        Text { Layout.fillWidth: true; text: activityRow.modelData.title || "未命名"; color: DK.Theme.text; font.pixelSize: 11; elide: Text.ElideRight }
+                                        Text { Layout.preferredWidth: 65; text: qsTr("第 ") + activityRow.modelData.number + " 章"; color: AppTheme.text; font.pixelSize: 11 }
+                                        Text { Layout.fillWidth: true; text: activityRow.modelData.title || "未命名"; color: AppTheme.text; font.pixelSize: 11; elide: Text.ElideRight }
                                         ColumnLayout {
                                             Layout.preferredWidth: 80
                                             spacing: 3
-                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.castIds.length * 12)); Layout.preferredHeight: 4; radius: 2; color: DK.Theme.blue }
+                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.castIds.length * 12)); Layout.preferredHeight: 4; radius: 2; color: AppTheme.blue }
                                             Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.events.length * 12)); Layout.preferredHeight: 4; radius: 2; color: AppTheme.amber }
                                         }
-                                        Text { Layout.preferredWidth: 85; text: activityRow.modelData.castIds.length + " 人 · " + activityRow.modelData.events.length + " 事件"; color: DK.Theme.muted; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
+                                        Text { Layout.preferredWidth: 85; text: activityRow.modelData.castIds.length + " 人 · " + activityRow.modelData.events.length + " 事件"; color: AppTheme.muted; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
                                     }
                                     HoverHandler { id: activityHover }
                                     TapHandler { onTapped: root.openChapter(activityRow.modelData.id) }
@@ -160,8 +160,8 @@ DK.ScrollView {
                     spacing: 10
                     ColumnLayout {
                         spacing: 3
-                        Text { text: qsTr("故事主线"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
-                        Text { text: qsTr("来自全文大纲；下方交汇由已确认事件计算"); color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        Text { text: qsTr("故事主线"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
+                        Text { text: qsTr("来自全文大纲；下方交汇由已确认事件计算"); color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
                     }
                     DK.ScrollView {
                         scrollBarEdgeItem: storyLineCard
@@ -171,11 +171,11 @@ DK.ScrollView {
                         Text {
                             width: parent.width
                             text: AppController.masterOutline || "尚未填写全文主线。"
-                            color: DK.Theme.muted; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.Wrap
+                            color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.Wrap
                         }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
-                    Text { text: root.board.volumeCount + " 卷 · " + root.board.changedChapters + " 章有确认变化"; color: DK.Theme.muted; font.pixelSize: 11 }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                    Text { text: root.board.volumeCount + " 卷 · " + root.board.changedChapters + " 章有确认变化"; color: AppTheme.muted; font.pixelSize: 11 }
                 }
             }
         }
@@ -188,8 +188,8 @@ DK.ScrollView {
                 spacing: 0
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.margins: 15; spacing: 3
-                    Text { text: qsTr("人物时间线"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
-                    Text { text: qsTr("实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"); color: DK.Theme.dim; font.pixelSize: 10 }
+                    Text { text: qsTr("人物时间线"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"); color: AppTheme.dim; font.pixelSize: 10 }
                 }
                 Flickable {
                     visible: root.people.length > 0 && root.chapters.length > 0
@@ -210,7 +210,7 @@ DK.ScrollView {
                             height: 46
                             Rectangle {
                                 width: 190; height: 46; color: "#29323c"; border.color: "#38434e"
-                                Text { anchors.centerIn: parent; text: qsTr("人物 / 章节"); color: DK.Theme.muted; font.pixelSize: 11 }
+                                Text { anchors.centerIn: parent; text: qsTr("人物 / 章节"); color: AppTheme.muted; font.pixelSize: 11 }
                             }
                             Repeater {
                                 model: root.chapters
@@ -220,8 +220,8 @@ DK.ScrollView {
                                     width: 76; height: 46; color: "#303a45"; border.color: "#38434e"
                                     Column {
                                         anchors.centerIn: parent; spacing: 2
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: chapterHeading.modelData.number; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                                        Text { width: 68; text: chapterHeading.modelData.title; color: DK.Theme.muted; font.pixelSize: 9; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: chapterHeading.modelData.number; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
+                                        Text { width: 68; text: chapterHeading.modelData.title; color: AppTheme.muted; font.pixelSize: 9; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
                                     }
                                     TapHandler { onTapped: root.openChapter(chapterHeading.modelData.id) }
                                 }
@@ -240,8 +240,8 @@ DK.ScrollView {
                                     border.color: "#38434e"
                                     Column {
                                         anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                                        Text { text: personRow.person.title || "未命名人物"; color: DK.Theme.text; font.pixelSize: 11 }
-                                        Text { text: personRow.person.role || "人物"; color: DK.Theme.muted; font.pixelSize: 9 }
+                                        Text { text: personRow.person.title || "未命名人物"; color: AppTheme.text; font.pixelSize: 11 }
+                                        Text { text: personRow.person.role || "人物"; color: AppTheme.muted; font.pixelSize: 9 }
                                     }
                                     TapHandler { onTapped: root.selectedPersonId = personRow.person.id }
                                 }
@@ -266,19 +266,19 @@ DK.ScrollView {
                         }
                     }
                 }
-                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: 16; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: DK.Theme.muted; font.pixelSize: 12 }
+                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: 16; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: AppTheme.muted; font.pixelSize: 12 }
                 Rectangle {
                     visible: root.people.length > 0 && root.chapters.length > 0
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: 15; Layout.rightMargin: 15; Layout.bottomMargin: 14
-                    radius: 7; color: "#222a32"; border.color: DK.Theme.border
+                    radius: 7; color: "#222a32"; border.color: AppTheme.border
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 12; spacing: 7
                         RowLayout {
                             Layout.fillWidth: true
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 2
-                                Text { text: (root.selectedPerson ? root.selectedPerson.title : "") + " · 变化记录"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                                Text { text: root.selectedEvents.length + " 件已确认事件 · 点击事件可跳到来源"; color: DK.Theme.muted; font.pixelSize: 10 }
+                                Text { text: (root.selectedPerson ? root.selectedPerson.title : "") + " · 变化记录"; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
+                                Text { text: root.selectedEvents.length + " 件已确认事件 · 点击事件可跳到来源"; color: AppTheme.muted; font.pixelSize: 10 }
                             }
                             CompactButton { objectName: "dashboardOpenPerson"; iconName: "chevronRight"; iconOnRight: true; text: qsTr("打开人物进程"); enabled: root.selectedPerson !== null; onClicked: root.openPerson(root.selectedPerson.id) }
                         }
@@ -299,14 +299,14 @@ DK.ScrollView {
                                         ColumnLayout {
                                             anchors.fill: parent; anchors.margins: 9; spacing: 3
                                             Text { text: qsTr("第 ") + eventCard.modelData.chapterNumber + " 章"; color: AppTheme.timelineEventCaption; font.pixelSize: 10 }
-                                            Text { Layout.fillWidth: true; text: eventCard.modelData.title || "已确认变化"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: eventCard.modelData.note || "已确认变化"; color: DK.Theme.muted; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { Layout.fillWidth: true; text: eventCard.modelData.title || "已确认变化"; color: AppTheme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
+                                            Text { Layout.fillWidth: true; text: eventCard.modelData.note || "已确认变化"; color: AppTheme.muted; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
                                         TapHandler { onTapped: AppController.openEventSource(eventCard.modelData.chapterId, eventCard.modelData.id) }
                                     }
                                 }
                             }
-                            Text { visible: root.selectedEvents.length === 0; anchors.centerIn: parent; text: qsTr("没有已确认变化；登场安排仍显示在上方时间轴中。"); color: DK.Theme.muted; font.pixelSize: 11 }
+                            Text { visible: root.selectedEvents.length === 0; anchors.centerIn: parent; text: qsTr("没有已确认变化；登场安排仍显示在上方时间轴中。"); color: AppTheme.muted; font.pixelSize: 11 }
                         }
                     }
                 }
@@ -320,8 +320,8 @@ DK.ScrollView {
                 anchors.fill: parent; spacing: 0
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.margins: 15; spacing: 3
-                    Text { text: qsTr("剧情交汇热图"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
-                    Text { text: qsTr("人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"); color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Text { text: qsTr("剧情交汇热图"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"); color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
                 }
                 HeatmapGrid {
                     visible: root.chapters.length > 0
@@ -339,13 +339,13 @@ DK.ScrollView {
                     markedFor: (measure, chapter) => chapter.crossing
                     onColumnActivated: chapter => root.openChapter(chapter.id)
                 }
-                Text { visible: !root.chapters.length; Layout.margins: 16; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: DK.Theme.muted; font.pixelSize: 12 }
+                Text { visible: !root.chapters.length; Layout.margins: 16; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: AppTheme.muted; font.pixelSize: 12 }
                 RowLayout {
                     visible: root.chapters.length > 0
                     Layout.fillWidth: true; Layout.leftMargin: 15; Layout.rightMargin: 15; Layout.bottomMargin: 14
                     spacing: 7
-                    Text { text: qsTr("重点交汇"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
-                    Text { visible: root.crossings.length === 0; text: qsTr("尚无确认事件构成的交汇。"); color: DK.Theme.muted; font.pixelSize: 10 }
+                    Text { text: qsTr("重点交汇"); color: AppTheme.text; font.pixelSize: 11; font.bold: true }
+                    Text { visible: root.crossings.length === 0; text: qsTr("尚无确认事件构成的交汇。"); color: AppTheme.muted; font.pixelSize: 10 }
                     Repeater {
                         model: root.crossings.slice(0, 3)
                         delegate: Rectangle {

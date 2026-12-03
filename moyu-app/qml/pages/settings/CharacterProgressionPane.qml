@@ -94,7 +94,7 @@ Item {
         if (types.includes("capability")) return "#83dbb2"
         if (types.includes("item")) return "#f1bd68"
         if (types.includes("relation")) return "#b39bff"
-        return DK.Theme.blue
+        return AppTheme.blue
     }
     function extraText(key, state, point) {
         if (key === "items") return (state.items || []).map(item => item.name).join("、") || "无"
@@ -147,11 +147,11 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: qsTr("人物进程"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("人物进程"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("仅确认过的事件成为节点；右侧人物卡是节点前后解析出的状态。")
-                        color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
                 Rectangle {
@@ -184,12 +184,12 @@ Item {
                     Layout.preferredWidth: 425
                     Layout.leftMargin: 10
                     text: qsTr("事件数据")
-                    color: DK.Theme.dim; font.pixelSize: 10
+                    color: AppTheme.dim; font.pixelSize: 10
                 }
                 Text {
                     Layout.preferredWidth: 34
                     text: qsTr("节点")
-                    color: DK.Theme.dim; font.pixelSize: 10
+                    color: AppTheme.dim; font.pixelSize: 10
                     horizontalAlignment: Text.AlignHCenter
                 }
                 Text {
@@ -197,7 +197,7 @@ Item {
                     Layout.preferredWidth: 575
                     Layout.leftMargin: 12
                     text: qsTr("对应人物卡")
-                    color: DK.Theme.dim; font.pixelSize: 10
+                    color: AppTheme.dim; font.pixelSize: 10
                 }
             }
             Rectangle { visible: root.events.length > 0; Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40535b" }
@@ -206,7 +206,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.topMargin: 14
                 text: qsTr("还没有已确认事件。初始资料仍是人物在故事起点的状态；人物出场不会自动产生节点。")
-                color: DK.Theme.muted
+                color: AppTheme.muted
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }
@@ -257,12 +257,12 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         text: eventRow.modelData.title || "已确认事件"
-                                        color: DK.Theme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
+                                        color: AppTheme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: eventRow.modelData.note || "已确认的剧情事实"
-                                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                 }
                                 MouseArea {
@@ -307,7 +307,7 @@ Item {
                                         Layout.fillWidth: true
                                         visible: !!eventRow.modelData.note
                                         text: eventRow.modelData.note || ""
-                                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                     Repeater {
                                         model: eventRow.active ? root.impactRows(eventRow.modelData) : []
@@ -321,7 +321,7 @@ Item {
                                             RowLayout {
                                                 Layout.fillWidth: true
                                                 spacing: 4
-                                                Text { Layout.fillWidth: true; text: modelData.before; color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                                                Text { Layout.fillWidth: true; text: modelData.before; color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
                                                 DK.Icon { name: "chevronRight"; color: AppTheme.amber; size: 10 }
                                                 Text { Layout.fillWidth: true; text: modelData.after; color: "#d8e9dd"; font.pixelSize: 10; font.bold: true; wrapMode: Text.Wrap }
                                             }
@@ -368,7 +368,7 @@ Item {
                                         Layout.preferredWidth: 33
                                         Layout.preferredHeight: 33
                                         radius: 4
-                                        color: AppController.characterById(root.characterId).color || DK.Theme.blue
+                                        color: AppController.characterById(root.characterId).color || AppTheme.blue
                                         Text {
                                             anchors.centerIn: parent
                                             text: (eventRow.state.displayName || "?").substring(0, 1)
@@ -378,11 +378,11 @@ Item {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 1
-                                        Text { text: eventRow.state.displayName || "人物"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                                        Text { text: eventRow.state.displayName || "人物"; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
                                         Text {
                                             text: eventRow.active ? "实际人物：" + AppController.characterById(root.characterId).title + " · 事件" + (root.side === "before" ? "前" : "后")
                                                   : "此节点后的状态摘要"
-                                            color: DK.Theme.dim; font.pixelSize: 10
+                                            color: AppTheme.dim; font.pixelSize: 10
                                         }
                                     }
                                     Rectangle {
@@ -449,12 +449,12 @@ Item {
                                     ColumnLayout {
                                         spacing: 3
                                         Text { text: qsTr("阶段"); color: "#9fbcb9"; font.pixelSize: 10 }
-                                        Text { text: eventRow.state.stage || "初始阶段"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                                        Text { text: eventRow.state.stage || "初始阶段"; color: AppTheme.text; font.pixelSize: 11; font.bold: true }
                                     }
                                     ColumnLayout {
                                         spacing: 3
                                         Text { text: qsTr("状态"); color: "#9fbcb9"; font.pixelSize: 10 }
-                                        Text { text: eventRow.state.state || "初始状态"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                                        Text { text: eventRow.state.state || "初始状态"; color: AppTheme.text; font.pixelSize: 11; font.bold: true }
                                     }
                                 }
                                 ColumnLayout {
@@ -481,12 +481,12 @@ Item {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: root.display(eventRow.state[modelData.key])
-                                                    color: DK.Theme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
+                                                    color: AppTheme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
                                                 }
                                                 Text {
                                                     visible: !statusField.hasSource
                                                     text: qsTr("起点")
-                                                    color: DK.Theme.dim; font.pixelSize: 9
+                                                    color: AppTheme.dim; font.pixelSize: 9
                                                 }
                                                 SourceLinkButton {
                                                     Layout.preferredWidth: 60
@@ -537,7 +537,7 @@ Item {
                                                 Text {
                                                     visible: !detailField.hasSource
                                                     text: qsTr("起点")
-                                                    color: DK.Theme.dim; font.pixelSize: 9
+                                                    color: AppTheme.dim; font.pixelSize: 9
                                                 }
                                                 SourceLinkButton {
                                                     visible: detailField.hasSource
@@ -550,7 +550,7 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: root.display(eventRow.state[modelData.key])
-                                                color: DK.Theme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                                color: AppTheme.text; font.pixelSize: 11; wrapMode: Text.Wrap
                                             }
                                         }
                                     }
@@ -567,7 +567,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 text: root.extraText(modelData.key, eventRow.state,
                                                      root.eventPoint(eventRow.modelData, root.side))
-                                                color: DK.Theme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                                color: AppTheme.text; font.pixelSize: 11; wrapMode: Text.Wrap
                                             }
                                         }
                                     }

@@ -16,8 +16,8 @@ Flickable {
     property var columnSubtitle: column => ""
     property var rowTitle: row => String(row)
     property var valueFor: (row, column) => 0
-    property var toneFor: row => DK.Theme.blueWash
-    property var textToneFor: row => DK.Theme.text
+    property var toneFor: row => AppTheme.blueWash
+    property var textToneFor: row => AppTheme.text
     property var markedFor: (row, column) => false
     signal columnActivated(var column)
 
@@ -36,9 +36,9 @@ Flickable {
             Rectangle {
                 width: root.rowHeadingWidth
                 height: root.headingHeight
-                color: DK.Theme.panel
-                border.color: DK.Theme.border
-                Text { anchors.centerIn: parent; text: root.cornerText; color: DK.Theme.muted; font.pixelSize: DK.Theme.scaledFont(11) }
+                color: AppTheme.panel
+                border.color: AppTheme.border
+                Text { anchors.centerIn: parent; text: root.cornerText; color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(11) }
             }
             Repeater {
                 model: root.columns
@@ -47,13 +47,13 @@ Flickable {
                     required property var modelData
                     width: root.columnWidth
                     height: root.headingHeight
-                    color: DK.Theme.panelRaised
-                    border.color: DK.Theme.border
+                    color: AppTheme.panelRaised
+                    border.color: AppTheme.border
                     Column {
                         anchors.centerIn: parent
                         spacing: 2
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.columnTitle(heading.modelData); color: DK.Theme.text; font.pixelSize: DK.Theme.scaledFont(12); font.bold: true }
-                        Text { width: root.columnWidth - 8; text: root.columnSubtitle(heading.modelData); color: DK.Theme.muted; font.pixelSize: DK.Theme.scaledFont(9); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.columnTitle(heading.modelData); color: AppTheme.text; font.pixelSize: AppTheme.scaledFont(12); font.bold: true }
+                        Text { width: root.columnWidth - 8; text: root.columnSubtitle(heading.modelData); color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(9); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
                     }
                     TapHandler { onTapped: root.columnActivated(heading.modelData) }
                 }
@@ -68,9 +68,9 @@ Flickable {
                 Rectangle {
                     width: root.rowHeadingWidth
                     height: root.rowHeight
-                    color: DK.Theme.panel
-                    border.color: DK.Theme.border
-                    Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: root.rowTitle(dataRow.modelData); color: DK.Theme.muted; font.pixelSize: DK.Theme.scaledFont(11) }
+                    color: AppTheme.panel
+                    border.color: AppTheme.border
+                    Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: root.rowTitle(dataRow.modelData); color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(11) }
                 }
                 Repeater {
                     model: root.columns
@@ -80,9 +80,9 @@ Flickable {
                         readonly property var value: root.valueFor(dataRow.modelData, modelData)
                         width: root.columnWidth
                         height: root.rowHeight
-                        color: value ? root.toneFor(dataRow.modelData) : DK.Theme.inputBackground
-                        border.color: root.markedFor(dataRow.modelData, modelData) ? AppTheme.amber : DK.Theme.border
-                        Text { anchors.centerIn: parent; text: cell.value || "·"; color: cell.value ? root.textToneFor(dataRow.modelData) : DK.Theme.dim; font.pixelSize: DK.Theme.scaledFont(11); font.bold: cell.value > 0 }
+                        color: value ? root.toneFor(dataRow.modelData) : AppTheme.inputBackground
+                        border.color: root.markedFor(dataRow.modelData, modelData) ? AppTheme.amber : AppTheme.border
+                        Text { anchors.centerIn: parent; text: cell.value || "·"; color: cell.value ? root.textToneFor(dataRow.modelData) : AppTheme.dim; font.pixelSize: AppTheme.scaledFont(11); font.bold: cell.value > 0 }
                         TapHandler { onTapped: root.columnActivated(cell.modelData) }
                     }
                 }

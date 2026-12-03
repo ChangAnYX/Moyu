@@ -5,6 +5,8 @@ import MoyuApp
 import DesignKit as DK
 
 DK.Popup {
+    modalScrimColor: AppTheme.scrim
+    modelessScrimColor: AppTheme.scrimModeless
     id: root
     objectName: "referenceDialog"
     property Item returnFocusItem
@@ -38,8 +40,8 @@ DK.Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
                 spacing: 3
-                Text { text: qsTr("选择参考资料"); color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
-                Text { width: parent.width; text: root.dialog.objectLabel || ""; color: DK.Theme.dim; font.pixelSize: 11; elide: Text.ElideRight }
+                Text { text: qsTr("选择参考资料"); color: AppTheme.text; font.pixelSize: 18; font.bold: true }
+                Text { width: parent.width; text: root.dialog.objectLabel || ""; color: AppTheme.dim; font.pixelSize: 11; elide: Text.ElideRight }
             }
             CompactButton {
                 objectName: "referenceDialogClose"
@@ -50,7 +52,7 @@ DK.Popup {
                 onClicked: root.close()
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -99,7 +101,7 @@ DK.Popup {
                 Layout.preferredHeight: 42
                 radius: 8
                 color: AppTheme.selection
-                border.color: DK.Theme.borderStrong
+                border.color: AppTheme.borderStrong
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
@@ -143,8 +145,8 @@ DK.Popup {
                     Layout.preferredWidth: Math.max(300, root.width * 0.47)
                     Layout.fillHeight: true
                     radius: 10
-                    color: DK.Theme.inputBackground
-                    border.color: DK.Theme.borderStrong
+                    color: AppTheme.inputBackground
+                    border.color: AppTheme.borderStrong
                     clip: true
                     ListView {
                         id: referenceList
@@ -160,8 +162,8 @@ DK.Popup {
                             width: referenceList.width - 14
                             height: 69
                             radius: 7
-                            color: record.selected ? AppTheme.selection : DK.Theme.panelRaised
-                            border.color: record.previewing ? DK.Theme.blue : record.selected ? DK.Theme.selectionBorder : DK.Theme.borderStrong
+                            color: record.selected ? AppTheme.selection : AppTheme.panelRaised
+                            border.color: record.previewing ? AppTheme.blue : record.selected ? AppTheme.selectionBorder : AppTheme.borderStrong
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 8
@@ -177,7 +179,7 @@ DK.Popup {
                                     Text {
                                         Layout.fillWidth: true
                                         text: referenceRow.record.title
-                                        color: DK.Theme.text
+                                        color: AppTheme.text
                                         font.pixelSize: 11
                                         font.bold: true
                                         elide: Text.ElideRight
@@ -185,7 +187,7 @@ DK.Popup {
                                     Text {
                                         Layout.fillWidth: true
                                         text: referenceRow.record.preview
-                                        color: DK.Theme.dim
+                                        color: AppTheme.dim
                                         font.pixelSize: 10
                                         elide: Text.ElideRight
                                     }
@@ -200,7 +202,7 @@ DK.Popup {
                             width: referenceList.width
                             visible: root.dialog.visibleCount === 0
                             text: qsTr("没有符合条件的资料；可更换分类、范围或搜索词。")
-                            color: DK.Theme.dim
+                            color: AppTheme.dim
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             padding: 12
@@ -208,12 +210,12 @@ DK.Popup {
                     }
                 }
 
-                Rectangle {
+                Panel {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: DK.Theme.panelRaised
-                    border.color: DK.Theme.borderStrong
+                    color: AppTheme.panelRaised
+                    border.color: AppTheme.borderStrong
                     clip: true
                     ColumnLayout {
                         anchors.fill: parent
@@ -226,7 +228,7 @@ DK.Popup {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.dialog.previewTitle || "资料预览"
-                                color: DK.Theme.text
+                                color: AppTheme.text
                                 font.pixelSize: 12
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -242,7 +244,7 @@ DK.Popup {
                                 onActivated: AppController.setReferenceBodyMode(index === 1 ? "tail" : "full")
                             }
                         }
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                         DK.ScrollView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -252,7 +254,7 @@ DK.Popup {
                                 readOnly: true
                                 selectByMouse: true
                                 wrapMode: TextEdit.Wrap
-                                color: DK.Theme.muted
+                                color: AppTheme.muted
                                 font.pixelSize: 12
                                 leftPadding: 12
                                 rightPadding: 12
@@ -261,7 +263,7 @@ DK.Popup {
                                 background: null
                             }
                         }
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                         Text {
                             Layout.fillWidth: true
                             Layout.leftMargin: 12
@@ -271,7 +273,7 @@ DK.Popup {
                                 + (root.dialog.previewIsBody
                                     ? (root.dialog.bodyMode === "tail" ? "引用末尾三段" : "引用正文全文")
                                     : "完整资料") + "；预览不会自动勾选。"
-                            color: DK.Theme.dim
+                            color: AppTheme.dim
                             font.pixelSize: 10
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
@@ -281,7 +283,7 @@ DK.Popup {
             }
         }
 
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 62
@@ -291,7 +293,7 @@ DK.Popup {
                 Layout.fillWidth: true
                 text: qsTr("已选 ") + root.dialog.selectedCount + " 项 · 约 " + root.dialog.wordCount
                     + " 字（含固定上下文）· 列表 " + root.dialog.visibleCount + " 项"
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
                 elide: Text.ElideRight
             }

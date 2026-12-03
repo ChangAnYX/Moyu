@@ -31,8 +31,8 @@ Rectangle {
         iconSize: 15
         background: Rectangle {
             radius: 0
-            color: action.down || action.hovered ? DK.Theme.panelHover
-                 : action.selected ? DK.Theme.blueWash : "transparent"
+            color: action.down || action.hovered ? AppTheme.panelHover
+                 : action.selected ? AppTheme.blueWash : "transparent"
         }
     }
 
@@ -53,7 +53,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             text: AppController.projectTitle + "  ·  " + AppController.moduleTitle
-            color: DK.Theme.muted
+            color: AppTheme.muted
             font.pixelSize: 11
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
@@ -106,8 +106,8 @@ Rectangle {
         closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
         onOpened: root.unreadCount = 0
         background: Rectangle {
-            color: DK.Theme.panelRaised
-            border.color: DK.Theme.borderStrong
+            color: AppTheme.panelRaised
+            border.color: AppTheme.borderStrong
             radius: 6
         }
 
@@ -121,13 +121,13 @@ Rectangle {
                 spacing: 4
                 Text {
                     text: qsTr("消息")
-                    color: DK.Theme.text
+                    color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
                 }
                 Text {
                     text: root.messageCount > 0 ? String(root.messageCount) : ""
-                    color: DK.Theme.dim
+                    color: AppTheme.dim
                     font.pixelSize: 11
                 }
                 Item { Layout.fillWidth: true }
@@ -150,7 +150,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: DK.Theme.border
+                color: AppTheme.border
             }
             Item {
                 Layout.fillWidth: true
@@ -175,7 +175,7 @@ Rectangle {
                             anchors.rightMargin: 9
                             anchors.verticalCenter: parent.verticalCenter
                             text: body
-                            color: DK.Theme.text
+                            color: AppTheme.text
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
@@ -188,7 +188,7 @@ Rectangle {
                             anchors.top: parent.top
                             anchors.topMargin: 18
                             text: time
-                            color: DK.Theme.dim
+                            color: AppTheme.dim
                             font.pixelSize: 10
                         }
                         Rectangle {
@@ -196,7 +196,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 1
-                            color: DK.Theme.border
+                            color: AppTheme.border
                         }
                     }
                     QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
@@ -206,7 +206,7 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: root.messageCount === 0
                     text: qsTr("暂无消息")
-                    color: DK.Theme.muted
+                    color: AppTheme.muted
                     font.pixelSize: 12
                 }
             }

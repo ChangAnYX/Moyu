@@ -9,12 +9,13 @@ Item {
     property int tabHeight: 30
     property int minimumTabWidth: 0
     property int tabPadding: 12
-    property int inset: 3
+    property int inset: 2
     property string tabObjectNamePrefix: ""
-    property color surfaceColor: Theme.panelRaised
-    property color selectedColor: Theme.blue
-    property color selectedTextColor: Theme.primaryText
-    property color unselectedTextColor: Theme.text
+    property color surfaceColor: Theme.neutralSurface
+    property color selectedColor: Theme.accentSurface
+    property color selectedTextColor: Theme.accentText
+    property color unselectedTextColor: Theme.neutralText
+
     signal activated(int index)
 
     property Item selectedTab: null
@@ -30,9 +31,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radius
+        radius: Theme.controlRadius
         color: root.surfaceColor
-        border.color: Theme.border
+        border.color: Theme.neutralBorder
     }
 
     Rectangle {
@@ -43,7 +44,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.selectedTab ? root.selectedTab.width : 0
         height: root.tabHeight
-        radius: Theme.radius
+        radius: Theme.controlRadius
         color: root.selectedColor
 
         readonly property real targetX: tabs.x + (root.selectedTab ? root.selectedTab.x : 0)
@@ -56,11 +57,11 @@ Item {
         }
         Behavior on x {
             enabled: selection.ready
-            NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+            NumberAnimation { id: xAnim; duration: Theme.motionSlow; easing.type: Easing.OutCubic }
         }
         Behavior on width {
             enabled: selection.ready
-            NumberAnimation { duration: Theme.motionSlow; easing.type: Easing.OutCubic }
+            NumberAnimation { id: widthAnim; duration: Theme.motionSlow; easing.type: Easing.OutCubic }
         }
     }
 
@@ -84,6 +85,7 @@ Item {
                 id: tab
                 required property int index
                 required property var modelData
+
                 objectName: root.tabObjectNamePrefix ? root.tabObjectNamePrefix + index : ""
                 text: String(modelData)
                 height: root.tabHeight
@@ -91,28 +93,18 @@ Item {
                 padding: 0
                 hoverEnabled: true
                 onClicked: root.activated(index)
+                primary: root.currentIndex === tab.index
                 TextMetrics {
                     id: labelMetrics
                     text: tab.text
-                    font.pixelSize: Theme.scaledFont(11)
-                    font.bold: true
-                }
-                contentItem: Text {
-                    id: label
-                    text: tab.text
-                    color: root.currentIndex === tab.index ? root.selectedTextColor : root.unselectedTextColor
-                    font.pixelSize: Theme.scaledFont(11)
-                    font.bold: root.currentIndex === tab.index
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    Behavior on color { ColorAnimation { duration: Theme.motionNormal } }
+                    font.pixelSize: tab.font.pixelSize
                 }
                 background: Rectangle {
-                    radius: Theme.radius
-                    color: root.currentIndex === tab.index && !selection.ready ? root.selectedColor
-                         : tab.hovered && root.currentIndex !== tab.index
-                           ? Theme.panelHover : "transparent"
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    radius: Theme.controlRadius
+                    color: widthAnim.running || xAnim.running ? "transparent"
+                        : root.currentIndex === tab.index && !selection.ready ? root.selectedColor
+                        : tab.hovered && root.currentIndex !== tab.index
+                        ? Theme.neutralHover : "transparent"
                 }
             }
         }

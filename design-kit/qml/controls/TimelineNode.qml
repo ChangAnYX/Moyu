@@ -9,12 +9,12 @@ Item {
     property bool active: false
     property bool filled: false
     property bool showTrack: true
-    property color tone: Theme.blue
-    property color inactiveTone: Theme.muted
-    property color trackTone: Theme.borderStrong
-    property color activeBorder: Theme.selectionBorder
-    property color inactiveBorder: Theme.borderStrong
-    property color innerBorderColor: Theme.inputBackground
+    property color tone: Theme.accentSurface
+    property color inactiveTone: Theme.neutralTextMuted
+    property color trackTone: Theme.neutralBorder
+    property color activeBorder: Theme.accentHover
+    property color inactiveBorder: Theme.neutralBorder
+    property color innerBorderColor: Theme.neutralSurface
     property int markerDiameter: active ? 19 : 17
     property int innerDiameter: 13
     property int markerBorderWidth: active ? 3 : 2

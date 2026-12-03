@@ -23,7 +23,7 @@ Item {
             spacing: 8
             Text {
                 text: qsTr("墨语")
-                color: DK.Theme.text
+                color: AppTheme.text
                 font.pixelSize: 32
                 font.bold: true
             }
@@ -50,7 +50,7 @@ Item {
                 spacing: 10
                 Text {
                     text: qsTr("开始")
-                    color: DK.Theme.text
+                    color: AppTheme.text
                     font.pixelSize: 15
                     font.bold: true
                     Layout.bottomMargin: 8
@@ -89,21 +89,21 @@ Item {
                     Layout.preferredHeight: 34
                     Text {
                         text: qsTr("作品")
-                        color: DK.Theme.text
+                        color: AppTheme.text
                         font.pixelSize: 15
                         font.bold: true
                         Layout.fillWidth: true
                     }
                     Text {
                         text: projectList.count + qsTr(" 部")
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font.pixelSize: 11
                     }
                 }
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: DK.Theme.border
+                    color: AppTheme.border
                 }
                 ListView {
                     id: projectList
@@ -122,7 +122,7 @@ Item {
                         width: projectList.width
                         height: 66
                         radius: 5
-                        color: projectMouse.containsMouse ? DK.Theme.panelHover : "transparent"
+                        color: projectMouse.containsMouse ? AppTheme.panelHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -132,7 +132,7 @@ Item {
                             DK.Icon {
                                 name: "document"
                                 size: 18
-                                color: DK.Theme.blue
+                                color: AppTheme.blue
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -141,7 +141,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: projectRow.title
-                                    color: DK.Theme.text
+                                    color: AppTheme.text
                                     font.pixelSize: 13
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -149,7 +149,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: projectRow.subtitle.length > 0 ? projectRow.subtitle : qsTr("未设置类型")
-                                    color: DK.Theme.muted
+                                    color: AppTheme.muted
                                     font.pixelSize: 11
                                     elide: Text.ElideRight
                                 }
@@ -157,7 +157,7 @@ Item {
                             DK.Icon {
                                 name: "chevronRight"
                                 size: 15
-                                color: DK.Theme.dim
+                                color: AppTheme.dim
                             }
                         }
                         MouseArea {
@@ -172,7 +172,7 @@ Item {
                 Text {
                     visible: projectList.count === 0
                     text: qsTr("还没有作品")
-                    color: DK.Theme.muted
+                    color: AppTheme.muted
                     font.pixelSize: 12
                     Layout.alignment: Qt.AlignHCenter
                 }

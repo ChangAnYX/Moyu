@@ -47,52 +47,39 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        spacing: 12
+        spacing: 11
 
-        Rectangle {
-            Layout.preferredWidth: 184
-            Layout.minimumWidth: 140
+        Panel {
+            Layout.preferredWidth: Math.max(150, root.width * 0.20)
+            Layout.minimumWidth: 150
             Layout.fillHeight: true
-            radius: 7
-            color: "#252e35"
-            border.color: "#3a424d"
 
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 10
-                spacing: 0
+                spacing: 8
+
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.topMargin: 3
-                    Layout.leftMargin: 2
-                    Layout.bottomMargin: 3
-                    Text { Layout.fillWidth: true; text: qsTr("人物"); color: DK.Theme.text;
+                    Text {text: qsTr("人物"); color: AppTheme.text;
                         font.pixelSize: 13; font.bold: true }
 
-                    DK.IconButton {
-                        Layout.preferredWidth: 30
+                    Item { Layout.fillWidth: true }
+                    DK.Button {
                         Layout.preferredHeight: 30
-                        iconSize: 16
+                        Layout.alignment: Qt.AlignRight
                         iconName: "add"
-                        hint: qsTr("新建")
-                        // onClicked: WorkspaceCommands.goBack()
+                        text: qsTr("新建人物")
+                        primary: true
                     }
                 }
-                QQC.TextField {
+
+                DK.SearchField {
                     id: characterSearch
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
-                    Layout.bottomMargin: 10
-                    placeholderText: qsTr("姓名、身份或标签")
-                    color: DK.Theme.text
-                    placeholderTextColor: "#ffffff"
-                    font.pixelSize: 10
+                    Layout.preferredHeight: 39
+                    placeholderText: qsTr("搜索姓名、身份或标签")
                     onTextChanged: AppController.setCharacterSearch(text)
-                    background: Rectangle {
-                        radius: 5
-                        color: "#1d272e"
-                        border.color: characterSearch.activeFocus ? "#93b8bf" : "#475862"
-                    }
                 }
                 ListView {
                     id: characterList
@@ -140,7 +127,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: characterRow.title
-                                    color: DK.Theme.text
+                                    color: AppTheme.text
                                     font.pixelSize: 11
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -148,7 +135,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: characterRow.record.role || characterRow.subtitle
-                                    color: DK.Theme.dim
+                                    color: AppTheme.dim
                                     font.pixelSize: 9
                                     elide: Text.ElideRight
                                 }
@@ -170,7 +157,7 @@ Item {
                     Layout.rightMargin: 4
                     Layout.bottomMargin: 3
                     text: root.pendingCount + " 条变化待确认 · 只在大纲确认后写入进程"
-                    color: DK.Theme.dim
+                    color: AppTheme.dim
                     font.pixelSize: 9
                     lineHeight: 1.5
                     wrapMode: Text.Wrap
@@ -178,22 +165,22 @@ Item {
             }
         }
 
-        Rectangle {
+        Panel {
             id: characterDetailsCard
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 7
-            color: "#252d34"
-            border.color: "#3a424d"
             clip: true
 
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 0
-                Rectangle {
+                Panel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 70
                     color: "#28343b"
+                    bottomLeftRadius: 0
+                    bottomRightRadius: 0
+
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 17
@@ -206,7 +193,7 @@ Item {
                             color: root.selectedCharacter.color || AppTheme.violet
                             Text {
                                 anchors.centerIn: parent
-                                text: (root.selectedCharacter.title || "？").substring(0, 1)
+                                text: (root.selectedCharacter.title || " ").substring(0, 1)
                                 color: "white"
                                 font.pixelSize: 15
                                 font.bold: true
@@ -218,7 +205,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.selectedCharacter.title || "人物资料"
-                                color: DK.Theme.text
+                                color: AppTheme.text
                                 font.pixelSize: 17
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -228,7 +215,7 @@ Item {
                                 text: root.viewIndex === SettingsCharacterPane.Progression
                                       ? qsTr("已确认事件与该位置的人物卡并排对应。")
                                       : qsTr("故事起点资料；后续变化不会覆盖这里。")
-                                color: DK.Theme.muted
+                                color: AppTheme.muted
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
                             }
@@ -282,11 +269,11 @@ Item {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 3
-                                    Text { text: qsTr("初始人物资料"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                                    Text { text: qsTr("初始人物资料"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
                                     Text {
                                         Layout.fillWidth: true
                                         text: qsTr("真实身份与对外身份分开记录；确认的剧情变化将在人物进程中按位置计算。")
-                                        color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                 }
 

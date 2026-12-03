@@ -8,8 +8,8 @@
 #include "application/appcontroller.h"
 #include "application/workspacecommands.h"
 #include "application/themestore.h"
-#include "diagnostics/fpsmonitor.h"
-#include "platform/windowframe.h"
+#include "ui/diagnostics/fpsmonitor.h"
+#include "ui/platform/windowframe.h"
 #ifdef MOYU_UI_SMOKE
 #include "tests/uisnapshot.h"
 #include "tests/storesmoke.h"

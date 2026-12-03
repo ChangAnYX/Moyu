@@ -22,6 +22,7 @@ qt_add_qml_module(DesignKit
     VERSION 1.0
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/DesignKit"
     QML_FILES ${DESIGN_KIT_QML_FILES}
+    qml/controls/ToolButton.qml
     RESOURCES
         "res/fonts/SegoeFluentIcons.ttf"
         qml/icons/IconCatalog.js

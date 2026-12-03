@@ -13,21 +13,21 @@ ColumnLayout {
     Text {
         visible: root.eyebrow.length > 0
         text: root.eyebrow
-        color: DK.Theme.blue
-        font.pixelSize: DK.Theme.scaledFont(10)
+        color: AppTheme.blue
+        font.pixelSize: AppTheme.scaledFont(10)
         font.bold: true
         font.letterSpacing: 1.5
     }
     Text {
         text: root.title
-        color: DK.Theme.text
-        font.pixelSize: DK.Theme.scaledFont(25)
+        color: AppTheme.text
+        font.pixelSize: AppTheme.scaledFont(25)
         font.bold: true
     }
     Text {
         visible: root.description.length > 0
         text: root.description
-        color: DK.Theme.muted
-        font.pixelSize: DK.Theme.scaledFont(12)
+        color: AppTheme.muted
+        font.pixelSize: AppTheme.scaledFont(12)
     }
 }

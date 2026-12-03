@@ -14,14 +14,14 @@ Item {
             Layout.fillWidth: true
             Text {
                 text: qsTr("版本差异")
-                color: DK.Theme.muted
+                color: AppTheme.muted
                 font.pixelSize: 11
                 font.bold: true
             }
             Item { Layout.fillWidth: true }
             Text {
                 text: AppController.comparisonMessage
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.maximumWidth: 280
@@ -53,7 +53,7 @@ Item {
             }
             Text {
                 text: qsTr("对比")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
             }
             DK.ComboBox {
@@ -76,14 +76,14 @@ Item {
             Layout.fillWidth: true
             Text {
                 text: AppController.versionById(AppController.comparisonLeftId).title || "左侧"
-                color: DK.Theme.muted
+                color: AppTheme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Text {
                 text: AppController.versionById(AppController.comparisonRightId).title || "右侧"
-                color: DK.Theme.muted
+                color: AppTheme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -102,14 +102,14 @@ Item {
             visible: !AppController.comparisonReady
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: DK.Theme.inputBackground
+            color: AppTheme.inputBackground
             radius: 8
-            border.color: DK.Theme.border
+            border.color: AppTheme.border
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 20
                 text: AppController.comparisonMessage
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter

@@ -20,44 +20,37 @@ RowLayout {
     Layout.fillHeight: true
     spacing: 11
 
-    Rectangle {
-        Layout.preferredWidth: Math.max(230, root.width * 0.36)
+    Panel {
+        Layout.preferredWidth: Math.max(230, root.width * 0.25)
         Layout.minimumWidth: 230
         Layout.fillHeight: true
-        radius: 13
-        color: DK.Theme.panel
-        border.color: DK.Theme.border
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 13
-            spacing: 0
-            Text { text: qsTr("世界设定索引"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
-            Text {
-                Layout.topMargin: 2
-                text: qsTr("地点、势力、规则与技术")
-                color: DK.Theme.dim; font.pixelSize: 10
+            anchors.margins: 10
+            spacing: 8
+            RowLayout {
+                Text { text: qsTr("世界设定索引"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
+                Item { Layout.fillWidth: true }
+                DK.Button {
+                    Layout.preferredHeight: 30
+                    Layout.alignment: Qt.AlignRight
+                    iconName: "add"
+                    text: qsTr("新建设定")
+                    primary: true
+                }
             }
-            QQC.TextField {
+
+            DK.SearchField {
                 id: loreSearch
                 Layout.fillWidth: true
                 Layout.preferredHeight: 39
-                Layout.topMargin: 8
-                Layout.bottomMargin: 8
-                placeholderText: qsTr("搜索设定")
-                color: DK.Theme.text
-                placeholderTextColor: DK.Theme.dim
+                placeholderText: qsTr("搜索设定名称")
                 font.pixelSize: 11
                 onTextChanged: AppController.setLoreSearch(text)
-                background: Rectangle {
-                    radius: 8
-                    color: DK.Theme.inputBackground
-                    border.color: loreSearch.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
-                }
             }
             Flow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(24, childrenRect.height)
-                Layout.bottomMargin: 8
                 spacing: 5
                 Repeater {
                     model: Object.keys(AppController.loreCategoryCounts)
@@ -71,15 +64,15 @@ RowLayout {
                         onClicked: root.worldFilter = modelData
                         contentItem: Text {
                             text: filterButton.text
-                            color: root.worldFilter === filterButton.modelData ? "#9dccff" : DK.Theme.muted
+                            color: root.worldFilter === filterButton.modelData ? "#9dccff" : AppTheme.muted
                             font.pixelSize: 10
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
                             radius: 12
-                            color: root.worldFilter === filterButton.modelData ? DK.Theme.blueWash : DK.Theme.panelHover
-                            border.color: root.worldFilter === filterButton.modelData ? "#4b6f93" : DK.Theme.borderStrong
+                            color: root.worldFilter === filterButton.modelData ? AppTheme.blueWash : AppTheme.panelHover
+                            border.color: root.worldFilter === filterButton.modelData ? "#4b6f93" : AppTheme.borderStrong
                         }
                     }
                 }
@@ -102,8 +95,8 @@ RowLayout {
                     height: 58
                     radius: 9
                     color: root.selectedLoreId === itemId ? AppTheme.selection
-                           : rowMouse.containsMouse ? DK.Theme.panelHover : "transparent"
-                    border.color: root.selectedLoreId === itemId ? DK.Theme.selectionBorder : "transparent"
+                           : rowMouse.containsMouse ? AppTheme.panelHover : "transparent"
+                    border.color: root.selectedLoreId === itemId ? AppTheme.selectionBorder : "transparent"
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 9
@@ -117,7 +110,7 @@ RowLayout {
                             DK.Icon {
                                 anchors.centerIn: parent
                                 name: "globe"
-                                color: DK.Theme.blue
+                                color: AppTheme.blue
                                 size: 15
                             }
                         }
@@ -127,13 +120,13 @@ RowLayout {
                             Text {
                                 Layout.fillWidth: true
                                 text: worldRow.title
-                                color: DK.Theme.text; font.pixelSize: 11; font.bold: true
+                                color: AppTheme.text; font.pixelSize: 11; font.bold: true
                                 elide: Text.ElideRight
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: worldRow.subtitle + " · " + AppController.storyEvents("lore", worldRow.itemId).length + " 次已确认变化"
-                                color: DK.Theme.dim; font.pixelSize: 9
+                                color: AppTheme.dim; font.pixelSize: 9
                                 elide: Text.ElideRight
                             }
                         }
@@ -150,13 +143,10 @@ RowLayout {
         }
     }
 
-    Rectangle {
+    Panel {
         id: loreDetailsCard
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 13
-        color: DK.Theme.panel
-        border.color: DK.Theme.border
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 13
@@ -170,27 +160,27 @@ RowLayout {
                     spacing: 3
                     Text {
                         text: qsTr("WORLD / ") + (root.selectedLore.subtitle || "设定").toUpperCase()
-                        color: DK.Theme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1
+                        color: AppTheme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1
                     }
                     Text {
                         text: root.selectedLore.title || "选择设定"
-                        color: DK.Theme.text; font.pixelSize: 18; font.bold: true
+                        color: AppTheme.text; font.pixelSize: 18; font.bold: true
                     }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("起点资料与已确认变化分开保存；进程按故事位置解析。")
-                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
-                }
-                CompactButton {
-                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看关系图");
-                    enabled: root.selectedLoreId !== ""
-                    onClicked: root.relationshipRequested(root.selectedLoreId)
                 }
                 CompactButton {
                     text: qsTr("删除");
                     enabled: root.selectedLoreId !== ""
                     onClicked: AppController.requestConfirm("remove-lore", root.selectedLoreId)
+                }
+                ArchiveDelButton{
+                    Layout.preferredHeight: 30
+                    Layout.preferredWidth: 100
+                    Layout.alignment: Qt.AlignRight
                 }
             }
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40515a" }

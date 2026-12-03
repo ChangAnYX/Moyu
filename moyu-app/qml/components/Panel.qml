@@ -3,9 +3,9 @@
 import DesignKit as DK
 
 Rectangle {
-    color: DK.Theme.panel
-    radius: AppTheme.cornerRadius
+    color: AppTheme.panel
+    radius: AppTheme.panelRadius
     border.width: 1
-    border.color: DK.Theme.border
+    border.color: AppTheme.border
 }
 

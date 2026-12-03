@@ -1,5 +1,5 @@
 #include "storesmoke.h"
-#include "store/Store.h"
+#include "service/store/Store.h"
 
 #include <QDebug>
 #include <QTemporaryDir>

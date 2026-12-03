@@ -108,20 +108,20 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                Text { text: qsTr("变化记录"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+                Text { text: qsTr("变化记录"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
                 Text {
                     Layout.fillWidth: true
                     text: qsTr("一件剧情事件可影响人物、关系、世界设定等多项内容。候选不改变状态，确认后才从锚点生效。")
-                    color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                    color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
             }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: qsTr("%1 待确认").arg(root.proposals.length); color: DK.Theme.muted; font.pixelSize: 10 }
-                Text { text: qsTr("%1 已确认").arg(root.events.length); color: DK.Theme.muted; font.pixelSize: 10 }
+                Text { text: qsTr("%1 待确认").arg(root.proposals.length); color: AppTheme.muted; font.pixelSize: 10 }
+                Text { text: qsTr("%1 已确认").arg(root.events.length); color: AppTheme.muted; font.pixelSize: 10 }
             }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: editorContents.implicitHeight + 26
@@ -135,13 +135,13 @@ Item {
                     spacing: 10
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: qsTr("剧情事件 · 一次确认多项影响"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                Text { Layout.fillWidth: true; text: qsTr("剧情事件 · 一次确认多项影响"); color: AppTheme.text; font.pixelSize: 12; font.bold: true }
                 CompactButton { text: qsTr("清空编辑"); onClicked: root.resetDraft() }
             }
             Text {
                 Layout.fillWidth: true
                 text: qsTr("人物、关系、世界设定等可属于同一件事。先存候选不会改变状态；确认时先看前后差异。")
-                color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
             }
             FieldSingleLine {
                 objectName: "changeTitleField"
@@ -181,7 +181,7 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: qsTr("影响项 · %1").arg(root.draft.effects.length); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                Text { Layout.fillWidth: true; text: qsTr("影响项 · %1").arg(root.draft.effects.length); color: AppTheme.text; font.pixelSize: 12; font.bold: true }
                 DK.ComboBox { id: effectPicker; Layout.preferredWidth: 160; model: root.effectTypes; textRole: "title" }
                 CompactButton {
                     objectName: "changeAddEffect"
@@ -197,21 +197,21 @@ Item {
                     required property int index
                     Layout.fillWidth: true
                     spacing: 6
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
                             Layout.fillWidth: true
                             text: qsTr("%1. %2").arg(effectRow.index + 1)
                                 .arg(root.effectTypes.find(item => item.type === effectRow.modelData.type)?.title || qsTr("影响"))
-                            color: DK.Theme.muted; font.pixelSize: 11; font.bold: true
+                            color: AppTheme.muted; font.pixelSize: 11; font.bold: true
                         }
                         CompactButton { text: qsTr("移除"); onClicked: root.removeEffect(effectRow.index) }
                     }
                     RowLayout {
                         visible: effectRow.modelData.type === "character" || effectRow.modelData.type === "capability" || effectRow.modelData.type === "death"
                         Layout.fillWidth: true
-                        Text { text: qsTr("人物"); color: DK.Theme.dim; font.pixelSize: 10 }
+                        Text { text: qsTr("人物"); color: AppTheme.dim; font.pixelSize: 10 }
                         DK.ComboBox {
                             Layout.fillWidth: true; model: root.characters; textRole: "title"
                             currentIndex: Math.max(0, root.characters.findIndex(item => item.id === effectRow.modelData.charId))
@@ -271,7 +271,7 @@ Item {
                             currentIndex: Math.max(0, root.characters.findIndex(item => item.id === effectRow.modelData.subjectId))
                             onActivated: index => root.updateEffect(effectRow.index, "subjectId", root.characters[index].id)
                         }
-                        Text { text: qsTr("被谁知晓"); color: DK.Theme.dim; font.pixelSize: 10 }
+                        Text { text: qsTr("被谁知晓"); color: AppTheme.dim; font.pixelSize: 10 }
                         DK.ComboBox {
                             Layout.fillWidth: true
                             model: [{ id: "reader", title: qsTr("读者") }].concat(root.characters)
@@ -386,16 +386,16 @@ Item {
                 visible: !!root.reviewResult.valid
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: qsTr("确认预览 · 此位置起生效"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
+                Text { text: qsTr("确认预览 · 此位置起生效"); color: AppTheme.text; font.pixelSize: 12; font.bold: true }
                 Repeater {
                     model: root.reviewResult.changes || []
                     delegate: RowLayout {
                         required property var modelData
                         Layout.fillWidth: true
-                        Text { Layout.preferredWidth: 150; text: modelData.label; color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap }
-                        Text { Layout.fillWidth: true; text: modelData.before; color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
-                        DK.Icon { name: "chevronRight"; color: DK.Theme.dim; size: 12 }
-                        Text { Layout.fillWidth: true; text: modelData.after; color: DK.Theme.blue; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        Text { Layout.preferredWidth: 150; text: modelData.label; color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        Text { Layout.fillWidth: true; text: modelData.before; color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        DK.Icon { name: "chevronRight"; color: AppTheme.dim; size: 12 }
+                        Text { Layout.fillWidth: true; text: modelData.after; color: AppTheme.blue; font.pixelSize: 10; wrapMode: Text.Wrap }
                     }
                 }
                 CompactButton {
@@ -416,7 +416,7 @@ Item {
                     anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                     anchors.margins: 11; spacing: 8
             Text { text: qsTr("待确认变化 · %1").arg(root.proposals.length); color: "#f0d9a8"; font.pixelSize: 12; font.bold: true }
-            Text { text: qsTr("候选不会改写人物状态。"); color: DK.Theme.muted; font.pixelSize: 10 }
+            Text { text: qsTr("候选不会改写人物状态。"); color: AppTheme.muted; font.pixelSize: 10 }
             Repeater {
                 model: root.proposals
                 delegate: RowLayout {
@@ -425,7 +425,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("%1 · %2").arg(modelData.title).arg(root.locationLabel(modelData))
-                        color: DK.Theme.muted; font.pixelSize: 11; elide: Text.ElideRight
+                        color: AppTheme.muted; font.pixelSize: 11; elide: Text.ElideRight
                     }
                     CompactButton {
                         objectName: "changeLoadProposal-" + modelData.id
@@ -450,13 +450,13 @@ Item {
                     anchors.margins: 12; spacing: 9
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: qsTr("已确认剧情事件"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                Text { text: qsTr("%1 条 · 从这里回看来源与影响").arg(root.events.length); color: DK.Theme.muted; font.pixelSize: 10 }
+                Text { Layout.fillWidth: true; text: qsTr("已确认剧情事件"); color: AppTheme.text; font.pixelSize: 12; font.bold: true }
+                Text { text: qsTr("%1 条 · 从这里回看来源与影响").arg(root.events.length); color: AppTheme.muted; font.pixelSize: 10 }
             }
             Text {
                 visible: root.events.length === 0
                 text: qsTr("本章没有已确认的变化。")
-                color: DK.Theme.dim; font.pixelSize: 11
+                color: AppTheme.dim; font.pixelSize: 11
             }
             Repeater {
                 model: root.events
@@ -483,12 +483,12 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: eventRow.modelData.title || qsTr("剧情事件")
-                            color: DK.Theme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
+                            color: AppTheme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
                         }
                         Text {
                             Layout.fillWidth: true
                             text: eventRow.modelData.note || qsTr("已确认的剧情事实")
-                            color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                            color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                         }
                         Flow {
                             Layout.fillWidth: true
@@ -529,14 +529,14 @@ Item {
                                     Text {
                                         Layout.preferredWidth: 115
                                         text: modelData.label
-                                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.before
-                                        color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                                     }
-                                    DK.Icon { name: "chevronRight"; color: DK.Theme.muted; size: 10 }
+                                    DK.Icon { name: "chevronRight"; color: AppTheme.muted; size: 10 }
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.after

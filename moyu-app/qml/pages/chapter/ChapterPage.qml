@@ -64,7 +64,7 @@ Item {
                         Layout.fillWidth: true
                         Text {
                             text: qsTr("章节正文")
-                            color: DK.Theme.text
+                            color: AppTheme.text
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -73,7 +73,7 @@ Item {
                         }
                         Text {
                             text: AppController.chapterCount
-                            color: DK.Theme.dim
+                            color: AppTheme.dim
                             font.pixelSize: 10
                         }
                     }
@@ -90,20 +90,20 @@ Item {
                             required property int number
                             width: chapterList.width
                             height: 52
-                            radius: AppTheme.cornerRadius
-                            color: itemId === AppController.selectedChapterId ? DK.Theme.blueWash : chapterMouse.containsMouse ? DK.Theme.panelRaised : "transparent"
+                            radius: AppTheme.panelRadius
+                            color: itemId === AppController.selectedChapterId ? AppTheme.blueWash : chapterMouse.containsMouse ? AppTheme.panelRaised : "transparent"
                             Column {
                                 anchors.fill: parent
                                 anchors.margins: 8
                                 spacing: 3
                                 Text {
                                     text: qsTr("第 ") + number + " 章"
-                                    color: DK.Theme.dim
+                                    color: AppTheme.dim
                                     font.pixelSize: 9
                                 }
                                 Text {
                                     text: title
-                                    color: DK.Theme.text
+                                    color: AppTheme.text
                                     font.pixelSize: 11
                                     elide: Text.ElideRight
                                     width: parent.width
@@ -119,7 +119,7 @@ Item {
                     }
                     Text {
                         text: qsTr("新增与排序请前往「大纲 > 章节大纲」")
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font.pixelSize: 9
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
@@ -140,7 +140,7 @@ Item {
                             Layout.fillWidth: true
                             text: AppController.chapterTitle
                             onTextEdited: AppController.updateChapterField("title", text)
-                            color: DK.Theme.text
+                            color: AppTheme.text
                             font.pixelSize: 14
                             font.bold: true
                             background: Rectangle {
@@ -164,7 +164,7 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
-                        color: DK.Theme.border
+                        color: AppTheme.border
                     }
                     DK.TextArea {
                         id: bodyEditor
@@ -175,30 +175,32 @@ Item {
                         Layout.topMargin: 16
                         Layout.bottomMargin: 10
                         text: AppController.chapterBody
-                        color: DK.Theme.text
+                        color: AppTheme.text
                         font.pixelSize: 15
                         font.family: "Microsoft YaHei"
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         persistentSelection: true
                         placeholderText: qsTr("从这里开始写正文…")
-                        placeholderTextColor: DK.Theme.dim
+                        placeholderTextColor: AppTheme.dim
                         background: Rectangle {
                             color: "transparent"
                         }
                         onTextChanged: AppController.updateChapterBody(text)
                     }
-                    Rectangle {
+                    Panel {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 43
-                        color: DK.Theme.sidebar
+                        color: AppTheme.sidebar
+                        topLeftRadius :0
+                        topRightRadius:0
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 15
                             anchors.rightMargin: 15
                             Text {
                                 text: AppController.currentChapterWords + " 字 · 当前会话暂存"
-                                color: DK.Theme.dim
+                                color: AppTheme.dim
                                 font.pixelSize: 10
                             }
                             Item {
@@ -220,7 +222,7 @@ Item {
             Rectangle {
                 visible: AppController.outlineDrawerState === AppController.DrawerOpen
                 anchors.fill: parent
-                color: DK.Theme.scrim
+                color: AppTheme.scrim
                 z: 2
                 MouseArea {
                     anchors.fill: parent
@@ -244,7 +246,7 @@ Item {
                         Layout.fillWidth: true
                         Text {
                             text: qsTr("本章大纲")
-                            color: DK.Theme.text
+                            color: AppTheme.text
                             font.pixelSize: 15
                             font.bold: true
                         }
@@ -258,7 +260,7 @@ Item {
                     }
                     Text {
                         text: qsTr("与大纲模块共享同一章节身份")
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font.pixelSize: 10
                     }
                     DK.ScrollView {
@@ -289,14 +291,14 @@ Item {
                             }
                             Text {
                                 text: qsTr("登场人物")
-                                color: DK.Theme.muted
+                                color: AppTheme.muted
                                 font.pixelSize: 11
                                 font.bold: true
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: root.selectedChapter.cast || "尚未设置登场人物"
-                                color: DK.Theme.blue
+                                color: AppTheme.blue
                                 font.pixelSize: 11
                                 wrapMode: Text.Wrap
                             }

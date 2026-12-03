@@ -11,37 +11,47 @@ qt_add_executable(Moyu
     src/application/storyworkspace.cpp
     src/application/themestore.h
     src/application/themestore.cpp
-    src/diagnostics/fpsmonitor.h
-    src/diagnostics/fpsmonitor.cpp
-    src/diagnostics/perftrace.h
-    src/models/listmodel.h
-    src/models/listmodel.cpp
-    src/models/filteredlistmodel.h
-    src/models/filteredlistmodel.cpp
-    src/platform/windowframe.h
-    src/platform/windowframe.cpp
-    src/store/conn/SqliteConnection.h
-    src/store/conn/SqliteConnection.cpp
-    src/store/Store.h
-    src/store/Store.cpp
-    src/store/ProjectRepository.h
-    src/store/ProjectRepository.cpp
-    src/store/WritingRepository.h
-    src/store/WritingRepository.cpp
-    src/store/StoryRepository.h
-    src/store/StoryRepository.cpp
-    src/store/TimelineRepository.h
-    src/store/TimelineRepository.cpp
-    src/store/VersionRepository.h
-    src/store/VersionRepository.cpp
-    src/store/IdeaRepository.h
-    src/store/IdeaRepository.cpp
+    src/runtimer/ParamRuntime.h
+    src/runtimer/ParamRuntime.cpp
+    src/runtimer/LogRuntime.h
+    src/runtimer/LogRuntime.cpp
+    src/runtimer/ApplicationRuntime.h
+    src/runtimer/ApplicationRuntime.cpp
+    src/controller/ControllerFactory.h
+    src/controller/ControllerFactory.cpp
+    src/controller/ProjectController.h
+    src/controller/ProjectController.cpp
+    src/ui/diagnostics/fpsmonitor.h
+    src/ui/diagnostics/fpsmonitor.cpp
+    src/ui/diagnostics/perftrace.h
+    src/ui/models/listmodel.h
+    src/ui/models/listmodel.cpp
+    src/ui/models/filteredlistmodel.h
+    src/ui/models/filteredlistmodel.cpp
+    src/ui/platform/windowframe.h
+    src/ui/platform/windowframe.cpp
+    src/service/store/conn/SqliteConnection.h
+    src/service/store/conn/SqliteConnection.cpp
+    src/service/store/Store.h
+    src/service/store/Store.cpp
+    src/service/store/ProjectRepository.h
+    src/service/store/ProjectRepository.cpp
+    src/service/store/WritingRepository.h
+    src/service/store/WritingRepository.cpp
+    src/service/store/StoryRepository.h
+    src/service/store/StoryRepository.cpp
+    src/service/store/TimelineRepository.h
+    src/service/store/TimelineRepository.cpp
+    src/service/store/VersionRepository.h
+    src/service/store/VersionRepository.cpp
+    src/service/store/IdeaRepository.h
+    src/service/store/IdeaRepository.cpp
 )
 target_include_directories(Moyu PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/application"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/diagnostics"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui/diagnostics"
 )
 
 file(GLOB_RECURSE MOYU_QML_FILES CONFIGURE_DEPENDS
@@ -58,6 +68,7 @@ qt_add_qml_module(Moyu
     VERSION 1.0
     IMPORTS DesignKit
     QML_FILES ${MOYU_QML_FILES}
+    qml/components/ArchiveDelButton.qml
 )
 
 # qt_add_resources(MOYU_RESOURCE_SOURCES resources/resources.qrc)

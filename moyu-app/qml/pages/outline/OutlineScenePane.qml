@@ -38,14 +38,14 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 3
-            Text { text: qsTr("场景编排"); color: DK.Theme.text; font.pixelSize: 14; font.bold: true }
+            Text { text: qsTr("场景编排"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
             Text {
                 Layout.fillWidth: true
                 text: qsTr("按故事顺序安排登场、互动和节拍；左侧是场景线，不是人物变化记录。")
-                color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
         RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -80,7 +80,7 @@ Item {
                         filled: true
                         active: parent.selected
                         tone: AppTheme.mint
-                        inactiveTone: DK.Theme.inputBackground
+                        inactiveTone: AppTheme.inputBackground
                         markerBorderWidth: active ? 1 : 2
                     }
                     Rectangle {
@@ -91,12 +91,12 @@ Item {
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: 9; spacing: 2
                             Text { text: qsTr("场景 ") + String(index + 1).padStart(2, "0"); color: "#91abb8"; font.pixelSize: 9 }
-                            Text { Layout.fillWidth: true; text: modelData.title || "未命名场景"; color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
+                            Text { Layout.fillWidth: true; text: modelData.title || "未命名场景"; color: AppTheme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
                             Text {
                                 Layout.fillWidth: true
                                 text: (modelData.castIds || []).length + " 人登场 · " + (modelData.beats || []).length
                                       + " 个节拍 · " + (root.sceneEventCounts[modelData.id] || 0) + " 件已确认事件"
-                                color: DK.Theme.dim; font.pixelSize: 9; elide: Text.ElideRight
+                                color: AppTheme.dim; font.pixelSize: 9; elide: Text.ElideRight
                             }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectedSceneId = modelData.id }
@@ -107,6 +107,7 @@ Item {
                 objectName: "sceneAdd"
                 iconName: "add"; text: qsTr("添加场景");
                 enabled: !!root.chapterId
+                implicitHeight: 30
                 Layout.leftMargin: 20
                 onClicked: root.selectedSceneId = AppController.addScene(root.chapterId)
             }
@@ -134,7 +135,7 @@ Item {
                         spacing: 10
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: qsTr("场景 ") + (root.scenes.findIndex(item => item.id === root.selectedSceneId) + 1); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                    Text { Layout.fillWidth: true; text: qsTr("场景 ") + (root.scenes.findIndex(item => item.id === root.selectedSceneId) + 1); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
                     CompactButton {
                         visible: !!root.scene
                         iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化");
@@ -162,7 +163,7 @@ Item {
                     dense: true; fieldHeight: 72
                     onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "summary", text)
                 }
-                Text { visible: !!root.scene; text: qsTr("本场登场人物"); color: DK.Theme.muted; font.pixelSize: 11; font.bold: true }
+                Text { visible: !!root.scene; text: qsTr("本场登场人物"); color: AppTheme.muted; font.pixelSize: 11; font.bold: true }
                 Flow {
                     visible: !!root.scene
                     Layout.fillWidth: true
@@ -190,21 +191,21 @@ Item {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: qsTr("场景节拍"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                    Text { text: qsTr("场景节拍"); color: AppTheme.text; font.pixelSize: 11; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("节拍是故事位置；点击“记变化”只带入锚点。")
-                        color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
-                Text { visible: !!root.scene && (root.scene.beats || []).length === 0; text: qsTr("尚无节拍；事件也可放在场景末。"); color: DK.Theme.dim; font.pixelSize: 10 }
+                Text { visible: !!root.scene && (root.scene.beats || []).length === 0; text: qsTr("尚无节拍；事件也可放在场景末。"); color: AppTheme.dim; font.pixelSize: 10 }
                 Repeater {
                     model: root.scene ? root.scene.beats || [] : []
                     delegate: RowLayout {
                         required property var modelData
                         required property int index
                         Layout.fillWidth: true
-                        Text { text: String(index + 1).padStart(2, "0"); color: DK.Theme.dim; font.pixelSize: 10 }
+                        Text { text: String(index + 1).padStart(2, "0"); color: AppTheme.dim; font.pixelSize: 10 }
                         QQC.TextField {
                             Layout.fillWidth: true
                             text: modelData.text || ""
@@ -217,19 +218,19 @@ Item {
                     }
                 }
                 CompactButton { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); onClicked: AppController.addBeat(root.chapterId, root.selectedSceneId) }
-                Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+                Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                 ColumnLayout {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: qsTr("人物互动与关系焦点"); color: DK.Theme.muted; font.pixelSize: 11; font.bold: true }
-                    Text { Layout.fillWidth: true; text: qsTr("可引用多条并存关系；本场焦点不改变全局优先级。"); color: DK.Theme.dim; font.pixelSize: 9; wrapMode: Text.Wrap }
+                    Text { text: qsTr("人物互动与关系焦点"); color: AppTheme.muted; font.pixelSize: 11; font.bold: true }
+                    Text { Layout.fillWidth: true; text: qsTr("可引用多条并存关系；本场焦点不改变全局优先级。"); color: AppTheme.dim; font.pixelSize: 9; wrapMode: Text.Wrap }
                 }
                 Text {
                     visible: !!root.scene && (root.scene.interactions || []).length === 0
                     Layout.fillWidth: true
                     text: qsTr("本场尚未安排人物互动。")
-                    color: DK.Theme.dim; font.pixelSize: 10
+                    color: AppTheme.dim; font.pixelSize: 10
                 }
                 Repeater {
                     model: root.scene ? root.scene.interactions || [] : []
@@ -250,7 +251,7 @@ Item {
                             spacing: 7
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { Layout.fillWidth: true; text: qsTr("互动 ") + (interactionRow.index + 1); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
+                                Text { Layout.fillWidth: true; text: qsTr("互动 ") + (interactionRow.index + 1); color: AppTheme.text; font.pixelSize: 10; font.bold: true }
                                 CompactButton { text: qsTr("移除"); onClicked: AppController.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
                             }
                             QQC.TextField {
@@ -286,7 +287,7 @@ Item {
                                     id: relationChoices
                                     width: parent.width
                                     spacing: 5
-                                    Text { visible: root.relations.length === 0; text: qsTr("先到关系网络建立关系类型。"); color: DK.Theme.dim; font.pixelSize: 10 }
+                                    Text { visible: root.relations.length === 0; text: qsTr("先到关系网络建立关系类型。"); color: AppTheme.dim; font.pixelSize: 10 }
                                     Repeater {
                                         model: root.relations
                                         delegate: DK.CheckBox {
@@ -311,10 +312,10 @@ Item {
                     visible: !!root.scene
                     Layout.fillWidth: true
                     text: qsTr("引用关系仅表示本场重点呈现，不会建立、改变或结束关系。")
-                    color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                    color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
                 }
-                Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
-                Text { visible: !!root.scene; text: qsTr("本场写作安排"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                Text { visible: !!root.scene; text: qsTr("本场写作安排"); color: AppTheme.text; font.pixelSize: 11; font.bold: true }
                 FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "情绪方向"
@@ -356,7 +357,7 @@ Item {
                 ColumnLayout {
                     visible: !root.scene
                     Layout.fillWidth: true
-                    Text { text: qsTr("新建场景后开始编排"); color: DK.Theme.muted; font.pixelSize: 12 }
+                    Text { text: qsTr("新建场景后开始编排"); color: AppTheme.muted; font.pixelSize: 12 }
                 }
                 ColumnLayout {
                     visible: !!root.scene
@@ -364,14 +365,14 @@ Item {
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: qsTr("本场已确认事实"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
+                        Text { text: qsTr("本场已确认事实"); color: AppTheme.text; font.pixelSize: 11; font.bold: true }
                         Item { Layout.fillWidth: true }
-                        Text { text: root.sceneEvents.length + " 件"; color: DK.Theme.dim; font.pixelSize: 10 }
+                        Text { text: root.sceneEvents.length + " 件"; color: AppTheme.dim; font.pixelSize: 10 }
                     }
                     Text {
                         visible: root.sceneEvents.length === 0
                         text: qsTr("尚无确认事件；登场与互动本身不是变化。")
-                        color: DK.Theme.dim; font.pixelSize: 10
+                        color: AppTheme.dim; font.pixelSize: 10
                     }
                     Repeater {
                         model: root.sceneEvents
@@ -382,8 +383,8 @@ Item {
                             color: "#25332f"; border.color: "#405a4e"
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 6; spacing: 2
-                                Text { text: qsTr("第 ") + (modelData.chapterNumber || "?") + " 章 · " + (modelData.title || "剧情事件"); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
-                                Text { text: (modelData.effects || []).length + " 项影响"; color: DK.Theme.dim; font.pixelSize: 9 }
+                                Text { text: qsTr("第 ") + (modelData.chapterNumber || "?") + " 章 · " + (modelData.title || "剧情事件"); color: AppTheme.text; font.pixelSize: 10; font.bold: true }
+                                Text { text: (modelData.effects || []).length + " 项影响"; color: AppTheme.dim; font.pixelSize: 9 }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.openChange(modelData.id) }
                         }

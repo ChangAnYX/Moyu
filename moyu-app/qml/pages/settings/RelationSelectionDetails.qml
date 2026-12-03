@@ -36,7 +36,7 @@ Rectangle {
             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#42545a" }
             Text {
                 text: root.selectedNode ? root.selectedNode.title : root.selectedRelation ? root.selectedRelation.label : "选择节点或连线"
-                color: DK.Theme.text; font.pixelSize: 16; font.bold: true
+                color: AppTheme.text; font.pixelSize: 16; font.bold: true
             }
             Text {
                 visible: !!root.selectedRelation
@@ -46,7 +46,7 @@ Rectangle {
                       + (root.selectedRelation.direction === "forward" ? " → " : " ↔ ")
                       + (root.nodes.find(node => node.type === (root.selectedRelation.toType || "character") && node.id === root.selectedRelation.to)?.title || "?")
                     : ""
-                color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                color: AppTheme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
             }
             Rectangle {
                 visible: !!root.selectedRelation
@@ -65,12 +65,12 @@ Rectangle {
                     Text { text: qsTr("此刻状态"); color: "#a2c1c0"; font.pixelSize: 10 }
                     Text {
                         text: root.selectedState.active ? root.selectedState.state : root.selectedState.lastNode ? "已结束" : "尚未建立"
-                        color: DK.Theme.text; font.pixelSize: 14; font.bold: true
+                        color: AppTheme.text; font.pixelSize: 14; font.bold: true
                     }
                     Text {
                         Layout.fillWidth: true
                         text: root.selectedState.note || "尚无关系说明"
-                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
             }
@@ -94,7 +94,7 @@ Rectangle {
                 text: root.selectedNode ? (root.selectedNode.kind || "对象") + " · 此位置关联 "
                       + root.activeEdges.filter(relation => (relation.fromType + ":" + relation.from === root.selectedNodeKey)
                           || (relation.toType + ":" + relation.to === root.selectedNodeKey)).length + " 条" : ""
-                color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                color: AppTheme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
             }
             CompactButton {
                 visible: !!root.selectedNode

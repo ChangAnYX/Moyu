@@ -56,11 +56,11 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: qsTr("设定进程"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
+                    Text { text: qsTr("设定进程"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("只显示已确认变化；没有节点的章节沿用此前状态。")
-                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
                 CompactButton {
@@ -114,12 +114,12 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: eventCard.modelData.title
-                                    color: DK.Theme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
+                                    color: AppTheme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: eventCard.modelData.note || qsTr("已确认的剧情事实")
-                                    color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                    color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                                 }
                             }
                             MouseArea {
@@ -133,7 +133,7 @@ Item {
                         visible: root.events.length === 0
                         Layout.fillWidth: true
                         text: qsTr("尚无已确认变化。提到这条设定不等于它发生了变化。")
-                        color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
                 Rectangle {
@@ -162,7 +162,7 @@ Item {
                                           ? qsTr("第 %1 章 · %2").arg(root.selectedEvent.chapterNumber)
                                               .arg(root.side === "before" ? qsTr("事件前") : qsTr("事件后"))
                                           : root.timelineAnchor === "start" ? qsTr("故事起点") : qsTr("最新位置")
-                                    color: DK.Theme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
+                                    color: AppTheme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
                                 }
                             }
                             DK.SegmentedControl {
@@ -171,10 +171,10 @@ Item {
                                 inset: 2
                                 model: [qsTr("事件前"), qsTr("事件后")]
                                 currentIndex: root.side === "before" ? 0 : 1
-                                surfaceColor: DK.Theme.panel
-                                selectedColor: DK.Theme.blueWash
-                                selectedTextColor: DK.Theme.blue
-                                unselectedTextColor: DK.Theme.muted
+                                surfaceColor: AppTheme.panel
+                                selectedColor: AppTheme.blueWash
+                                selectedTextColor: AppTheme.blue
+                                unselectedTextColor: AppTheme.muted
                                 onActivated: index => root.side = index === 0 ? "before" : "after"
                             }
                         }
@@ -209,7 +209,7 @@ Item {
                                     Text {
                                         visible: !loreField.hasSource
                                         text: qsTr("起点")
-                                        color: DK.Theme.dim; font.pixelSize: 9
+                                        color: AppTheme.dim; font.pixelSize: 9
                                     }
                                     SourceLinkButton {
                                         visible: loreField.hasSource
@@ -221,7 +221,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: root.display(root.shownState[modelData.key])
-                                    color: DK.Theme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                    color: AppTheme.text; font.pixelSize: 11; wrapMode: Text.Wrap
                                 }
                                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40524d" }
                             }

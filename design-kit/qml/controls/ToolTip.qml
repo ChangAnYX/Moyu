@@ -11,13 +11,13 @@ T.ToolTip {
     implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
     contentItem: Text {
         text: control.text
-        color: Theme.text
-        font.pixelSize: Theme.scaledFont(11)
+        color: Theme.neutralText
+        font.pixelSize: 11
     }
     background: Rectangle {
-        color: Theme.panelRaised
-        border.color: Theme.borderStrong
-        radius: Theme.radius
+        color: Theme.neutralSurface
+        border.color: Theme.neutralBorder
+        radius: Theme.panelRadius
     }
 }
 

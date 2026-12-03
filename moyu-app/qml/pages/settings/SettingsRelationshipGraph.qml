@@ -69,20 +69,20 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: qsTr("RELATIONSHIP GRAPH"); color: DK.Theme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
-                    Text { text: qsTr("关系图"); color: DK.Theme.text; font.pixelSize: 19; font.bold: true }
+                    Text { text: qsTr("RELATIONSHIP GRAPH"); color: AppTheme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
+                    Text { text: qsTr("关系图"); color: AppTheme.text; font.pixelSize: 19; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("人物与世界设定同为节点；连线只表示此位置已建立的并存关系。")
-                        color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                        color: AppTheme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
                     }
                 }
                 RowLayout {
                     spacing: 6
                     Row {
                         spacing: 3
-                        DK.Icon { name: "circleFill"; color: DK.Theme.muted; size: 8 }
-                        Text { text: qsTr("人物"); color: DK.Theme.muted; font.pixelSize: 10 }
+                        DK.Icon { name: "circleFill"; color: AppTheme.muted; size: 8 }
+                        Text { text: qsTr("人物"); color: AppTheme.muted; font.pixelSize: 10 }
                     }
                     Row {
                         spacing: 3
@@ -115,7 +115,7 @@ Item {
                               ? qsTr("第 %1 章 · %2 · %3").arg(root.selectedEvent.chapterNumber)
                                   .arg(root.selectedEvent.title).arg(root.side === "before" ? qsTr("事件前") : qsTr("事件后"))
                               : root.timelineAnchor === "start" ? qsTr("故事起点") : qsTr("最新位置")
-                        color: DK.Theme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight
+                        color: AppTheme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight
                     }
                     DK.SegmentedControl {
                         visible: !!root.selectedEvent
@@ -123,15 +123,15 @@ Item {
                         inset: 2
                         model: [qsTr("事件前"), qsTr("事件后")]
                         currentIndex: root.side === "before" ? 0 : 1
-                        surfaceColor: DK.Theme.panel
-                        selectedColor: DK.Theme.blueWash
-                        selectedTextColor: DK.Theme.blue
-                        unselectedTextColor: DK.Theme.muted
+                        surfaceColor: AppTheme.panel
+                        selectedColor: AppTheme.blueWash
+                        selectedTextColor: AppTheme.blue
+                        unselectedTextColor: AppTheme.muted
                         onActivated: index => root.side = index === 0 ? "before" : "after"
                     }
                     Text {
                         text: qsTr("%1 条生效关系 · %2 个节点").arg(root.activeEdges.length).arg(root.nodes.length)
-                        color: DK.Theme.muted; font.pixelSize: 10
+                        color: AppTheme.muted; font.pixelSize: 10
                     }
                 }
             }

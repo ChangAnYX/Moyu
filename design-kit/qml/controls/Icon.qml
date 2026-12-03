@@ -9,9 +9,9 @@ Text {
 
     text: codepoint >= 0 ? String.fromCodePoint(codepoint) : Icons.glyph(name)
     visible: Icons.status === FontLoader.Ready && text.length > 0
-    color: enabled ? Theme.text : Theme.dim
+    color: enabled ? Theme.neutralText : Theme.neutralTextDisabled
     font.family: Icons.name
-    font.pixelSize: Theme.scaledFont(size)
+    font.pixelSize: size
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
 }

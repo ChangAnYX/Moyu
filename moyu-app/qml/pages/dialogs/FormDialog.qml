@@ -3,7 +3,10 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 DK.Popup {
+    modalScrimColor: AppTheme.scrim
+    modelessScrimColor: AppTheme.scrimModeless
     id: root
     property string formKind: ""
     property string contextId: ""
@@ -52,7 +55,7 @@ DK.Popup {
             Layout.rightMargin: 13
             Text {
                 text: root.heading
-                color: DK.Theme.text
+                color: AppTheme.text
                 font.pixelSize: 17
                 font.bold: true
                 Layout.fillWidth: true
@@ -62,7 +65,7 @@ DK.Popup {
                 onClicked: root.close()
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
         DK.ScrollView {
             id: scroll
             scrollBarEdgeItem: root.contentItem
@@ -105,7 +108,7 @@ DK.Popup {
                 }
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 61
@@ -113,7 +116,7 @@ DK.Popup {
             Layout.rightMargin: 18
             Text {
                 text: qsTr("输入后确认保存")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 11
                 Layout.fillWidth: true
             }

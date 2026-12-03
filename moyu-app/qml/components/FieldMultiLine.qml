@@ -23,8 +23,8 @@ Item {
         id: labelText
         anchors.top: parent.top
         text: root.label
-        color: DK.Theme.muted
-        font.pixelSize: DK.Theme.scaledFont(root.dense ? 11 : 12)
+        color: AppTheme.muted
+        font.pixelSize: AppTheme.scaledFont(root.dense ? 11 : 12)
         font.weight: Font.DemiBold
     }
 
@@ -34,10 +34,10 @@ Item {
         anchors.topMargin: root.dense ? 6 : AppTheme.controlSpacing
         width: root.width
         height: root.fieldHeight
-        radius: root.dense ? 5 : AppTheme.cornerRadius
-        color: DK.Theme.inputBackground
+        radius: AppTheme.controlRadius
+        color: AppTheme.inputBackground
         border.width: input.activeFocus ? 1.5 : 1
-        border.color: input.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
+        border.color: input.activeFocus ? AppTheme.blue : AppTheme.borderStrong
 
         Flickable {
             id: textScroll
@@ -73,9 +73,9 @@ Item {
                                          contentHeight + topPadding + bottomPadding)
                 text: root.value
                 placeholderText: root.placeholder
-                color: DK.Theme.text
-                placeholderTextColor: DK.Theme.dim
-                font.pixelSize: DK.Theme.scaledFont(root.dense ? 11 : 13)
+                color: AppTheme.text
+                placeholderTextColor: AppTheme.dim
+                font.pixelSize: AppTheme.scaledFont(root.dense ? 11 : 13)
                 wrapMode: TextEdit.Wrap
                 verticalAlignment: TextEdit.AlignTop
                 selectByMouse: true
@@ -91,7 +91,7 @@ Item {
                         anchors.rightMargin: input.rightPadding
                         anchors.topMargin: input.topPadding
                         text: input.placeholderText
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font: input.font
                         visible: input.length === 0
                     }

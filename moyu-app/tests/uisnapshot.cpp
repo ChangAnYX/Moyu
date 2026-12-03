@@ -67,43 +67,53 @@ bool runModelSmoke(AppController &controller)
         ThemeStore theme(path);
         check(theme.config().value(QStringLiteral("themeId")).toString() == QLatin1String("dark"),
               "theme defaults to dark");
-        check(theme.config().value(QStringLiteral("cornerRadius")).toInt() == 8,
-              "theme defaults to an eight-pixel corner radius");
-        check(theme.setCornerRadius(13)
+        check(theme.config().value(QStringLiteral("schemaVersion")).toInt() == 3,
+              "theme uses the current schema");
+        check(theme.setMetric(QStringLiteral("designKit"), QStringLiteral("panelRadius"), 13)
+                  && theme.setMetric(QStringLiteral("designKit"), QStringLiteral("controlRadius"), 6)
                   && theme.setThemeId(QStringLiteral("light"))
-                  && theme.setColor(QStringLiteral("designKit"), QStringLiteral("blue"),
+                  && theme.setColor(QStringLiteral("designKit"), QStringLiteral("accentSurface"),
                                     QStringLiteral("#ABCDEF"))
                   && theme.setColor(QStringLiteral("app"),
                                     QStringLiteral("timelineEventSurface"),
                                     QStringLiteral("#123456"))
                   && theme.setMetric(QStringLiteral("designKit"),
-                                     QStringLiteral("buttonHeight"), 42)
+                                     QStringLiteral("motionFast"), 120)
                   && theme.flush(),
-              "theme writes corner radius, palette and overrides");
-        check(!theme.setCornerRadius(-1) && !theme.setCornerRadius(33)
+              "theme writes radii, palette and overrides");
+        check(!theme.setMetric(QStringLiteral("designKit"), QStringLiteral("panelRadius"), -1)
+                  && !theme.setMetric(QStringLiteral("designKit"), QStringLiteral("controlRadius"), 33)
                   && !theme.setColor(QStringLiteral("designKit"), QStringLiteral("unknown"),
                               QStringLiteral("#123456"))
-                  && !theme.setColor(QStringLiteral("designKit"), QStringLiteral("blue"),
+                  && !theme.setColor(QStringLiteral("designKit"), QStringLiteral("accentSurface"),
                                      QStringLiteral("invalid"))
                   && !theme.setMetric(QStringLiteral("designKit"),
+                                      QStringLiteral("buttonHeight"), 42)
+                  && !theme.setMetric(QStringLiteral("app"),
                                       QStringLiteral("fontScalePercent"), 10),
               "theme rejects invalid overrides");
         ThemeStore restored(path);
         const QVariantMap saved = restored.config();
-        check(saved.value(QStringLiteral("schemaVersion")).toInt() == 2
-                  && saved.value(QStringLiteral("cornerRadius")).toInt() == 13
+        check(saved.value(QStringLiteral("schemaVersion")).toInt() == 3
+                  && !saved.contains(QStringLiteral("cornerRadius"))
                   && !saved.contains(QStringLiteral("styleId"))
                   && saved.value(QStringLiteral("themeId")).toString() == QLatin1String("light")
                   && saved.value(QStringLiteral("designKit")).toMap()
                          .value(QStringLiteral("colors")).toMap()
-                         .value(QStringLiteral("blue")).toString() == QLatin1String("#abcdef")
+                         .value(QStringLiteral("accentSurface")).toString() == QLatin1String("#abcdef")
                   && saved.value(QStringLiteral("app")).toMap()
                          .value(QStringLiteral("colors")).toMap()
                          .value(QStringLiteral("timelineEventSurface")).toString()
                          == QLatin1String("#123456")
                   && saved.value(QStringLiteral("designKit")).toMap()
                          .value(QStringLiteral("metrics")).toMap()
-                         .value(QStringLiteral("buttonHeight")).toInt() == 42,
+                         .value(QStringLiteral("panelRadius")).toInt() == 13
+                  && saved.value(QStringLiteral("designKit")).toMap()
+                         .value(QStringLiteral("metrics")).toMap()
+                         .value(QStringLiteral("controlRadius")).toInt() == 6
+                  && saved.value(QStringLiteral("designKit")).toMap()
+                         .value(QStringLiteral("metrics")).toMap()
+                         .value(QStringLiteral("motionFast")).toInt() == 120,
               "theme persists across a restart");
         restored.resetColors();
         check(restored.config().value(QStringLiteral("designKit")).toMap()
@@ -112,12 +122,12 @@ bool runModelSmoke(AppController &controller)
                          .value(QStringLiteral("colors")).toMap().isEmpty()
                   && restored.config().value(QStringLiteral("designKit")).toMap()
                          .value(QStringLiteral("metrics")).toMap()
-                         .value(QStringLiteral("buttonHeight")).toInt() == 42,
+                         .value(QStringLiteral("panelRadius")).toInt() == 13,
               "reset colors keeps metric overrides");
         restored.resetOverrides();
         check(restored.config().value(QStringLiteral("designKit")).toMap()
                   .value(QStringLiteral("metrics")).toMap().isEmpty()
-                  && restored.config().value(QStringLiteral("cornerRadius")).toInt() == 13,
+                  && restored.config().value(QStringLiteral("themeId")).toString() == QLatin1String("light"),
               "reset overrides keeps theme selection");
         check(restored.flush(), "reset overrides are persisted");
 
@@ -125,40 +135,34 @@ bool runModelSmoke(AppController &controller)
         const bool opened = partial.open(QIODevice::WriteOnly | QIODevice::Truncate);
         check(opened, "partial theme test file opens");
         if (opened) {
-            partial.write(R"({"schemaVersion":2,"designKit":{"colors":{"blue":"#123456","unknown":"#ffffff"},"metrics":{"buttonHeight":39}}})");
+            partial.write(R"({"schemaVersion":3,"designKit":{"colors":{"neutralText":"#123456","unknown":"#ffffff"},"metrics":{"motionNormal":180,"buttonHeight":39}}})");
             partial.close();
             ThemeStore fallback(path);
             const QVariantMap loaded = fallback.config();
-            check(loaded.value(QStringLiteral("cornerRadius")).toInt() == 8
-                      && loaded.value(QStringLiteral("themeId")).toString() == QLatin1String("dark")
+            check(loaded.value(QStringLiteral("themeId")).toString() == QLatin1String("dark")
                       && loaded.value(QStringLiteral("designKit")).toMap()
                              .value(QStringLiteral("colors")).toMap().size() == 1
                       && loaded.value(QStringLiteral("designKit")).toMap()
                              .value(QStringLiteral("metrics")).toMap()
-                             .value(QStringLiteral("buttonHeight")).toInt() == 39,
+                             .value(QStringLiteral("motionNormal")).toInt() == 180
+                      && !loaded.value(QStringLiteral("designKit")).toMap()
+                              .value(QStringLiteral("metrics")).toMap()
+                              .contains(QStringLiteral("buttonHeight")),
                   "partial theme falls back to defaults and ignores unknown tokens");
         }
-        QFile legacy(path);
-        const bool legacyOpened = legacy.open(QIODevice::WriteOnly | QIODevice::Truncate);
-        check(legacyOpened, "legacy theme test file opens");
-        if (legacyOpened) {
-            legacy.write(R"({"schemaVersion":1,"styleId":"sharp","designKit":{"colors":{"blue":"#123456","background":"#010203"},"metrics":{"controlRadius":5,"sectionSpacing":19,"buttonHeight":42}}})");
-            legacy.close();
-            ThemeStore migrated(path);
-            const QVariantMap loaded = migrated.config();
-            check(loaded.value(QStringLiteral("schemaVersion")).toInt() == 2
-                      && loaded.value(QStringLiteral("cornerRadius")).toInt() == 5
-                      && !loaded.contains(QStringLiteral("styleId"))
-                      && loaded.value(QStringLiteral("designKit")).toMap()
-                             .value(QStringLiteral("colors")).toMap()
-                             .value(QStringLiteral("blue")).toString() == QLatin1String("#123456")
-                      && loaded.value(QStringLiteral("app")).toMap()
-                             .value(QStringLiteral("colors")).toMap()
-                             .value(QStringLiteral("background")).toString() == QLatin1String("#010203")
-                      && loaded.value(QStringLiteral("app")).toMap()
-                             .value(QStringLiteral("metrics")).toMap()
-                             .value(QStringLiteral("sectionSpacing")).toInt() == 19,
-                  "legacy theme migrates radius and application tokens");
+        QFile oldVersion(path);
+        const bool oldVersionOpened = oldVersion.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        check(oldVersionOpened, "old theme test file opens");
+        if (oldVersionOpened) {
+            oldVersion.write(R"({"schemaVersion":2,"themeId":"light"})");
+            oldVersion.close();
+            ThemeStore rejectedVersion(path);
+            check(!rejectedVersion.error().isEmpty()
+                      && rejectedVersion.config().value(QStringLiteral("themeId")).toString()
+                             == QLatin1String("dark")
+                      && rejectedVersion.setThemeId(QStringLiteral("light"))
+                      && !rejectedVersion.flush(),
+                  "old theme version is not read or overwritten");
         }
         QFile invalid(path);
         const bool invalidOpened = invalid.open(QIODevice::WriteOnly | QIODevice::Truncate);

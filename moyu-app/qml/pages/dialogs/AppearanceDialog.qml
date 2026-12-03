@@ -4,11 +4,13 @@ import QtQuick.Layouts
 import DesignKit as DK
 import MoyuApp
 DK.Popup {
+    modalScrimColor: AppTheme.scrim
+    modelessScrimColor: AppTheme.scrimModeless
     id: root
     objectName: "appearanceDialog"
     parent: QQC.Overlay.overlay
     width: Math.min(460, parent ? parent.width - 32 : 460)
-    height: Math.min(520, parent ? parent.height - 32 : 520)
+    height: Math.min(560, parent ? parent.height - 32 : 560)
     x: parent ? Math.round((parent.width - width) / 2) : 0
     y: parent ? Math.round((parent.height - height) / 2) : 0
     modal: true
@@ -22,37 +24,60 @@ DK.Popup {
             Text {
                 Layout.fillWidth: true
                 text: qsTr("外观设置")
-                color: DK.Theme.text
+                color: AppTheme.text
                 font.pixelSize: 17
                 font.bold: true
             }
             CompactButton { text: qsTr("完成"); onClicked: root.close() }
         }
 
-        Text { text: qsTr("圆角大小"); color: DK.Theme.muted; font.pixelSize: 12 }
+        Text { text: qsTr("面板圆角"); color: AppTheme.muted; font.pixelSize: 12 }
         QQC.TextField {
-            objectName: "appearanceCornerRadius"
+            objectName: "appearancePanelRadius"
             Layout.fillWidth: true
             implicitHeight: 36
-            text: String(AppTheme.cornerRadius)
-            color: DK.Theme.text
-            font.pixelSize: DK.Theme.scaledFont(12)
+            text: String(AppTheme.panelRadius)
+            color: AppTheme.text
+            font.pixelSize: AppTheme.scaledFont(12)
             inputMethodHints: Qt.ImhDigitsOnly
             validator: IntValidator { bottom: 0; top: 32 }
             onEditingFinished: {
                 if (acceptableInput)
-                    AppTheme.setCornerRadius(Number(text))
+                    AppTheme.setDesignMetric("panelRadius", Number(text))
                 else
-                    text = String(AppTheme.cornerRadius)
+                    text = String(AppTheme.panelRadius)
             }
             background: Rectangle {
-                color: DK.Theme.inputBackground
-                border.color: parent.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
-                radius: AppTheme.cornerRadius
+                color: AppTheme.inputBackground
+                border.color: parent.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+                radius: AppTheme.controlRadius
             }
         }
 
-        Text { text: qsTr("配色主题"); color: DK.Theme.muted; font.pixelSize: 12 }
+        Text { text: qsTr("小控件圆角"); color: AppTheme.muted; font.pixelSize: 12 }
+        QQC.TextField {
+            objectName: "appearanceControlRadius"
+            Layout.fillWidth: true
+            implicitHeight: 36
+            text: String(AppTheme.controlRadius)
+            color: AppTheme.text
+            font.pixelSize: AppTheme.scaledFont(12)
+            inputMethodHints: Qt.ImhDigitsOnly
+            validator: IntValidator { bottom: 0; top: 32 }
+            onEditingFinished: {
+                if (acceptableInput)
+                    AppTheme.setDesignMetric("controlRadius", Number(text))
+                else
+                    text = String(AppTheme.controlRadius)
+            }
+            background: Rectangle {
+                color: AppTheme.inputBackground
+                border.color: parent.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+                radius: AppTheme.controlRadius
+            }
+        }
+
+        Text { text: qsTr("配色主题"); color: AppTheme.muted; font.pixelSize: 12 }
         DK.ComboBox {
             id: themePicker
             objectName: "appearanceThemePicker"
@@ -62,17 +87,17 @@ DK.Popup {
             onActivated: index => AppTheme.setThemeId(index === 1 ? "light" : "dark")
         }
 
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: DK.Theme.border }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: AppTheme.border }
         Text {
             text: qsTr("自定义配色（#RRGGBB）")
-            color: DK.Theme.muted
+            color: AppTheme.muted
             font.pixelSize: 12
         }
         Repeater {
             model: [
-                { scope: "designKit", key: "blue", label: "强调色" },
-                { scope: "designKit", key: "background", label: "背景" },
-                { scope: "designKit", key: "text", label: "文字" },
+                { scope: "designKit", key: "accentSurface", label: "强调色" },
+                { scope: "app", key: "background", label: "背景" },
+                { scope: "designKit", key: "neutralText", label: "文字" },
                 { scope: "app", key: "timelineEventSurface", label: "事件卡片" }
             ]
             delegate: ColorField {
@@ -102,7 +127,7 @@ DK.Popup {
         Text {
             Layout.fillWidth: true
             text: qsTr("主题文件：") + AppTheme.filePath
-            color: DK.Theme.dim
+            color: AppTheme.dim
             font.pixelSize: 10
             elide: Text.ElideMiddle
         }

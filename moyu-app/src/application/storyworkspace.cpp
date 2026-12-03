@@ -1,5 +1,5 @@
 #include "appcontroller.h"
-#include "diagnostics/perftrace.h"
+#include "ui/diagnostics/perftrace.h"
 
 #include <QJsonDocument>
 #include <QUuid>

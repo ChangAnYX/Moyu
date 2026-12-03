@@ -27,14 +27,14 @@ Rectangle {
         hoverEnabled: true
         contentItem: Text {
             text: menuButton.text
-            color: DK.Theme.muted
+            color: AppTheme.muted
             font.pixelSize: 11
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
             radius: 0
-            color: menuButton.hovered || menuButton.menuVisible ? DK.Theme.panelHover : "transparent"
+            color: menuButton.hovered || menuButton.menuVisible ? AppTheme.panelHover : "transparent"
         }
     }
 
@@ -45,8 +45,8 @@ Rectangle {
         iconSize: 16
         background: Rectangle {
             radius: 0
-            color: actionButton.down || actionButton.hovered ? DK.Theme.panelHover
-                 : actionButton.selected ? DK.Theme.blueWash : "transparent"
+            color: actionButton.down || actionButton.hovered ? AppTheme.panelHover
+                 : actionButton.selected ? AppTheme.blueWash : "transparent"
         }
     }
 
@@ -72,7 +72,7 @@ Rectangle {
     //     anchors.right: parent.right
     //     anchors.bottom: parent.bottom
     //     height: 1
-    //     color: DK.Theme.border
+    //     color: AppTheme.border
     // }
 
     Row {
@@ -89,7 +89,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("墨")
-                color: DK.Theme.blue
+                color: AppTheme.blue
                 font.pixelSize: 19
                 font.bold: true
             }
@@ -128,31 +128,37 @@ Rectangle {
         height: 30
         spacing: 4
 
-        DK.IconButton {
+        TitleActionButton {
             id: backButton
             objectName: "titleBackButton"
             width: 30
             height: parent.height
             iconSize: 16
-            iconName: "chevronLeft"
+            iconName: "chevronLeftMed"
             hint: qsTr("返回")
             enabled: !root.welcomeVisible && !root.inboxVisible && WorkspaceCommands.canGoBack
             onClicked: WorkspaceCommands.goBack()
+            background: Rectangle {
+                radius: 5
+                color: backButton.down || backButton.hovered ? AppTheme.panelHover
+                                 : backButton.selected ? AppTheme.blueWash : "transparent"
+            }
         }
+
         Rectangle {
             id: commandBox
             width: commandArea.width - backButton.width - commandArea.spacing
             height: parent.height
             radius: 5
-            color: commandField.activeFocus ? DK.Theme.panelHover : DK.Theme.panelRaised
-            border.color: commandField.activeFocus ? DK.Theme.blue : DK.Theme.borderStrong
+            color: commandField.activeFocus ? AppTheme.panelHover : AppTheme.panelRaised
+            border.color: commandField.activeFocus ? AppTheme.blue : AppTheme.borderStrong
 
             Text {
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("⌕")
-                color: DK.Theme.muted
+                color: AppTheme.muted
                 font.pixelSize: 20
             }
             QQC.TextField {
@@ -163,8 +169,8 @@ Rectangle {
                 rightPadding: 60
                 topPadding: 0
                 bottomPadding: 0
-                color: DK.Theme.text
-                placeholderTextColor: DK.Theme.muted
+                color: AppTheme.text
+                placeholderTextColor: AppTheme.muted
                 placeholderText: root.inboxVisible ? qsTr("灵感收件箱  ·  搜索命令")
                                  : root.welcomeVisible ? qsTr("欢迎页  ·  搜索命令")
                                  : AppController.module === "ideas" ? "全局收件箱  ·  灵感"
@@ -191,7 +197,7 @@ Rectangle {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Ctrl+K")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
                 visible: !commandField.activeFocus && commandField.text.length === 0
             }

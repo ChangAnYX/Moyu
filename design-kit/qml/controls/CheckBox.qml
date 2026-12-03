@@ -12,21 +12,24 @@ T.CheckBox {
         implicitHeight: 17
         x: control.leftPadding
         y: (control.height - height) / 2
-        radius: Math.min(Theme.radius, 4)
-        color: control.checked ? Theme.blue : Theme.panelRaised
+        radius: Math.min(Theme.controlRadius, 4)
+        color: !control.enabled ? (control.checked ? Theme.accentDisabled : Theme.neutralDisabled)
+               : control.checked ? Theme.accentSurface
+               : control.down ? Theme.neutralPressed
+               : control.hovered ? Theme.neutralHover : Theme.neutralSurface
         border.width: control.checked ? 0 : 1
-        border.color: Theme.borderStrong
+        border.color: Theme.neutralBorder
         Text {
             anchors.centerIn: parent
             text: "✓"
-            color: Theme.primaryText
-            font.pixelSize: Theme.scaledFont(12)
+            color: control.enabled ? Theme.accentText : Theme.accentTextDisabled
+            font.pixelSize: 12
             visible: control.checked
         }
     }
     contentItem: Text {
         text: control.text
-        color: control.enabled ? Theme.text : Theme.dim
+        color: control.enabled ? Theme.neutralText : Theme.neutralTextDisabled
         font: control.font
         verticalAlignment: Text.AlignVCenter
         leftPadding: control.indicator.width + control.spacing

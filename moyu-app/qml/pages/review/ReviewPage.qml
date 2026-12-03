@@ -45,7 +45,7 @@ Item {
                     {
                         title: "草稿",
                         count: AppController.draftCount,
-                        color: DK.Theme.blue
+                        color: AppTheme.blue
                     },
                     {
                         title: "待审阅",
@@ -79,7 +79,7 @@ Item {
                         }
                         Text {
                             text: modelData.title
-                            color: DK.Theme.muted
+                            color: AppTheme.muted
                             font.pixelSize: 10
                         }
                     }
@@ -100,7 +100,7 @@ Item {
                     RowLayout {
                         Text {
                             text: qsTr("章节进度")
-                            color: DK.Theme.text
+                            color: AppTheme.text
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -109,7 +109,7 @@ Item {
                         }
                         Text {
                             text: AppController.chapterCount + " 章"
-                            color: DK.Theme.dim
+                            color: AppTheme.dim
                             font.pixelSize: 10
                         }
                     }
@@ -128,15 +128,15 @@ Item {
                             required property string status
                             width: reviewChapters.width
                             height: 64
-                            radius: AppTheme.cornerRadius
-                            color: itemId === AppController.selectedChapterId ? DK.Theme.blueWash : reviewMouse.containsMouse ? DK.Theme.panelRaised : "transparent"
+                            radius: AppTheme.panelRadius
+                            color: itemId === AppController.selectedChapterId ? AppTheme.blueWash : reviewMouse.containsMouse ? AppTheme.panelRaised : "transparent"
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 9
                                 spacing: 10
                                 Text {
                                     text: String(number).padStart(2, "0")
-                                    color: DK.Theme.blue
+                                    color: AppTheme.blue
                                     font.pixelSize: 13
                                     font.bold: true
                                 }
@@ -145,7 +145,7 @@ Item {
                                     spacing: 4
                                     Text {
                                         text: title
-                                        color: DK.Theme.text
+                                        color: AppTheme.text
                                         font.pixelSize: 11
                                         font.bold: true
                                         elide: Text.ElideRight
@@ -153,14 +153,14 @@ Item {
                                     }
                                     Text {
                                         text: subtitle
-                                        color: DK.Theme.dim
+                                        color: AppTheme.dim
                                         font.pixelSize: 9
                                         Layout.fillWidth: true
                                     }
                                 }
                                 Text {
                                     text: status
-                                    color: status === "已定稿" ? AppTheme.mint : status === "待审阅" ? AppTheme.amber : DK.Theme.dim
+                                    color: status === "已定稿" ? AppTheme.mint : status === "待审阅" ? AppTheme.amber : AppTheme.dim
                                     font.pixelSize: 9
                                 }
                             }
@@ -187,13 +187,13 @@ Item {
                             spacing: 3
                             Text {
                                 text: qsTr("第 ") + (AppController.currentChapterNumber || "—") + " 章 · " + AppController.chapterTitle
-                                color: DK.Theme.text
+                                color: AppTheme.text
                                 font.pixelSize: 14
                                 font.bold: true
                             }
                             Text {
                                 text: qsTr("状态由作者手动设置；临近的自动记录会合并。")
-                                color: DK.Theme.dim
+                                color: AppTheme.dim
                                 font.pixelSize: 10
                             }
                         }
@@ -212,7 +212,7 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
-                        color: DK.Theme.border
+                        color: AppTheme.border
                     }
                     RowLayout {
                         Layout.fillWidth: true
@@ -260,8 +260,8 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 8
                                     Layout.preferredHeight: 8
-                                    radius: Math.min(AppTheme.cornerRadius, height / 2)
-                                    color: kind === "milestone" ? AppTheme.amber : DK.Theme.blue
+                                    radius: Math.min(AppTheme.controlRadius, height / 2)
+                                    color: kind === "milestone" ? AppTheme.amber : AppTheme.blue
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -269,7 +269,7 @@ Item {
                                     spacing: 4
                                     Text {
                                         text: (kind === "milestone" ? "☆ " : "") + title
-                                        color: DK.Theme.text
+                                        color: AppTheme.text
                                         font.pixelSize: 11
                                         font.bold: true
                                         Layout.fillWidth: true
@@ -277,7 +277,7 @@ Item {
                                     }
                                     Text {
                                         text: subtitle + " · " + record.wordCount + " 字"
-                                        color: DK.Theme.dim
+                                        color: AppTheme.dim
                                         font.pixelSize: 9
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
@@ -320,7 +320,7 @@ Item {
                         text: AppController.importantVersionsOnly
                               ? "还没有重要版本，可标记当前版本或给记录命名。"
                               : "编辑正文后会出现版本记录。"
-                        color: DK.Theme.muted
+                        color: AppTheme.muted
                         font.pixelSize: 11
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap

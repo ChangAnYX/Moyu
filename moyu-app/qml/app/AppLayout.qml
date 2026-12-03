@@ -518,7 +518,7 @@ Item {
                     anchors.centerIn: parent
                     visible: projectLoader.status !== Loader.Ready
                     text: qsTr("正在打开…")
-                    color: DK.Theme.dim
+                    color: AppTheme.dim
                     font.pixelSize: 12
                 }
             }
@@ -552,7 +552,7 @@ Item {
                         height: 48
                         radius: 1
                         color: resizeArea.containsMouse || resizeArea.pressed
-                               ? DK.Theme.blue : DK.Theme.borderStrong
+                               ? AppTheme.blue : AppTheme.borderStrong
                     }
                     MouseArea {
                         id: resizeArea

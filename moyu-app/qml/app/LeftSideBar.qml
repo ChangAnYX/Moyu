@@ -8,6 +8,15 @@ import DesignKit as DK
 DK.LeftSideBar {
     id: root
     objectName: "leftSideBar"
+
+    surfaceColor: AppTheme.sidebar
+    selectedColor: AppTheme.blue
+    selectedTextColor: AppTheme.primaryText
+    textColor: AppTheme.muted
+    leadingColor: AppTheme.dim
+    hoverColor: AppTheme.panelHover
+    border.color: AppTheme.border
+
     required property int activeIndex
     signal moduleSelected(string module)
 
@@ -36,7 +45,7 @@ DK.LeftSideBar {
                     anchors.fill: parent
                     visible: !root.compact
                     text: AppController.projectTitle
-                    color: DK.Theme.text
+                    color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
                     elide: Text.ElideRight
@@ -46,7 +55,7 @@ DK.LeftSideBar {
                     anchors.centerIn: parent
                     visible: root.compact
                     text: AppController.projectTitle.length > 0 ? AppController.projectTitle.charAt(0) : "墨"
-                    color: DK.Theme.blue
+                    color: AppTheme.blue
                     font.pixelSize: 16
                     font.bold: true
                 }
@@ -55,7 +64,7 @@ DK.LeftSideBar {
                 text: qsTr("创作流程  /  WORKFLOW")
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
                 font.letterSpacing: 1.1
                 opacity: root.compact ? 0 : 1
@@ -74,13 +83,13 @@ DK.LeftSideBar {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: DK.Theme.borderStrong
+                color: AppTheme.borderStrong
             }
             Text {
                 Layout.fillWidth: true
                 visible: !root.compact
                 text: qsTr("独立空间  /  INBOX")
-                color: DK.Theme.dim
+                color: AppTheme.dim
                 font.pixelSize: 10
             }
             Rectangle {
@@ -88,10 +97,10 @@ DK.LeftSideBar {
                 objectName: "sidebar-nav-ideas"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
-                radius: AppTheme.cornerRadius
+                radius: AppTheme.controlRadius
                 readonly property bool selected: AppController.module === "ideas"
-                color: selected ? DK.Theme.blue
-                     : ideasHover.hovered ? DK.Theme.panelHover : "transparent"
+                color: selected ? AppTheme.blue
+                     : ideasHover.hovered ? AppTheme.panelHover : "transparent"
                 Behavior on color { ColorAnimation { duration: DK.Theme.motionNormal } }
                 DK.Icon {
                     x: root.compact ? 0 : 12
@@ -99,7 +108,7 @@ DK.LeftSideBar {
                     height: parent.height
                     name: "lightbulb"
                     size: 16
-                    color: ideasNav.selected ? DK.Theme.primaryText : DK.Theme.dim
+                    color: ideasNav.selected ? AppTheme.primaryText : AppTheme.dim
                 }
                 Text {
                     x: 48
@@ -107,7 +116,7 @@ DK.LeftSideBar {
                     height: parent.height
                     visible: !root.compact
                     text: qsTr("灵感收件箱")
-                    color: ideasNav.selected ? DK.Theme.primaryText : DK.Theme.muted
+                    color: ideasNav.selected ? AppTheme.primaryText : AppTheme.muted
                     font.pixelSize: 13
                     font.weight: ideasNav.selected ? Font.DemiBold : Font.Normal
                     verticalAlignment: Text.AlignVCenter

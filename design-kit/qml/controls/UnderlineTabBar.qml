@@ -49,8 +49,8 @@ Item {
                 contentItem: Text {
                     id: label
                     text: tab.text
-                    color: root.currentIndex === tab.index ? Theme.text : Theme.muted
-                    font.pixelSize: Theme.scaledFont(12)
+                    color: root.currentIndex === tab.index ? Theme.neutralText : Theme.neutralTextMuted
+                    font.pixelSize: 12
                     font.bold: true
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
@@ -62,7 +62,7 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: 2
-                    color: Theme.blue
+                    color: Theme.accentSurface
                     visible: !selectionLine.ready && root.currentIndex === tab.index
                 }
             }
@@ -77,7 +77,7 @@ Item {
         y: tabs.y + root.tabHeight - height
         width: Math.max(0, rightEdge - leftEdge)
         height: 2
-        color: Theme.blue
+        color: Theme.accentSurface
 
         readonly property real targetX: tabs.x + (root.selectedTab ? root.selectedTab.x : 0)
         readonly property real targetRight: targetX + (root.selectedTab ? root.selectedTab.width : 0)

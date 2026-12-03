@@ -15,16 +15,16 @@ T.TextArea {
     implicitHeight: Math.max(36, contentHeight + topPadding + bottomPadding, _resizedHeight)
     padding: 9
     wrapMode: TextEdit.Wrap
-    color: Theme.text
-    placeholderTextColor: Theme.dim
-    selectionColor: Theme.blueWash
-    selectedTextColor: Theme.text
+    color: enabled ? Theme.neutralText : Theme.neutralTextDisabled
+    placeholderTextColor: Theme.neutralTextDisabled
+    selectionColor: Theme.neutralPressed
+    selectedTextColor: Theme.neutralText
 
     background: Rectangle {
-        color: Theme.panel
-        radius: Theme.radius
+        color: control.enabled ? Theme.neutralSurface : Theme.neutralDisabled
+        radius: Theme.controlRadius
         border.width: control.activeFocus ? 1.5 : 1
-        border.color: control.activeFocus ? Theme.blue : Theme.borderStrong
+        border.color: control.activeFocus ? Theme.accentSurface : Theme.neutralBorder
         Text {
             anchors.fill: parent
             anchors.margins: control.padding
@@ -73,7 +73,7 @@ T.TextArea {
             anchors.centerIn: parent
             name: "gripperResize"
             size: 12
-            color: Theme.dim
+            color: Theme.neutralTextDisabled
             opacity: resizeHandle.containsMouse ? 0.9 : 0.6
         }
     }

@@ -35,13 +35,13 @@ Rectangle {
                 visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
                 text: qsTr("创建关系类型不等于确认剧情变化；起点不存在的关系需在变化记录中建立。")
-                color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
             }
             RowLayout {
                 visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
                 DK.ComboBox { id: fromPicker; Layout.fillWidth: true; model: root.nodes; textRole: "title"; valueRole: "key" }
-                DK.Icon { name: "chevronRight"; color: DK.Theme.dim; size: 12 }
+                DK.Icon { name: "chevronRight"; color: AppTheme.dim; size: 12 }
                 DK.ComboBox { id: toPicker; Layout.fillWidth: true; model: root.nodes; textRole: "title"; valueRole: "key" }
             }
             DK.ComboBox {

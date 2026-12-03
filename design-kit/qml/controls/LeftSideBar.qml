@@ -19,12 +19,12 @@ Rectangle {
     property int indicatorHeight: 22
     property string itemObjectNamePrefix: ""
     property string indicatorObjectName: ""
-    property color surfaceColor: Theme.sidebar
-    property color selectedColor: Theme.blue
-    property color selectedTextColor: Theme.primaryText
-    property color textColor: Theme.muted
-    property color leadingColor: Theme.dim
-    property color hoverColor: Theme.panelHover
+    property color surfaceColor: Theme.neutralSurface
+    property color selectedColor: Theme.accentSurface
+    property color selectedTextColor: Theme.accentText
+    property color textColor: Theme.neutralTextMuted
+    property color leadingColor: Theme.neutralTextDisabled
+    property color hoverColor: Theme.neutralHover
     property Component headerContent: null
     property Component footerContent: null
     signal itemActivated(string itemId, int index)
@@ -36,7 +36,7 @@ Rectangle {
 
     clip: true
     color: surfaceColor
-    border.color: Theme.border
+    border.color: Theme.neutralBorder
 
     ColumnLayout {
         anchors.fill: parent
@@ -80,12 +80,9 @@ Rectangle {
                                     ? root.itemObjectNamePrefix + String(modelData.id) : ""
                         width: navigationSlot.width
                         height: root.itemHeight
-                        radius: Theme.radius
+                        radius: Theme.controlRadius
                         color: selected ? root.selectedColor : "transparent"
                         scale: navigationTap.pressed ? 0.97 : 1
-                        Behavior on color {
-                            ColorAnimation { duration: Math.round(Theme.motionNormal * 0.75) }
-                        }
                         Behavior on scale {
                             NumberAnimation {
                                 duration: Math.round(Theme.motionFast * 0.9)
@@ -118,7 +115,7 @@ Rectangle {
                             text: navigationItem.modelData.leadingText === undefined
                                   ? "" : String(navigationItem.modelData.leadingText)
                             color: navigationItem.selected ? root.selectedTextColor : root.textColor
-                            font.pixelSize: Theme.scaledFont(13)
+                            font.pixelSize: 13
                             font.weight: navigationItem.selected ? Font.DemiBold : Font.Normal
                             verticalAlignment: Text.AlignVCenter
                             opacity: root.compact ? 0 : 1

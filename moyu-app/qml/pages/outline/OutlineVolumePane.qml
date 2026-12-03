@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 Panel {
     id: root
     property string selectedVolumeId: ""
@@ -13,6 +14,7 @@ Panel {
     signal chapterEditRequested
     Layout.fillWidth: true
     Layout.fillHeight: true
+
     DK.ScrollView {
         id: volumeScroll
         scrollBarEdgeItem: root
@@ -42,6 +44,7 @@ Panel {
                     Layout.fillWidth: true
                 }
                 CompactButton {
+                    primary: true
                     iconName: "add"
                     text: qsTr("新增卷")
                     onClicked: AppController.requestForm("volume", "")
@@ -51,12 +54,11 @@ Panel {
                     onClicked: AppController.requestConfirm("remove-volume", root.selectedVolumeId)
                 }
             }
-            Rectangle {
+            Panel {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 296
-                radius: AppTheme.cornerRadius
-                color: DK.Theme.panelRaised
-                border.color: DK.Theme.borderStrong
+                color: AppTheme.panelRaised
+                border.color: AppTheme.borderStrong
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 15
@@ -79,7 +81,7 @@ Panel {
                     }
                     Text {
                         text: qsTr("章节可在章节大纲页调整；章节号全书连续。")
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font.pixelSize: 10
                     }
                 }
@@ -90,13 +92,13 @@ Panel {
                     spacing: 2
                     Text {
                         text: qsTr("本卷章节")
-                        color: DK.Theme.text
+                        color: AppTheme.text
                         font.pixelSize: 13
                         font.bold: true
                     }
                     Text {
                         text: qsTr("章节正文由章节大纲生成并绑定")
-                        color: DK.Theme.dim
+                        color: AppTheme.dim
                         font.pixelSize: 10
                     }
                 }
@@ -112,7 +114,7 @@ Panel {
             }
             Repeater {
                 model: AppController.chapters()
-                delegate: Rectangle {
+                delegate: Panel {
                     id: chapterCard
                     required property string itemId
                     required property string title
@@ -122,16 +124,15 @@ Panel {
                     visible: volume === root.selectedVolume.title
                     Layout.fillWidth: true
                     Layout.preferredHeight: visible ? 58 : 0
-                    radius: AppTheme.cornerRadius
-                    color: DK.Theme.panelRaised
-                    border.color: DK.Theme.borderStrong
+                    color: AppTheme.panelRaised
+                    border.color: AppTheme.borderStrong
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 9
                         spacing: 12
                         Text {
                             text: String(chapterCard.number).padStart(2, "0")
-                            color: DK.Theme.blue
+                            color: AppTheme.blue
                             font.pixelSize: 11
                             font.bold: true
                         }
@@ -140,13 +141,13 @@ Panel {
                             spacing: 2
                             Text {
                                 text: chapterCard.title
-                                color: DK.Theme.text
+                                color: AppTheme.text
                                 font.pixelSize: 12
                                 font.bold: true
                             }
                             Text {
                                 text: chapterCard.record.summary || "补充章节内容与节拍"
-                                color: DK.Theme.dim
+                                color: AppTheme.dim
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true

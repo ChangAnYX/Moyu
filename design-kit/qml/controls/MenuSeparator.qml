@@ -9,7 +9,7 @@ T.MenuSeparator {
     bottomPadding: 5
     contentItem: Rectangle {
         implicitHeight: 1
-        color: Theme.border
+        color: Theme.neutralBorder
     }
 }
 
