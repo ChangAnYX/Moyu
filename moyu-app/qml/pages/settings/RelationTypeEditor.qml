@@ -26,10 +26,9 @@ Rectangle {
             anchors.top: parent.top
             anchors.margins: 13
             spacing: 9
-            DK.Button {
+            CompactButton {
                 iconName: root.viewIndex === RelationTypeEditor.Expanded ? "chevronDown" : "chevronRight"
                 text: qsTr("建立关系类型")
-                compact: true
                 onClicked: root.toggleRequested()
             }
             Text {
@@ -64,9 +63,9 @@ Rectangle {
                 placeholderText: qsTr("关系背景说明")
             }
             DK.CheckBox { id: initiallyActive; visible: root.viewIndex === RelationTypeEditor.Expanded; text: qsTr("故事起点已存在") }
-            DK.Button {
+            CompactButton {
                 visible: root.viewIndex === RelationTypeEditor.Expanded
-                text: qsTr("创建关系类型"); primary: true; compact: true
+                text: qsTr("创建关系类型"); primary: true;
             onClicked: {
                 const from = root.nodes[fromPicker.currentIndex]
                 const to = root.nodes[toPicker.currentIndex]

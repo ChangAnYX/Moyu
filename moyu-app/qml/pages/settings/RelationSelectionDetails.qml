@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
+import MoyuApp
 import DesignKit as DK
 
-    Rectangle {
+Rectangle {
     id: root
     property var nodes: []
     property var activeEdges: []
@@ -73,19 +74,17 @@ import DesignKit as DK
                     }
                 }
             }
-            DK.Button {
+            CompactButton {
                 visible: !!root.selectedRelation && !!root.selectedState.lastNode
                 text: qsTr("来源 · ") + root.sourceLabel
-                compact: true
                 onClicked: root.sourceRequested(root.selectedState.lastNode.chapterId, root.selectedState.lastNode.id)
             }
             Repeater {
                 model: root.selectedRelation ? root.relationEvents : []
-                delegate: DK.Button {
+                delegate: CompactButton {
                     required property var modelData
                     Layout.fillWidth: true
                     text: qsTr("第 ") + modelData.chapterNumber + " 章 · " + modelData.title
-                    compact: true
                     onClicked: root.eventSelected(modelData.id)
                 }
             }
@@ -97,10 +96,9 @@ import DesignKit as DK
                           || (relation.toType + ":" + relation.to === root.selectedNodeKey)).length + " 条" : ""
                 color: DK.Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
             }
-            DK.Button {
+            CompactButton {
                 visible: !!root.selectedNode
                 text: root.selectedNode && root.selectedNode.type === "character" ? "打开人物卡" : "打开世界设定"
-                compact: true
                 onClicked: if (root.selectedNode) root.nodeOpenRequested(root.selectedNode.type, root.selectedNode.id)
             }
             GridLayout {

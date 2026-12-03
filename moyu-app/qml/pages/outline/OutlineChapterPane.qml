@@ -37,10 +37,9 @@ RowLayout {
                     font.bold: true
                     Layout.fillWidth: true
                 }
-                DK.Button {
+                CompactButton {
                     iconName: "add"
                     text: root.width < 1000 ? qsTr("新建") : qsTr("新建章节大纲")
-                    compact: true
                     primary: true
                     onClicked: AppController.requestForm("chapter", root.selectedVolumeId)
                 }
@@ -72,10 +71,9 @@ RowLayout {
                     onActivated: AppController.setChapterVolumeFilter(currentText)
                     borderWidth: 1
                 }
-                DK.Button {
+                CompactButton {
                     text: qsTr("定位当前章")
                     Layout.preferredHeight: 32
-                    compact: true
                     onClicked: {
                         chapterSearch.clear();
                         const row = AppController.revealSelectedChapterInOutline();
@@ -352,10 +350,9 @@ RowLayout {
                     font.pixelSize: 10
                 }
             }
-            DK.Button {
+            CompactButton {
                 text: root.indexView === OutlineChapterPane.Collapsed
                       ? qsTr("展开章节目录") : qsTr("收起章节目录")
-                compact: true
                 Layout.preferredHeight: 27
                 onClicked: root.indexView = root.indexView === OutlineChapterPane.Expanded
                            ? OutlineChapterPane.Collapsed : OutlineChapterPane.Expanded
@@ -439,12 +436,11 @@ RowLayout {
                     font.pixelSize: 11
                     wrapMode: Text.Wrap
                 }
-                DK.Button {
+                CompactButton {
                     objectName: "outlineCastPicker"
                     text: qsTr("选择人物 / 临时角色")
                     Layout.preferredHeight: 32
                     Layout.fillWidth: true
-                    compact: true
                     enabled: !!root.selectedChapter.id
                     onClicked: AppController.requestCastDialog(root.selectedChapter.id)
                 }

@@ -13,6 +13,7 @@
 #include "models/listmodel.h"
 #include "models/filteredlistmodel.h"
 #include "storytimeline.h"
+#include "store/Store.h"
 
 class QQmlEngine;
 class QJSEngine;
@@ -88,6 +89,7 @@ private:
     Q_PROPERTY(int ideaCount READ ideaCount NOTIFY ideasChanged)
 public:
     explicit AppController(QObject *parent = nullptr);
+    ~AppController() override;
     QString module() const;
     Module currentModule() const { return m_module; }
     int moduleIndex() const;
@@ -357,7 +359,7 @@ private:
     void rebuildSelectedRelations();
     int countChaptersWithStatus(const QString &status) const;
     void flushChapterBody();
-    void saveWorkspace(); void loadWorkspace(const QString &projectId);
+    bool saveWorkspace(); void loadWorkspace(const QString &projectId);
     void loadIdeas(); void persistIdeas() const;
     void refreshProjectModel();
     int activeProjectCount() const;
@@ -386,6 +388,9 @@ private:
     };
     QVariantMap m_project; QVector<QVariantMap> m_projectStore; Module m_module = ProjectModule;
     QHash<QString, ProjectWorkspace> m_workspaces;
+    Store m_store;
+    bool m_databaseMode = false;
+    bool m_loadingWorkspace = false;
     QHash<QString, QVector<QVariantMap>> m_versionStore;
     QString m_selectedChapterId, m_selectedCharacterId, m_candidate; bool m_railVisible = true, m_aiVisible = false;
     OutlineDrawerState m_outlineDrawerState = DrawerClosed;

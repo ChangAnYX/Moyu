@@ -27,7 +27,7 @@ const QSet<QString> &designColors()
 const QSet<QString> &designMetrics()
 {
     static const QSet<QString> keys = {
-        "panelPadding", "buttonHeight", "compactButtonHeight", "menuItemHeight",
+        "panelPadding", "buttonHeight", "menuItemHeight",
         "scrollbarWidth", "motionFast", "motionNormal", "motionSlow",
         "fontScalePercent"
     };
@@ -49,7 +49,7 @@ const QSet<QString> &appColors()
 const QSet<QString> &appMetrics()
 {
     static const QSet<QString> keys = {
-        "panelPadding", "controlSpacing", "sectionSpacing", "pageMargin",
+        "panelPadding", "compactButtonHeight", "controlSpacing", "sectionSpacing", "pageMargin",
         "pageSpacing", "pageHeaderHeight", "pageHeaderSpacing",
         "timelineRowHeight", "timelinePointWidth"
     };
@@ -129,6 +129,13 @@ QVariantMap normalized(const QVariantMap &source)
         result.insert(QStringLiteral("themeId"), theme);
 
     QVariantMap incomingApp = source.value(QStringLiteral("app")).toMap();
+    QVariantMap incomingAppMetrics = incomingApp.value(QStringLiteral("metrics")).toMap();
+    if (!incomingAppMetrics.contains(QStringLiteral("compactButtonHeight"))
+        && legacyMetrics.contains(QStringLiteral("compactButtonHeight"))) {
+        incomingAppMetrics.insert(QStringLiteral("compactButtonHeight"),
+                                  legacyMetrics.value(QStringLiteral("compactButtonHeight")));
+        incomingApp.insert(QStringLiteral("metrics"), incomingAppMetrics);
+    }
     if (legacy) {
         for (const QString key : appColors()) {
             QVariantMap colors = incomingApp.value(QStringLiteral("colors")).toMap();

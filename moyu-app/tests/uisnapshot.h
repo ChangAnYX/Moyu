@@ -12,6 +12,8 @@ void runUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
 void runWelcomeUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                        AppController &controller, const QString &outputDirectory,
                        int &exitCode);
+void runWelcomeRapidOpenSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
+                              AppController &controller, int &exitCode);
 void runStoryUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                      AppController &controller, const QString &outputDirectory,
                      int &exitCode);

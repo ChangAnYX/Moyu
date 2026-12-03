@@ -18,8 +18,16 @@ Item {
     readonly property var characters: revision >= 0 && scene
         ? AppController.sceneCastChoices(chapterId, selectedSceneId) : []
     readonly property var relations: revision >= 0 ? AppController.relationTypes() : []
-    readonly property var sceneEvents: revision >= 0 && scene
-        ? AppController.storyEvents().filter(event => event.chapterId === chapterId && event.sceneId === selectedSceneId) : []
+    readonly property var chapterEvents: revision >= 0 && chapterId
+        ? AppController.storyEvents().filter(event => event.chapterId === chapterId) : []
+    readonly property var sceneEvents: scene
+        ? chapterEvents.filter(event => event.sceneId === selectedSceneId) : []
+    readonly property var sceneEventCounts: {
+        const counts = ({})
+        for (const event of chapterEvents)
+            counts[event.sceneId] = (counts[event.sceneId] || 0) + 1
+        return counts
+    }
     onChapterIdChanged: selectedSceneId = scenes.length ? scenes[0].id : ""
     onScenesChanged: if (selectedSceneId && !scenes.some(item => item.id === selectedSceneId))
         selectedSceneId = scenes.length ? scenes[0].id : ""
@@ -87,7 +95,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: (modelData.castIds || []).length + " 人登场 · " + (modelData.beats || []).length
-                                      + " 个节拍 · " + AppController.storyEvents().filter(event => event.chapterId === root.chapterId && event.sceneId === modelData.id).length + " 件已确认事件"
+                                      + " 个节拍 · " + (root.sceneEventCounts[modelData.id] || 0) + " 件已确认事件"
                                 color: DK.Theme.dim; font.pixelSize: 9; elide: Text.ElideRight
                             }
                         }
@@ -95,9 +103,9 @@ Item {
                     }
                 }
             }
-            DK.Button {
+            CompactButton {
                 objectName: "sceneAdd"
-                iconName: "add"; text: qsTr("添加场景"); compact: true
+                iconName: "add"; text: qsTr("添加场景");
                 enabled: !!root.chapterId
                 Layout.leftMargin: 20
                 onClicked: root.selectedSceneId = AppController.addScene(root.chapterId)
@@ -127,14 +135,14 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Text { Layout.fillWidth: true; text: qsTr("场景 ") + (root.scenes.findIndex(item => item.id === root.selectedSceneId) + 1); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
-                    DK.Button {
+                    CompactButton {
                         visible: !!root.scene
-                        iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化"); compact: true
+                        iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化");
                         onClicked: root.recordChange(root.selectedSceneId, "")
                     }
-                    DK.Button {
+                    CompactButton {
                         visible: !!root.scene
-                        text: qsTr("移除"); compact: true
+                        text: qsTr("移除");
                         onClicked: AppController.removeScene(root.chapterId, root.selectedSceneId)
                     }
                 }
@@ -202,13 +210,13 @@ Item {
                             text: modelData.text || ""
                             onTextEdited: AppController.updateBeat(root.chapterId, root.selectedSceneId, modelData.id, text)
                         }
-                        DK.Button { text: qsTr("记变化"); compact: true; onClicked: root.recordChange(root.selectedSceneId, modelData.id) }
-                        DK.Button { iconName: "up"; compact: true; Layout.preferredWidth: 28; enabled: index > 0; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
-                        DK.Button { iconName: "down"; compact: true; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
-                        DK.Button { iconName: "cancel"; compact: true; onClicked: AppController.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
+                        CompactButton { text: qsTr("记变化"); onClicked: root.recordChange(root.selectedSceneId, modelData.id) }
+                        CompactButton { iconName: "up"; Layout.preferredWidth: 28; enabled: index > 0; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
+                        CompactButton { iconName: "down"; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
+                        CompactButton { iconName: "cancel"; onClicked: AppController.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
                     }
                 }
-                DK.Button { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); compact: true; onClicked: AppController.addBeat(root.chapterId, root.selectedSceneId) }
+                CompactButton { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); onClicked: AppController.addBeat(root.chapterId, root.selectedSceneId) }
                 Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
                 ColumnLayout {
                     visible: !!root.scene
@@ -243,7 +251,7 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text { Layout.fillWidth: true; text: qsTr("互动 ") + (interactionRow.index + 1); color: DK.Theme.text; font.pixelSize: 10; font.bold: true }
-                                DK.Button { text: qsTr("移除"); compact: true; onClicked: AppController.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
+                                CompactButton { text: qsTr("移除"); onClicked: AppController.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
                             }
                             QQC.TextField {
                                 Layout.fillWidth: true
@@ -294,9 +302,9 @@ Item {
                         }
                     }
                 }
-                DK.Button {
+                CompactButton {
                     visible: !!root.scene
-                    iconName: "add"; text: qsTr("添加互动"); compact: true
+                    iconName: "add"; text: qsTr("添加互动");
                     onClicked: AppController.addInteraction(root.chapterId, root.selectedSceneId)
                 }
                 Text {
@@ -337,9 +345,9 @@ Item {
                         model: root.scene ? [{ id: "", label: "场景位置" }].concat((root.scene.beats || []).map(beat => ({ id: beat.id, label: beat.text }))) : []
                         textRole: "label"; valueRole: "id"
                     }
-                    DK.Button {
+                    CompactButton {
                         objectName: "sceneRecordChange"
-                        iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化"); compact: true; primary: true
+                        iconName: "chevronRight"; iconOnRight: true; text: qsTr("在此记录变化"); primary: true
                         onClicked: root.recordChange(root.selectedSceneId, beatPicker.currentValue || "")
                     }
                 }

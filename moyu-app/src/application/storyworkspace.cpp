@@ -1,11 +1,36 @@
 #include "appcontroller.h"
 #include "diagnostics/perftrace.h"
 
+#include <QJsonDocument>
 #include <QUuid>
 #include <algorithm>
 
 namespace {
 QString uid() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
+
+QString targetId(const QVariantMap &effect)
+{
+    for (const QString &key : {QStringLiteral("target_id"), QStringLiteral("charId"),
+                               QStringLiteral("loreId"), QStringLiteral("relationId"),
+                               QStringLiteral("itemId"), QStringLiteral("capabilityId"),
+                               QStringLiteral("subjectId")}) {
+        const QString id = effect.value(key).toString();
+        if (!id.isEmpty()) return id;
+    }
+    return {};
+}
+
+QVector<QVariantMap> eventEffectRows(const QVariantList &effects)
+{
+    QVector<QVariantMap> rows;
+    for (const QVariant &value : effects) {
+        const QVariantMap effect = value.toMap();
+        rows.append({{"effect_type", effect.value("type")}, {"target_id", targetId(effect)},
+                     {"payload_json", QString::fromUtf8(
+                         QJsonDocument::fromVariant(effect).toJson(QJsonDocument::Compact))}});
+    }
+    return rows;
+}
 
 int rowById(const QVariantList &rows, const QString &id)
 {
@@ -286,7 +311,24 @@ QString AppController::saveChangeProposal(const QString &chapterId, const QVaria
     const QString existingId = draft.value("proposalId").toString();
     const int row = rowById(proposals, existingId);
     QVariantMap proposal = draft;
-    const QString id = row >= 0 ? existingId : uid();
+    QVariantMap fields{{"title", draft.value("title")}, {"note", draft.value("note", QString())},
+        {"effects_json", QString::fromUtf8(QJsonDocument::fromVariant(draft.value("effects"))
+                                     .toJson(QJsonDocument::Compact))}};
+    if (draft.contains("sceneId")) fields.insert("scene_id", draft.value("sceneId"));
+    if (draft.contains("beatId")) fields.insert("beat_id", draft.value("beatId"));
+    QString id = row >= 0 ? existingId : uid();
+    if (m_databaseMode) {
+        if (row >= 0) {
+            if (!m_store.timeline().updateProposal(id, fields)) {
+                emit toastRequested(QStringLiteral("保存候选失败：") + m_store.error()); return {};
+            }
+        } else {
+            id = m_store.timeline().createProposal(chapterId, fields);
+            if (id.isEmpty()) {
+                emit toastRequested(QStringLiteral("保存候选失败：") + m_store.error()); return {};
+            }
+        }
+    }
     proposal.insert("id", id);
     proposal.remove("proposalId");
     proposal.insert("status", QStringLiteral("pending"));
@@ -305,11 +347,33 @@ bool AppController::confirmChange(const QString &chapterId, const QVariantMap &d
         emit toastRequested(result.value("error").toString());
         return false;
     }
-    QVariantList events = chapterById(chapterId).value("events").toList();
-    events.append(result.value("event"));
-    m_chapters.setItemValue(chapterId, "events", events);
+    QVariantMap event = result.value("event").toMap();
     const QString proposalId = draft.value("proposalId").toString();
-    if (!proposalId.isEmpty()) discardProposal(chapterId, proposalId);
+    if (m_databaseMode) {
+        const QVariantMap fields{{"title", event.value("title")}, {"note", event.value("note", QString())},
+            {"scene_id", event.value("sceneId")}, {"beat_id", event.value("beatId")},
+            {"event_order", event.value("order", 0)}};
+        const QString id = proposalId.isEmpty()
+            ? m_store.timeline().createEventWithEffects(chapterId, fields,
+                                                        eventEffectRows(event.value("effects").toList()))
+            : m_store.timeline().confirmProposal(proposalId, fields,
+                                                 eventEffectRows(event.value("effects").toList()));
+        if (id.isEmpty()) {
+            emit toastRequested(QStringLiteral("确认事件失败：") + m_store.error()); return false;
+        }
+        event.insert("id", id);
+    }
+    QVariantList events = chapterById(chapterId).value("events").toList();
+    events.append(event);
+    m_chapters.setItemValue(chapterId, "events", events);
+    if (!proposalId.isEmpty()) {
+        if (m_databaseMode) {
+            QVariantList proposals = changeProposals(chapterId);
+            const int row = rowById(proposals, proposalId);
+            if (row >= 0) proposals.removeAt(row);
+            m_chapters.setItemValue(chapterId, "changeProposals", proposals);
+        } else discardProposal(chapterId, proposalId);
+    }
     touchStory();
     emit toastRequested(QStringLiteral("剧情事件已确认"));
     return true;
@@ -330,6 +394,9 @@ void AppController::discardProposal(const QString &chapterId, const QString &pro
     QVariantList proposals = changeProposals(chapterId);
     const int row = rowById(proposals, proposalId);
     if (row < 0) return;
+    if (m_databaseMode && !m_store.timeline().deleteProposal(proposalId)) {
+        emit toastRequested(QStringLiteral("删除候选失败：") + m_store.error()); return;
+    }
     proposals.removeAt(row);
     m_chapters.setItemValue(chapterId, "changeProposals", proposals);
     touchStory();
@@ -340,6 +407,9 @@ bool AppController::revokeEvent(const QString &chapterId, const QString &eventId
     QVariantList events = chapterById(chapterId).value("events").toList();
     const int row = rowById(events, eventId);
     if (row < 0) return false;
+    if (m_databaseMode && !m_store.timeline().deleteEvent(eventId)) {
+        emit toastRequested(QStringLiteral("撤销事件失败：") + m_store.error()); return false;
+    }
     events.removeAt(row);
     m_chapters.setItemValue(chapterId, "events", events);
     touchStory();
@@ -370,6 +440,13 @@ bool AppController::moveEvent(const QString &chapterId, const QString &eventId, 
     other.insert("order", current.value("order"));
     events[row] = changed;
     events[neighbor] = other;
+    if (m_databaseMode) {
+        QStringList ids;
+        for (const QVariant &value : events) ids.append(value.toMap().value("id").toString());
+        if (!m_store.timeline().reorderEvents(chapterId, ids)) {
+            emit toastRequested(QStringLiteral("移动事件失败：") + m_store.error()); return false;
+        }
+    }
     m_chapters.setItemValue(chapterId, "events", events);
     touchStory();
     return true;
@@ -379,8 +456,12 @@ QString AppController::addScene(const QString &chapterId)
 {
     if (chapterById(chapterId).isEmpty()) return {};
     QVariantList scenes = scenesForChapter(chapterId);
-    const QString id = uid();
-    scenes.append(QVariantMap{{"id", id}, {"title", QStringLiteral("场景 %1").arg(scenes.size() + 1)},
+    const QString title = QStringLiteral("场景 %1").arg(scenes.size() + 1);
+    const QString id = m_databaseMode
+        ? m_store.writing().createScene(chapterId, {{"title", title}, {"sort_order", scenes.size()}})
+        : uid();
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建场景失败：") + m_store.error()); return {}; }
+    scenes.append(QVariantMap{{"id", id}, {"title", title},
                               {"summary", QString()}, {"castIds", QVariantList{}},
                               {"beats", QVariantList{}}, {"interactions", QVariantList{}},
                               {"emotion", QString()}, {"dialogue", QString()}, {"focus", QString()}});
@@ -398,6 +479,9 @@ void AppController::updateSceneField(const QString &chapterId, const QString &sc
     if (row < 0) return;
     QVariantMap scene = scenes.at(row).toMap();
     if (scene.value(field).toString() == value) return;
+    if (m_databaseMode && !m_store.writing().updateScene(sceneId, {{field, value}})) {
+        emit toastRequested(QStringLiteral("保存场景失败：") + m_store.error()); return;
+    }
     scene.insert(field, value);
     scenes[row] = scene;
     m_chapters.setItemValue(chapterId, "scenes", scenes);
@@ -420,11 +504,25 @@ void AppController::toggleSceneCast(const QString &chapterId, const QString &sce
     if (cast.contains(characterId) == selected) return;
     if (selected && !cast.contains(characterId)) cast.append(characterId);
     if (!selected) cast.removeAll(characterId);
+    if (m_databaseMode) {
+        QStringList ids;
+        for (const QVariant &value : cast) ids.append(value.toString());
+        if (!m_store.writing().setSceneCast(sceneId, ids)) {
+            emit toastRequested(QStringLiteral("保存场景登场失败：") + m_store.error()); return;
+        }
+    }
     scene.insert("castIds", cast);
     scenes[row] = scene;
     m_chapters.setItemValue(chapterId, "scenes", scenes);
     if (selected && profile && !chapterCast.contains(characterId)) {
         chapterCast.append(characterId);
+        if (m_databaseMode) {
+            QStringList ids;
+            for (const QVariant &value : chapterCast) ids.append(value.toString());
+            if (!m_store.writing().setChapterCast(chapterId, ids)) {
+                emit toastRequested(QStringLiteral("保存章节登场失败：") + m_store.error()); return;
+            }
+        }
         m_chapters.setItemValue(chapterId, "castIds", chapterCast);
         syncCastSummaries();
     }
@@ -447,6 +545,9 @@ bool AppController::removeScene(const QString &chapterId, const QString &sceneId
     QVariantList scenes = scenesForChapter(chapterId);
     const int row = rowById(scenes, sceneId);
     if (row < 0) return false;
+    if (m_databaseMode && !m_store.writing().deleteScene(sceneId)) {
+        emit toastRequested(QStringLiteral("删除场景失败：") + m_store.error()); return false;
+    }
     scenes.removeAt(row);
     m_chapters.setItemValue(chapterId, "scenes", scenes);
     touchStory();
@@ -460,7 +561,11 @@ QString AppController::addBeat(const QString &chapterId, const QString &sceneId)
     if (row < 0) return {};
     QVariantMap scene = scenes.at(row).toMap();
     QVariantList beats = scene.value("beats").toList();
-    const QString id = uid();
+    const QString id = m_databaseMode
+        ? m_store.writing().createBeat(sceneId, {{"text", QStringLiteral("新节拍")},
+                                                {"sort_order", beats.size()}})
+        : uid();
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建节拍失败：") + m_store.error()); return {}; }
     beats.append(QVariantMap{{"id", id}, {"text", QStringLiteral("新节拍")}});
     scene.insert("beats", beats);
     scenes[row] = scene;
@@ -479,6 +584,9 @@ void AppController::updateBeat(const QString &chapterId, const QString &sceneId,
     QVariantList beats = scene.value("beats").toList();
     const int beatRow = rowById(beats, beatId);
     if (beatRow < 0) return;
+    if (m_databaseMode && !m_store.writing().updateBeat(beatId, {{"text", text}})) {
+        emit toastRequested(QStringLiteral("保存节拍失败：") + m_store.error()); return;
+    }
     QVariantMap beat = beats.at(beatRow).toMap();
     beat.insert("text", text);
     beats[beatRow] = beat;
@@ -525,6 +633,13 @@ bool AppController::moveBeat(const QString &chapterId, const QString &sceneId,
     const QVariant moved = beats.at(beatRow);
     beats[beatRow] = beats.at(target);
     beats[target] = moved;
+    if (m_databaseMode) {
+        QStringList ids;
+        for (const QVariant &value : beats) ids.append(value.toMap().value("id").toString());
+        if (!m_store.writing().reorderBeats(sceneId, ids)) {
+            emit toastRequested(QStringLiteral("移动节拍失败：") + m_store.error()); return false;
+        }
+    }
     scene.insert("beats", beats);
     scenes[sceneRow] = scene;
     m_chapters.setItemValue(chapterId, "scenes", scenes);
@@ -549,6 +664,9 @@ bool AppController::removeBeat(const QString &chapterId, const QString &sceneId,
     QVariantList beats = scene.value("beats").toList();
     const int beatRow = rowById(beats, beatId);
     if (beatRow < 0) return false;
+    if (m_databaseMode && !m_store.writing().deleteBeat(beatId)) {
+        emit toastRequested(QStringLiteral("删除节拍失败：") + m_store.error()); return false;
+    }
     beats.removeAt(beatRow);
     scene.insert("beats", beats);
     scenes[row] = scene;
@@ -564,7 +682,10 @@ QString AppController::addInteraction(const QString &chapterId, const QString &s
     if (row < 0) return {};
     QVariantMap scene = scenes.at(row).toMap();
     QVariantList interactions = scene.value("interactions").toList();
-    const QString id = uid();
+    const QString id = m_databaseMode
+        ? m_store.writing().createInteraction(sceneId, {{"sort_order", interactions.size()}})
+        : uid();
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建互动失败：") + m_store.error()); return {}; }
     interactions.append(QVariantMap{{"id", id}, {"summary", QString()}, {"relationIds", QVariantList{}}});
     scene.insert("interactions", interactions);
     scenes[row] = scene;
@@ -583,6 +704,10 @@ void AppController::updateInteraction(const QString &chapterId, const QString &s
     QVariantList interactions = scene.value("interactions").toList();
     const int interactionRow = rowById(interactions, interactionId);
     if (interactionRow < 0) return;
+    if (m_databaseMode && !m_store.writing().updateInteraction(interactionId,
+                                                                {{"summary", text}})) {
+        emit toastRequested(QStringLiteral("保存互动失败：") + m_store.error()); return;
+    }
     QVariantMap interaction = interactions.at(interactionRow).toMap();
     interaction.insert("summary", text);
     interactions[interactionRow] = interaction;
@@ -609,6 +734,13 @@ void AppController::toggleInteractionRelation(const QString &chapterId, const QS
     QVariantList ids = interaction.value("relationIds").toList();
     if (selected && !ids.contains(relationId)) ids.append(relationId);
     if (!selected) ids.removeAll(relationId);
+    if (m_databaseMode) {
+        QStringList relationIds;
+        for (const QVariant &value : ids) relationIds.append(value.toString());
+        if (!m_store.writing().setInteractionRelations(interactionId, relationIds)) {
+            emit toastRequested(QStringLiteral("保存互动关系失败：") + m_store.error()); return;
+        }
+    }
     interaction.insert("relationIds", ids);
     interactions[interactionRow] = interaction;
     scene.insert("interactions", interactions);
@@ -626,6 +758,9 @@ void AppController::removeInteraction(const QString &chapterId, const QString &s
     QVariantList interactions = scene.value("interactions").toList();
     const int interactionRow = rowById(interactions, interactionId);
     if (interactionRow < 0) return;
+    if (m_databaseMode && !m_store.writing().deleteInteraction(interactionId)) {
+        emit toastRequested(QStringLiteral("删除互动失败：") + m_store.error()); return;
+    }
     interactions.removeAt(interactionRow);
     scene.insert("interactions", interactions);
     scenes[row] = scene;
@@ -647,7 +782,15 @@ QString AppController::createRelationType(const QVariantMap &values)
         emit toastRequested(QStringLiteral("请选择两个不同对象并填写关系类型"));
         return {};
     }
-    const QString id = uid();
+    const QString id = m_databaseMode
+        ? m_store.story().createRelation(m_project.value("id").toString(),
+            {{"from_kind", fromType}, {"from_id", from}, {"to_kind", toType},
+             {"to_id", to}, {"label", label},
+             {"direction", values.value("direction", QStringLiteral("both"))},
+             {"note", values.value("note").toString().trimmed()},
+             {"initial_active", values.value("initialActive", false).toBool() ? 1 : 0}})
+        : uid();
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建关系失败：") + m_store.error()); return {}; }
     m_relations.append(QVariantMap{{"id", id}, {"from", from}, {"fromType", fromType},
                                    {"to", to}, {"toType", toType}, {"label", label},
                                    {"direction", values.value("direction", QStringLiteral("both"))},
@@ -663,7 +806,12 @@ QString AppController::addImportantItem(const QString &characterId, const QStrin
                                         const QString &note, bool initiallyHeld)
 {
     if (m_characters.indexOf(characterId) < 0 || name.trimmed().isEmpty()) return {};
-    const QString id = uid();
+    const QString id = m_databaseMode
+        ? m_store.story().createImportantItem(m_project.value("id").toString(),
+            {{"name", name.trimmed()}, {"note", note.trimmed()},
+             {"initial_owner_id", characterId}, {"initial_held", initiallyHeld ? 1 : 0}})
+        : uid();
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建道具失败：") + m_store.error()); return {}; }
     m_items.append(QVariantMap{{"id", id}, {"name", name.trimmed()}, {"note", note.trimmed()},
                                {"initialOwnerId", characterId}, {"initialHeld", initiallyHeld}});
     touchStory();
@@ -676,7 +824,13 @@ QString AppController::addCapability(const QString &characterId, const QString &
     QVariantMap character = characterById(characterId);
     if (character.isEmpty() || name.trimmed().isEmpty()) return {};
     QVariantList capabilities = character.value("capabilityCatalog").toList();
-    const QString id = uid();
+    const QString id = m_databaseMode
+        ? m_store.story().createCapability(characterId,
+            {{"name", name.trimmed()}, {"note", note.trimmed()},
+             {"initial_unlocked", initiallyUnlocked ? 1 : 0},
+             {"sort_order", capabilities.size()}})
+        : uid();
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建能力失败：") + m_store.error()); return {}; }
     capabilities.append(QVariantMap{{"id", id}, {"name", name.trimmed()}, {"note", note.trimmed()},
                                     {"initialUnlocked", initiallyUnlocked}});
     m_characters.setItemValue(characterId, "capabilityCatalog", capabilities);

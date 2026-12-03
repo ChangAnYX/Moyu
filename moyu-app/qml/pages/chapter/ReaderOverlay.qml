@@ -44,9 +44,9 @@ DK.Popup {
                 font.bold: true
                 Layout.fillWidth: true
             }
-            DK.Button { text: qsTr("A−"); compact: true; onClicked: root.readingFontSize = Math.max(14, root.readingFontSize - 1) }
-            DK.Button { text: qsTr("A+"); compact: true; onClicked: root.readingFontSize = Math.min(28, root.readingFontSize + 1) }
-            DK.Button { text: qsTr("退出阅读"); compact: true; onClicked: root.close() }
+            CompactButton { text: qsTr("A−"); onClicked: root.readingFontSize = Math.max(14, root.readingFontSize - 1) }
+            CompactButton { text: qsTr("A+"); onClicked: root.readingFontSize = Math.min(28, root.readingFontSize + 1) }
+            CompactButton { text: qsTr("退出阅读"); onClicked: root.close() }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
         DK.ScrollView {
@@ -85,11 +85,11 @@ DK.Popup {
             Layout.preferredHeight: 64
             Layout.leftMargin: 24
             Layout.rightMargin: 24
-            DK.Button { iconName: "chevronLeft"; text: qsTr("上一章"); compact: true; onClicked: AppController.stepReader(-1) }
+            CompactButton { iconName: "chevronLeft"; text: qsTr("上一章"); onClicked: AppController.stepReader(-1) }
             Item { Layout.fillWidth: true }
             Text { text: String(root.readingFontSize) + " px"; color: DK.Theme.dim; font.pixelSize: 11 }
             Item { Layout.fillWidth: true }
-            DK.Button { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); compact: true; onClicked: AppController.stepReader(1) }
+            CompactButton { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); onClicked: AppController.stepReader(1) }
         }
     }
 }

@@ -26,7 +26,7 @@ DK.Popup {
                 font.pixelSize: 17
                 font.bold: true
             }
-            DK.Button { text: qsTr("完成"); compact: true; onClicked: root.close() }
+            CompactButton { text: qsTr("完成"); onClicked: root.close() }
         }
 
         Text { text: qsTr("圆角大小"); color: DK.Theme.muted; font.pixelSize: 12 }
@@ -94,9 +94,8 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
-            DK.Button {
+            CompactButton {
                 text: qsTr("重置自定义颜色")
-                compact: true
                 onClicked: AppTheme.resetColors()
             }
         }

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
@@ -218,24 +217,21 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        DK.Button {
+                        CompactButton {
                             objectName: "allVersionsFilter"
                             text: qsTr("全部版本")
-                            compact: true
                             primary: !AppController.importantVersionsOnly
                             onClicked: AppController.importantVersionsOnly = false
                         }
-                        DK.Button {
+                        CompactButton {
                             objectName: "importantVersionsFilter"
                             text: qsTr("重要版本")
-                            compact: true
                             primary: AppController.importantVersionsOnly
                             onClicked: AppController.importantVersionsOnly = true
                         }
                         Item { Layout.fillWidth: true }
-                        DK.Button {
+                        CompactButton {
                             text: qsTr("☆ 标记当前版本")
-                            compact: true
                             enabled: !!AppController.selectedChapterId
                             onClicked: AppController.requestForm("version", "")
                         }
@@ -291,31 +287,27 @@ Item {
                                     columns: 2
                                     columnSpacing: 3
                                     rowSpacing: 3
-                                    DK.Button {
+                                    CompactButton {
                                         objectName: "nameVersion-" + itemId
                                         text: qsTr("命名")
-                                        compact: true
                                         onClicked: AppController.requestForm("rename-version", itemId)
                                     }
-                                    DK.Button {
+                                    CompactButton {
                                         objectName: "restoreVersion-" + itemId
                                         text: qsTr("恢复")
-                                        compact: true
                                         enabled: itemId !== AppController.versionAt(0).id
                                         opacity: enabled ? 1 : 0.45
                                         onClicked: AppController.requestConfirm("restore-version", itemId)
                                     }
-                                    DK.Button {
+                                    CompactButton {
                                         objectName: "selectLeftVersion-" + itemId
                                         text: qsTr("选左")
-                                        compact: true
                                         primary: AppController.comparisonLeftId === itemId
                                         onClicked: AppController.selectVersionForComparison(itemId, true)
                                     }
-                                    DK.Button {
+                                    CompactButton {
                                         objectName: "selectRightVersion-" + itemId
                                         text: qsTr("选右")
-                                        compact: true
                                         primary: AppController.comparisonRightId === itemId
                                         onClicked: AppController.selectVersionForComparison(itemId, false)
                                     }

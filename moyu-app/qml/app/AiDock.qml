@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
@@ -139,11 +138,10 @@ Rectangle {
                 }
             }
         }
-        DK.Button {
+        CompactButton {
             objectName: "aiReferencePicker"
             iconName: "add"
             text: qsTr("选择参考资料")
-            compact: true
             Layout.fillWidth: true
             onClicked: AppController.requestReferenceDialog()
         }
@@ -188,9 +186,8 @@ Rectangle {
         }
         RowLayout {
             Layout.fillWidth: true
-            DK.Button {
+            CompactButton {
                 text: qsTr("复制")
-                compact: true
                 enabled: candidateView.text.length > 0
                 onClicked: {
                     candidateView.selectAll();
@@ -202,10 +199,9 @@ Rectangle {
             Item {
                 Layout.fillWidth: true
             }
-            DK.Button {
+            CompactButton {
                 visible: AppController.module === "chapter"
                 text: qsTr("确认追加到正文")
-                compact: true
                 primary: true
                 enabled: AppController.candidate.length > 0
                          && candidateView.text.trim().length > 0

@@ -14,8 +14,9 @@ Item {
     property var reviewResult: ({})
     property string selectedEventId: ""
     readonly property var scenes: revision >= 0 ? AppController.scenesForChapter(chapterId) : []
-    readonly property var characters: revision >= 0 ? AppController.storyNodes().filter(node => node.type === "character") : []
-    readonly property var lore: revision >= 0 ? AppController.storyNodes().filter(node => node.type === "lore") : []
+    readonly property var storyNodes: revision >= 0 ? AppController.storyNodes() : []
+    readonly property var characters: storyNodes.filter(node => node.type === "character")
+    readonly property var lore: storyNodes.filter(node => node.type === "lore")
     readonly property var relations: revision >= 0 ? AppController.relationTypes() : []
     readonly property var items: revision >= 0 ? AppController.importantItems() : []
     readonly property var proposals: revision >= 0 ? AppController.changeProposals(chapterId) : []
@@ -62,7 +63,6 @@ Item {
     function addEffect(type) {
         let effect = { type: type }
         if (type === "character") effect = { type, charId: characters[0]?.id || "", field: "state", value: "" }
-        else if (type === "knowledge") effect = { type, subjectId: characters[0]?.id || "", observerId: "reader", value: "suspect" }
         else if (type === "knowledge") effect = { type, subjectId: characters[0]?.id || "", observerId: "reader", value: "suspect" }
         else if (type === "relation") effect = { type, relationId: relations[0]?.id || "", operation: "change", state: "" }
         else if (type === "lore") effect = { type, loreId: lore[0]?.id || "", field: "state", value: "" }
@@ -136,7 +136,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Text { Layout.fillWidth: true; text: qsTr("剧情事件 · 一次确认多项影响"); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
-                DK.Button { text: qsTr("清空编辑"); compact: true; onClicked: root.resetDraft() }
+                CompactButton { text: qsTr("清空编辑"); onClicked: root.resetDraft() }
             }
             Text {
                 Layout.fillWidth: true
@@ -183,9 +183,9 @@ Item {
                 Layout.fillWidth: true
                 Text { Layout.fillWidth: true; text: qsTr("影响项 · %1").arg(root.draft.effects.length); color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
                 DK.ComboBox { id: effectPicker; Layout.preferredWidth: 160; model: root.effectTypes; textRole: "title" }
-                DK.Button {
+                CompactButton {
                     objectName: "changeAddEffect"
-                    iconName: "add"; text: qsTr("添加影响"); compact: true
+                    iconName: "add"; text: qsTr("添加影响");
                     onClicked: root.addEffect(root.effectTypes[effectPicker.currentIndex].type)
                 }
             }
@@ -206,7 +206,7 @@ Item {
                                 .arg(root.effectTypes.find(item => item.type === effectRow.modelData.type)?.title || qsTr("影响"))
                             color: DK.Theme.muted; font.pixelSize: 11; font.bold: true
                         }
-                        DK.Button { text: qsTr("移除"); compact: true; onClicked: root.removeEffect(effectRow.index) }
+                        CompactButton { text: qsTr("移除"); onClicked: root.removeEffect(effectRow.index) }
                     }
                     RowLayout {
                         visible: effectRow.modelData.type === "character" || effectRow.modelData.type === "capability" || effectRow.modelData.type === "death"
@@ -364,19 +364,18 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                DK.Button {
+                CompactButton {
                     objectName: "changeSaveProposal"
                     text: root.draft.proposalId ? qsTr("更新候选") : qsTr("存为待确认")
-                    compact: true
                     onClicked: {
                         const id = AppController.saveChangeProposal(root.chapterId, root.draft)
                         if (id) root.resetDraft()
                     }
                 }
                 Item { Layout.fillWidth: true }
-                DK.Button {
+                CompactButton {
                     objectName: "changePreview"
-                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("预览并确认事件"); compact: true; primary: true
+                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("预览并确认事件"); primary: true
                     onClicked: {
                         root.reviewResult = AppController.previewChange(root.chapterId, root.draft)
                         if (!root.reviewResult.valid) AppController.notifyUser(root.reviewResult.error || "无法预览")
@@ -399,9 +398,9 @@ Item {
                         Text { Layout.fillWidth: true; text: modelData.after; color: DK.Theme.blue; font.pixelSize: 10; wrapMode: Text.Wrap }
                     }
                 }
-                DK.Button {
+                CompactButton {
                     objectName: "changeConfirm"
-                    text: qsTr("确认此剧情事件"); primary: true; compact: true
+                    text: qsTr("确认此剧情事件"); primary: true;
                     onClicked: if (AppController.confirmChange(root.chapterId, root.draft)) root.resetDraft()
                 }
             }
@@ -428,15 +427,15 @@ Item {
                         text: qsTr("%1 · %2").arg(modelData.title).arg(root.locationLabel(modelData))
                         color: DK.Theme.muted; font.pixelSize: 11; elide: Text.ElideRight
                     }
-                    DK.Button {
+                    CompactButton {
                         objectName: "changeLoadProposal-" + modelData.id
-                        text: qsTr("载入审查"); compact: true
+                        text: qsTr("载入审查");
                         onClicked: {
                             root.draft = Object.assign({}, modelData, { proposalId: modelData.id })
                             root.reviewResult = ({})
                         }
                     }
-                    DK.Button { text: qsTr("丢弃"); compact: true; onClicked: AppController.discardProposal(root.chapterId, modelData.id) }
+                    CompactButton { text: qsTr("丢弃"); onClicked: AppController.discardProposal(root.chapterId, modelData.id) }
                 }
             }
                 }
@@ -508,12 +507,11 @@ Item {
                                 }
                             }
                         }
-                        DK.Button {
+                        CompactButton {
                             objectName: "eventDiff-" + eventRow.modelData.id
                             iconName: eventRow.diffView === OutlineChangesPane.DiffExpanded ? "chevronUp" : "chevronRight"
                             text: eventRow.diffView === OutlineChangesPane.DiffExpanded
                                   ? qsTr("收起前后差异") : qsTr("查看前后差异")
-                            compact: true
                             onClicked: eventRow.diffView = eventRow.diffView === OutlineChangesPane.DiffCollapsed
                                        ? OutlineChangesPane.DiffExpanded : OutlineChangesPane.DiffCollapsed
                         }
@@ -551,9 +549,9 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             Item { Layout.fillWidth: true }
-                            DK.Button { iconName: "up"; compact: true; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
-                            DK.Button { iconName: "down"; compact: true; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
-                            DK.Button { text: qsTr("撤销确认"); compact: true; onClicked: AppController.revokeEvent(root.chapterId, eventRow.modelData.id) }
+                            CompactButton { iconName: "up"; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
+                            CompactButton { iconName: "down"; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
+                            CompactButton { text: qsTr("撤销确认"); onClicked: AppController.revokeEvent(root.chapterId, eventRow.modelData.id) }
                         }
                     }
                 }

@@ -30,11 +30,10 @@ Panel {
                 spacing: 5
                 Repeater {
                     model: AppController.volumes()
-                    delegate: DK.Button {
+                    delegate: CompactButton {
                         required property string itemId
                         required property string title
                         text: title
-                        compact: true
                         primary: itemId === root.selectedVolumeId
                         onClicked: root.selectedVolumeRequested(itemId)
                     }
@@ -42,15 +41,13 @@ Panel {
                 Item {
                     Layout.fillWidth: true
                 }
-                DK.Button {
+                CompactButton {
                     iconName: "add"
                     text: qsTr("新增卷")
-                    compact: true
                     onClicked: AppController.requestForm("volume", "")
                 }
-                DK.Button {
+                CompactButton {
                     text: qsTr("移除本卷")
-                    compact: true
                     onClicked: AppController.requestConfirm("remove-volume", root.selectedVolumeId)
                 }
             }
@@ -106,10 +103,9 @@ Panel {
                 Item {
                     Layout.fillWidth: true
                 }
-                DK.Button {
+                CompactButton {
                     iconName: "add"
                     text: qsTr("新建章节大纲")
-                    compact: true
                     primary: true
                     onClicked: AppController.requestForm("chapter", root.selectedVolumeId)
                 }
@@ -156,9 +152,8 @@ Panel {
                                 Layout.fillWidth: true
                             }
                         }
-                        DK.Button {
+                        CompactButton {
                             text: qsTr("编辑")
-                            compact: true
                             onClicked: {
                                 AppController.selectedChapterId = chapterCard.itemId;
                                 root.chapterEditRequested();

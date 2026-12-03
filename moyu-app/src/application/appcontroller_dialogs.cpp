@@ -280,6 +280,45 @@ bool AppController::confirmCastDialog()
         discardCastDialog();
         return false;
     }
+    if (m_databaseMode) {
+        QHash<QString, QString> generated;
+        for (QVariantMap &person : m_castProfilesDraft) {
+            const QString oldId = person.value("id").toString();
+            if (!m_store.story().persona(oldId).isEmpty()) continue;
+            const QString id = m_store.story().createPersona(m_castProjectId,
+                {{"profile_kind", QStringLiteral("character")},
+                 {"name", person.value("title")}, {"role", person.value("role")},
+                 {"intro", person.value("intro", QString())},
+                 {"identity_text", person.value("identity", QString())},
+                 {"tags_text", person.value("tags", QString())},
+                 {"appearance", person.value("appearance", QString())},
+                 {"background", person.value("background", QString())},
+                 {"color", person.value("color", QStringLiteral("#709bc4"))}});
+            if (id.isEmpty()) { emit toastRequested(QStringLiteral("保存人物失败：") + m_store.error()); return false; }
+            generated.insert(oldId, id);
+            person.insert("id", id);
+        }
+        for (QVariantMap &npc : m_castNpcsDraft) {
+            const QString oldId = npc.value("id").toString();
+            QVariantMap fields{{"name", npc.value("title")}, {"role", npc.value("role")},
+                {"intro", npc.value("intro", QString())},
+                {"appearance", npc.value("appearance", QString())},
+                {"color", npc.value("color", QStringLiteral("#709bc4"))}};
+            QString id = oldId;
+            if (m_store.story().persona(oldId).isEmpty()) {
+                fields.insert("profile_kind", QStringLiteral("npc"));
+                id = m_store.story().createPersona(m_castProjectId, fields);
+            }
+            else if (!m_store.story().updatePersona(oldId, fields)) id.clear();
+            if (id.isEmpty()) { emit toastRequested(QStringLiteral("保存临时角色失败：") + m_store.error()); return false; }
+            if (id != oldId) { generated.insert(oldId, id); npc.insert("id", id); }
+        }
+        QSet<QString> selected;
+        for (const QString &id : std::as_const(m_castSelected)) selected.insert(generated.value(id, id));
+        m_castSelected = selected;
+        for (auto it = m_castPromotions.begin(); it != m_castPromotions.end(); ++it)
+            it.value() = generated.value(it.value(), it.value());
+    }
     m_characters.setItems(m_castProfilesDraft);
     m_npcs.setItems(m_castNpcsDraft);
     for (const QVariantMap &chapter : m_chapters.items()) {
@@ -296,9 +335,19 @@ bool AppController::confirmCastDialog()
                     ids.append(npc.value("id").toString());
         }
         ids.removeDuplicates();
+        if (m_databaseMode && !m_store.writing().setChapterCast(chapter.value("id").toString(), ids)) {
+            emit toastRequested(QStringLiteral("保存登场名单失败：") + m_store.error()); return false;
+        }
         QVariantList stored;
         for (const QString &id : ids) stored.append(id);
         m_chapters.setItemValue(chapter.value("id").toString(), "castIds", stored);
+    }
+    if (m_databaseMode) {
+        for (auto it = m_castPromotions.cbegin(); it != m_castPromotions.cend(); ++it)
+            if (!m_store.story().persona(it.key()).isEmpty()
+                && !m_store.story().deletePersona(it.key())) {
+                emit toastRequested(QStringLiteral("升级临时角色失败：") + m_store.error()); return false;
+            }
     }
     for (auto session = m_referenceSessions.begin(); session != m_referenceSessions.end(); ++session) {
         for (auto promotion = m_castPromotions.cbegin(); promotion != m_castPromotions.cend(); ++promotion) {

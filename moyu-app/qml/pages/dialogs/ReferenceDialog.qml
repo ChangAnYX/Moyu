@@ -41,13 +41,12 @@ DK.Popup {
                 Text { text: qsTr("选择参考资料"); color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
                 Text { width: parent.width; text: root.dialog.objectLabel || ""; color: DK.Theme.dim; font.pixelSize: 11; elide: Text.ElideRight }
             }
-            DK.Button {
+            CompactButton {
                 objectName: "referenceDialogClose"
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "cancel"
-                compact: true
                 onClicked: root.close()
             }
         }
@@ -82,17 +81,15 @@ DK.Popup {
                     currentIndex: root.dialog.scopeIndex || 0
                     onActivated: AppController.setReferenceScope(root.dialog.scopes[index].id)
                 }
-                DK.Button {
+                CompactButton {
                     objectName: "selectAllReferences"
                     text: qsTr("全选筛选结果")
-                    compact: true
                     enabled: root.dialog.visibleCount > 0
                     onClicked: AppController.selectAllVisibleReferences()
                 }
-                DK.Button {
+                CompactButton {
                     objectName: "clearReferences"
                     text: qsTr("清空已选")
-                    compact: true
                     onClicked: AppController.clearReferenceChoices()
                 }
             }
@@ -109,14 +106,12 @@ DK.Popup {
                     anchors.rightMargin: 10
                     spacing: 8
                     Text { text: qsTr("固定上下文"); color: AppTheme.violet; font.pixelSize: 10 }
-                    DK.Button {
+                    CompactButton {
                         text: qsTr("当前对象 · 预览")
-                        compact: true
                         onClicked: AppController.previewReferenceChoice("fixed:object")
                     }
-                    DK.Button {
+                    CompactButton {
                         text: qsTr("项目创作规则 · 预览")
-                        compact: true
                         onClicked: AppController.previewReferenceChoice("fixed:rules")
                     }
                     Item { Layout.fillWidth: true }
@@ -128,10 +123,9 @@ DK.Popup {
                 spacing: 5
                 Repeater {
                     model: root.dialog.filters || []
-                    delegate: DK.Button {
+                    delegate: CompactButton {
                         required property var modelData
                         text: modelData.label + "  " + modelData.count
-                        compact: true
                         primary: modelData.id === "selected" ? root.dialog.selectedOnly
                             : modelData.id === "all" ? root.dialog.filter === "all" && !root.dialog.selectedOnly
                             : root.dialog.filter === modelData.id
@@ -196,9 +190,8 @@ DK.Popup {
                                         elide: Text.ElideRight
                                     }
                                 }
-                                DK.Button {
+                                CompactButton {
                                     text: qsTr("预览")
-                                    compact: true
                                     onClicked: AppController.previewReferenceChoice(referenceRow.record.id)
                                 }
                             }
@@ -302,11 +295,10 @@ DK.Popup {
                 font.pixelSize: 10
                 elide: Text.ElideRight
             }
-            DK.Button { text: qsTr("取消"); compact: true; onClicked: root.close() }
-            DK.Button {
+            CompactButton { text: qsTr("取消"); onClicked: root.close() }
+            CompactButton {
                 objectName: "confirmReferences"
                 text: qsTr("确认资料")
-                compact: true
                 primary: true
                 onClicked: { AppController.confirmReferenceDialog(); root.close() }
             }

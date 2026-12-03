@@ -26,10 +26,9 @@ Item {
                 elide: Text.ElideRight
                 Layout.maximumWidth: 280
             }
-            DK.Button {
+            CompactButton {
                 objectName: "runVersionCompare"
                 text: qsTr("查看差异")
-                compact: true
                 enabled: !AppController.comparisonBusy
                 opacity: enabled ? 1 : 0.5
                 onClicked: AppController.compareSelectedVersions()

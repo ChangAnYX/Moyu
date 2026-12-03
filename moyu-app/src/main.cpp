@@ -12,6 +12,7 @@
 #include "platform/windowframe.h"
 #ifdef MOYU_UI_SMOKE
 #include "tests/uisnapshot.h"
+#include "tests/storesmoke.h"
 #endif
 
 namespace {
@@ -35,6 +36,11 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationDisplayName(QStringLiteral("墨语"));
     QGuiApplication::setOrganizationName(QStringLiteral("Moyu"));
 
+#ifdef MOYU_UI_SMOKE
+    if (app.arguments().contains(QStringLiteral("--store-smoke")))
+        return runStoreSmoke() ? 0 : 1;
+#endif
+
     AppController controller;
     WorkspaceCommands workspaceCommands(controller);
     FpsMonitor fpsMonitor;
@@ -42,10 +48,12 @@ int main(int argc, char *argv[])
     if (app.arguments().contains(QStringLiteral("--model-smoke")))
         return runModelSmoke(controller) ? 0 : 1;
     const bool welcomeSmoke = app.arguments().contains(QStringLiteral("--welcome-ui-smoke-dir"));
+    const bool rapidWelcomeSmoke = app.arguments().contains(QStringLiteral("--welcome-rapid-open-smoke"));
     const bool performanceBaseline = app.arguments().contains(
         QStringLiteral("--performance-baseline"))
         || app.arguments().contains(QStringLiteral("--performance-baseline-prewarmed"));
-    const bool smokeRun = welcomeSmoke || app.arguments().contains(QStringLiteral("--ui-smoke-dir"))
+    const bool smokeRun = welcomeSmoke || rapidWelcomeSmoke
+        || app.arguments().contains(QStringLiteral("--ui-smoke-dir"))
         || app.arguments().contains(QStringLiteral("--story-ui-smoke-dir"))
         || app.arguments().contains(QStringLiteral("--navigation-smoke"))
         || app.arguments().contains(QStringLiteral("--navigation-smoke-warm"))
@@ -67,7 +75,7 @@ int main(int argc, char *argv[])
         != QStringLiteral("0");
 #ifdef MOYU_UI_SMOKE
     engine.setInitialProperties({{QStringLiteral("startupWelcome"),
-                                  welcomeSmoke || performanceBaseline || !smokeRun},
+                                  welcomeSmoke || rapidWelcomeSmoke || performanceBaseline || !smokeRun},
                                  {QStringLiteral("settingsPrewarmEnabled"), settingsPrewarmEnabled}});
 #else
     engine.setInitialProperties({{QStringLiteral("startupWelcome"), true},
@@ -93,6 +101,8 @@ int main(int argc, char *argv[])
     const int welcomeSmokeArgument = app.arguments().indexOf(QStringLiteral("--welcome-ui-smoke-dir"));
     if (welcomeSmokeArgument >= 0 && welcomeSmokeArgument + 1 < app.arguments().size())
         runWelcomeUiSmoke(app, engine, controller, app.arguments().at(welcomeSmokeArgument + 1), smokeExitCode);
+    if (rapidWelcomeSmoke)
+        runWelcomeRapidOpenSmoke(app, engine, controller, smokeExitCode);
     const int smokeArgument = app.arguments().indexOf(QStringLiteral("--ui-smoke-dir"));
     if (smokeArgument >= 0 && smokeArgument + 1 < app.arguments().size())
         runUiSmoke(app, engine, controller, app.arguments().at(smokeArgument + 1), smokeExitCode);

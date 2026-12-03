@@ -22,10 +22,9 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: 10
         spacing: 8
-        DK.Button {
+        CompactButton {
             iconName: root.viewIndex === RelationCatalog.Expanded ? "chevronDown" : "chevronRight"
             text: qsTr("所有关系类型 · %1").arg(root.relations.length)
-            compact: true
             onClicked: root.viewIndex = root.viewIndex === RelationCatalog.Collapsed
                        ? RelationCatalog.Expanded : RelationCatalog.Collapsed
         }
@@ -36,10 +35,9 @@ Rectangle {
             spacing: 7
             Repeater {
                 model: root.viewIndex === RelationCatalog.Expanded ? root.relations : []
-                delegate: DK.Button {
+                delegate: CompactButton {
                     required property var modelData
                     text: modelData.label + " · " + modelData.status
-                    compact: true
                     primary: root.selectedRelationId === modelData.id
                     onClicked: root.relationSelected(modelData.id)
                 }

@@ -20,8 +20,25 @@ qt_add_executable(Moyu
     src/models/filteredlistmodel.cpp
     src/platform/windowframe.h
     src/platform/windowframe.cpp
+    src/store/conn/SqliteConnection.h
+    src/store/conn/SqliteConnection.cpp
+    src/store/Store.h
+    src/store/Store.cpp
+    src/store/ProjectRepository.h
+    src/store/ProjectRepository.cpp
+    src/store/WritingRepository.h
+    src/store/WritingRepository.cpp
+    src/store/StoryRepository.h
+    src/store/StoryRepository.cpp
+    src/store/TimelineRepository.h
+    src/store/TimelineRepository.cpp
+    src/store/VersionRepository.h
+    src/store/VersionRepository.cpp
+    src/store/IdeaRepository.h
+    src/store/IdeaRepository.cpp
 )
 target_include_directories(Moyu PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/application"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/diagnostics"
@@ -53,7 +70,12 @@ set_target_properties(Moyu PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
 )
 target_link_libraries(Moyu PRIVATE
-    Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent QWindowKit::Quick DesignKit DesignKitplugin
+    Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent Qt6::Sql QWindowKit::Quick DesignKit DesignKitplugin
+)
+
+qt_add_resources(Moyu "moyu_sql_schema"
+    PREFIX "/"
+    FILES res/sql/001-schema.sql
 )
 
 include(CheckIPOSupported)
@@ -81,7 +103,7 @@ option(MOYU_UI_SMOKE "Enable local UI snapshot verification" OFF)
 if(MOYU_UI_SMOKE)
     find_package(Qt6 6.10 REQUIRED COMPONENTS Test)
     target_sources(Moyu PRIVATE tests/uisnapshot.cpp tests/uisnapshot.h
-        tests/perfbaseline.cpp)
+        tests/perfbaseline.cpp tests/storesmoke.cpp tests/storesmoke.h)
     target_compile_definitions(Moyu PRIVATE MOYU_UI_SMOKE)
     target_link_libraries(Moyu PRIVATE Qt6::Test)
 endif()

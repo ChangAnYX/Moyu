@@ -52,6 +52,7 @@ QtObject {
     readonly property color scrimSoft: colorToken("scrimSoft", "#7005080c", "#7005080c")
 
     readonly property int panelPadding: metricToken("panelPadding", 16)
+    readonly property int compactButtonHeight: metricToken("compactButtonHeight", 28)
     readonly property int controlSpacing: metricToken("controlSpacing", 8)
     readonly property int sectionSpacing: metricToken("sectionSpacing", 12)
     readonly property int pageMargin: metricToken("pageMargin", panelPadding)

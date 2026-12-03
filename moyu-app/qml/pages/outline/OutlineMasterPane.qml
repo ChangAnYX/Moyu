@@ -53,10 +53,9 @@ Panel {
                 Item {
                     Layout.fillWidth: true
                 }
-                DK.Button {
+                CompactButton {
                     iconName: "add"
                     text: qsTr("新增卷")
-                    compact: true
                     onClicked: AppController.requestForm("volume", "")
                 }
             }
@@ -99,9 +98,8 @@ Panel {
                                 font.bold: true
                                 Layout.fillWidth: true
                             }
-                            DK.Button {
+                            CompactButton {
                                 text: qsTr("移除")
-                                compact: true
                                 onClicked: AppController.requestConfirm("remove-volume", volumeCard.itemId)
                             }
                         }

@@ -305,9 +305,9 @@ Item {
                                             color: ideaCard.idea.status === "已采用" ? AppTheme.mint : AppTheme.amber
                                             font.pixelSize: 10
                                         }
-                                        DK.Button { text: qsTr("编辑"); compact: true; onClicked: root.editIdea(ideaCard.idea) }
-                                        DK.Button {
-                                            text: qsTr("删除"); compact: true
+                                        CompactButton { text: qsTr("编辑"); onClicked: root.editIdea(ideaCard.idea) }
+                                        CompactButton {
+                                            text: qsTr("删除");
                                             onClicked: { root.deletingId = ideaCard.idea.id; deletePopup.open() }
                                         }
                                     }

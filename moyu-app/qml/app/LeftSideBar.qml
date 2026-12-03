@@ -28,18 +28,6 @@ DK.LeftSideBar {
         ColumnLayout {
             width: parent.width
             spacing: 7
-
-            Text {
-                text: qsTr("当前项目")
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                color: DK.Theme.dim
-                font.pixelSize: 11
-                opacity: root.compact ? 0 : 1
-                Behavior on opacity {
-                    NumberAnimation { duration: Math.round(DK.Theme.motionNormal * 0.75) }
-                }
-            }
             Item {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0

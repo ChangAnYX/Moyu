@@ -12,11 +12,11 @@ Item {
     property string focusKey: ""
     signal characterRequested(string id)
     signal loreRequested(string id)
-    property var nodes: revision >= 0 ? AppController.storyNodes().map(node => node.type === "character"
+    readonly property var nodes: revision >= 0 ? AppController.storyNodes().map(node => node.type === "character"
         ? Object.assign({}, node, { title: AppController.characterState(node.id, point).displayName || node.title })
         : node) : []
-    property var relations: revision >= 0 ? AppController.relationTypes() : []
-    property var events: revision >= 0 ? AppController.storyEvents("relation", "") : []
+    readonly property var relations: revision >= 0 ? AppController.relationTypes() : []
+    readonly property var events: revision >= 0 ? AppController.storyEvents("relation", "") : []
     property string selectedEventId: ""
     property string timelineAnchor: "latest"
     property string side: "after"
@@ -28,16 +28,20 @@ Item {
         ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
             beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: side }
         : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
-    readonly property var activeEdges: relations.filter(relation => AppController.relationState(relation.id, point).active)
+    readonly property var relationSnapshots: relations.map(relation => ({
+        relation: relation, state: AppController.relationState(relation.id, point)
+    }))
+    readonly property var activeEdges: relationSnapshots.filter(entry => entry.state.active)
+        .map(entry => entry.relation)
     readonly property var edgeSegments: graphCanvas.edgeSegments
     readonly property var selectedRelation: relations.find(relation => relation.id === selectedRelationId) || null
     readonly property var selectedNode: nodes.find(node => node.key === selectedNodeKey) || null
-    readonly property var selectedState: selectedRelation ? AppController.relationState(selectedRelation.id, point) : ({})
+    readonly property var selectedState: relationSnapshots.find(entry => entry.relation.id === selectedRelationId)?.state || ({})
     readonly property var relationEvents: revision >= 0 && selectedRelation
         ? AppController.storyEvents("relation", selectedRelation.id) : []
-    readonly property var catalogEntries: relations.map(relation => {
-        const state = AppController.relationState(relation.id, point)
-        return Object.assign({}, relation, { status: state.active ? "生效" : state.lastNode ? "已结束" : "尚未建立" })
+    readonly property var catalogEntries: relationSnapshots.map(entry => {
+        const state = entry.state
+        return Object.assign({}, entry.relation, { status: state.active ? "生效" : state.lastNode ? "已结束" : "尚未建立" })
     })
     readonly property string selectedSourceLabel: selectedState.lastNode ? sourceLabel(selectedState.lastNode) : ""
     function selectRelation(id) { selectedRelationId = id; selectedNodeKey = "" }
@@ -85,11 +89,10 @@ Item {
                         DK.Icon { name: "circleFill"; color: "#bc8b62"; size: 8 }
                         Text { text: qsTr("设定"); color: "#bc8b62"; font.pixelSize: 10 }
                     }
-                    DK.Button {
+                    CompactButton {
                         iconName: "chevronRight"
                         iconOnRight: true
                         text: qsTr("建立关系类型")
-                        compact: true
                         onClicked: root.editorView = SettingsRelationshipGraph.EditorExpanded
                     }
                 }

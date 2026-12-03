@@ -13,8 +13,8 @@ RowLayout {
     property int viewIndex: SettingsLorePane.Initial
     signal viewRequested(int view)
     signal relationshipRequested(string id)
-    property var selectedLore: AppController.loreById(selectedLoreId)
-    onSelectedLoreIdChanged: selectedLore = AppController.loreById(selectedLoreId)
+    readonly property var selectedLore: AppController.storyRevision >= 0
+        ? AppController.loreById(selectedLoreId) : ({})
     onWorldFilterChanged: AppController.setLoreCategory(worldFilter)
     Layout.fillWidth: true
     Layout.fillHeight: true
@@ -182,13 +182,13 @@ RowLayout {
                         color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
-                DK.Button {
-                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看关系图"); compact: true
+                CompactButton {
+                    iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看关系图");
                     enabled: root.selectedLoreId !== ""
                     onClicked: root.relationshipRequested(root.selectedLoreId)
                 }
-                DK.Button {
-                    text: qsTr("删除"); compact: true
+                CompactButton {
+                    text: qsTr("删除");
                     enabled: root.selectedLoreId !== ""
                     onClicked: AppController.requestConfirm("remove-lore", root.selectedLoreId)
                 }
@@ -246,18 +246,12 @@ RowLayout {
                             FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "设定名称"; value: root.selectedLore.title || ""
-                                onEdited: {
-                                    AppController.updateLoreField(root.selectedLoreId, "name", text)
-                                    root.selectedLore = AppController.loreById(root.selectedLoreId)
-                                }
+                                onEdited: AppController.updateLoreField(root.selectedLoreId, "name", text)
                             }
                             FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "分类 / 类型"; value: root.selectedLore.subtitle || ""
-                                onEdited: {
-                                    AppController.updateLoreField(root.selectedLoreId, "category", text)
-                                    root.selectedLore = AppController.loreById(root.selectedLoreId)
-                                }
+                                onEdited: AppController.updateLoreField(root.selectedLoreId, "category", text)
                             }
                             FieldSingleLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 43
@@ -300,12 +294,6 @@ RowLayout {
                     }
                 }
             }
-        }
-    }
-    Connections {
-        target: AppController
-        function onStoryRevisionChanged(): void {
-            root.selectedLore = AppController.loreById(root.selectedLoreId)
         }
     }
 }

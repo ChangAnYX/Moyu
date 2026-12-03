@@ -11,6 +11,9 @@ Item {
     signal personProgressionRequested(string id)
     clip: true
     property int viewIndex: ProjectPage.Overview
+    property bool dashboardRequested: false
+    readonly property bool dashboardLoading: dashboardLoader.status === Loader.Loading
+    onViewIndexChanged: if (viewIndex === ProjectPage.Dashboard) dashboardRequested = true
 
     ColumnLayout {
         anchors.fill: parent
@@ -339,11 +342,31 @@ Item {
                 }
             }
         }
-        ProjectDashboard {
-            visible: root.viewIndex === ProjectPage.Dashboard
+        Loader {
+            id: dashboardLoader
+            objectName: "projectDashboardLoader"
+            visible: root.viewIndex === ProjectPage.Dashboard && status === Loader.Ready
             Layout.fillWidth: true
             Layout.fillHeight: true
-            onPersonProgressionRequested: id => root.personProgressionRequested(id)
+            asynchronous: true
+            active: root.dashboardRequested
+            sourceComponent: Component {
+                ProjectDashboard {
+                    onPersonProgressionRequested: id => root.personProgressionRequested(id)
+                }
+            }
+        }
+        Item {
+            visible: root.viewIndex === ProjectPage.Dashboard
+                     && dashboardLoader.status !== Loader.Ready
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Text {
+                anchors.centerIn: parent
+                text: qsTr("正在打开数据看板…")
+                color: DK.Theme.dim
+                font.pixelSize: 12
+            }
         }
     }
 }

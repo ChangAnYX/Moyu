@@ -14,7 +14,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(QT_QML_GENERATE_QMLLS_INI ON)
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Quick QuickControls2 Qml Concurrent)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Quick QuickControls2 Qml Concurrent Sql)
 qt_standard_project_setup(REQUIRES 6.10)
 
 set(QWINDOWKIT_BUILD_STATIC ON CACHE BOOL "Build QWindowKit statically" FORCE)

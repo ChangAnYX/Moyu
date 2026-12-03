@@ -30,6 +30,40 @@ void AppController::loadIdeas()
 {
     const QSettings settings;
     const QJsonDocument document = QJsonDocument::fromJson(settings.value("ideas/entries").toByteArray());
+    if (m_databaseMode) {
+        bool imported = true;
+        if (!document.isNull()) {
+            for (const QVariant &entry : document.toVariant().toList()) {
+                const QVariantMap old = entry.toMap();
+                const QString id = m_store.ideas().createIdeaWithTags(
+                    {{"project_id", old.value("projectId")}, {"title", old.value("title")},
+                     {"content", old.value("content")}, {"type_code", old.value("type")},
+                     {"status_code", old.value("status")}}, ideaTags(old.value("tags")));
+                if (id.isEmpty()) { imported = false; break; }
+            }
+        }
+        if (imported && !document.isNull()) {
+            QSettings writableSettings;
+            writableSettings.remove("ideas/entries");
+            writableSettings.sync();
+        }
+        if (!imported) qWarning() << "SQLite idea import failed:" << m_store.error();
+        m_ideas.clear();
+        for (QVariantMap row : m_store.ideas().ideas()) {
+            row.insert("projectId", row.value("project_id"));
+            row.insert("type", row.value("type_code"));
+            row.insert("status", row.value("status_code"));
+            row.insert("createdAt", row.value("created_at_ms"));
+            row.insert("updatedAt", row.value("updated_at_ms"));
+            QStringList tags;
+            for (const QVariantMap &tag : m_store.ideas().tags(row.value("id").toString()))
+                tags.append(tag.value("tag").toString());
+            row.insert("tags", tags);
+            m_ideas.append(row);
+        }
+        emit ideasChanged();
+        return;
+    }
     m_ideas.clear();
     for (const QVariant &value : document.toVariant().toList()) {
         const QVariantMap idea = value.toMap();
@@ -83,12 +117,7 @@ QString AppController::saveIdea(const QVariantMap &values)
     int index = -1;
     for (int i = 0; i < m_ideas.size(); ++i)
         if (m_ideas.at(i).value("id").toString() == requestedId) { index = i; break; }
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
     QVariantMap idea = index >= 0 ? m_ideas.at(index) : QVariantMap{};
-    if (index < 0) {
-        idea.insert("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
-        idea.insert("createdAt", now);
-    }
     const QString type = values.value("type").toString();
     const QString status = values.value("status").toString();
     idea.insert("title", title);
@@ -96,6 +125,34 @@ QString AppController::saveIdea(const QVariantMap &values)
     idea.insert("type", types.contains(type) ? type : QStringLiteral("其他"));
     idea.insert("status", statuses.contains(status) ? status : QStringLiteral("待整理"));
     idea.insert("tags", ideaTags(values.value("tags")));
+    if (m_databaseMode) {
+        const QVariantMap fields{{"title", idea.value("title")}, {"content", idea.value("content")},
+            {"type_code", idea.value("type")}, {"status_code", idea.value("status")}};
+        const QString id = index < 0
+            ? m_store.ideas().createIdeaWithTags(fields, idea.value("tags").toStringList())
+            : requestedId;
+        const bool saved = index < 0 ? !id.isEmpty()
+            : m_store.ideas().updateIdea(id, fields)
+              && m_store.ideas().setTags(id, idea.value("tags").toStringList());
+        if (!saved) {
+            emit toastRequested(QStringLiteral("保存灵感失败：") + m_store.error());
+            return {};
+        }
+        idea.insert("id", id);
+        idea.insert("createdAt", index < 0 ? QDateTime::currentMSecsSinceEpoch()
+                                            : m_ideas.at(index).value("createdAt"));
+        idea.insert("updatedAt", QDateTime::currentMSecsSinceEpoch());
+        if (index < 0) m_ideas.append(idea);
+        else m_ideas[index] = idea;
+        emit ideasChanged();
+        emit toastRequested(index < 0 ? QStringLiteral("灵感已记录") : QStringLiteral("灵感已更新"));
+        return id;
+    }
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (index < 0) {
+        idea.insert("id", QUuid::createUuid().toString(QUuid::WithoutBraces));
+        idea.insert("createdAt", now);
+    }
     idea.insert("updatedAt", now);
     if (index < 0) m_ideas.append(idea);
     else m_ideas[index] = idea;
@@ -109,8 +166,12 @@ bool AppController::removeIdea(const QString &id)
 {
     for (int i = 0; i < m_ideas.size(); ++i) {
         if (m_ideas.at(i).value("id").toString() != id) continue;
+        if (m_databaseMode && !m_store.ideas().deleteIdea(id)) {
+            emit toastRequested(QStringLiteral("删除灵感失败：") + m_store.error());
+            return false;
+        }
         m_ideas.removeAt(i);
-        persistIdeas();
+        if (!m_databaseMode) persistIdeas();
         emit ideasChanged();
         emit toastRequested(QStringLiteral("灵感已删除"));
         return true;

@@ -57,9 +57,8 @@ DK.Popup {
                 font.bold: true
                 Layout.fillWidth: true
             }
-            DK.Button {
+            CompactButton {
                 iconName: "cancel"
-                compact: true
                 onClicked: root.close()
             }
         }
@@ -118,8 +117,8 @@ DK.Popup {
                 font.pixelSize: 11
                 Layout.fillWidth: true
             }
-            DK.Button { text: qsTr("取消"); compact: true; onClicked: root.close() }
-            DK.Button { text: qsTr("确认"); compact: true; primary: true; onClicked: root.submit() }
+            CompactButton { text: qsTr("取消"); onClicked: root.close() }
+            CompactButton { text: qsTr("确认"); primary: true; onClicked: root.submit() }
         }
     }
 }

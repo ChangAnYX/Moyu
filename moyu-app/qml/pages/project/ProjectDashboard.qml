@@ -280,7 +280,7 @@ DK.ScrollView {
                                 Text { text: (root.selectedPerson ? root.selectedPerson.title : "") + " · 变化记录"; color: DK.Theme.text; font.pixelSize: 12; font.bold: true }
                                 Text { text: root.selectedEvents.length + " 件已确认事件 · 点击事件可跳到来源"; color: DK.Theme.muted; font.pixelSize: 10 }
                             }
-                            DK.Button { objectName: "dashboardOpenPerson"; iconName: "chevronRight"; iconOnRight: true; text: qsTr("打开人物进程"); compact: true; enabled: root.selectedPerson !== null; onClicked: root.openPerson(root.selectedPerson.id) }
+                            CompactButton { objectName: "dashboardOpenPerson"; iconName: "chevronRight"; iconOnRight: true; text: qsTr("打开人物进程"); enabled: root.selectedPerson !== null; onClicked: root.openPerson(root.selectedPerson.id) }
                         }
                         Flickable {
                             Layout.fillWidth: true; Layout.fillHeight: true; clip: true

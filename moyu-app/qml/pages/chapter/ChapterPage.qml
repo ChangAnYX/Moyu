@@ -147,20 +147,17 @@ Item {
                                 color: "transparent"
                             }
                         }
-                        DK.Button {
+                        CompactButton {
                             objectName: "outlineDrawerClose"
                             text: qsTr("B")
-                            compact: true
                             onClicked: AppController.notifyUser("段落加粗格式由编辑控件提供")
                         }
-                        DK.Button {
+                        CompactButton {
                             text: qsTr("I")
-                            compact: true
                             onClicked: AppController.notifyUser("斜体格式由编辑控件提供")
                         }
-                        DK.Button {
+                        CompactButton {
                             text: qsTr("❝")
-                            compact: true
                             onClicked: AppController.notifyUser("引用格式由编辑控件提供")
                         }
                     }
@@ -252,11 +249,10 @@ Item {
                             font.bold: true
                         }
                         Item { Layout.fillWidth: true }
-                        DK.Button {
+                        CompactButton {
                             iconName: "cancel"
                             QQC.ToolTip.text: qsTr("关闭大纲")
                             QQC.ToolTip.visible: hovered
-                            compact: true
                             onClicked: AppController.outlineDrawerState = AppController.DrawerClosed
                         }
                     }
@@ -304,10 +300,9 @@ Item {
                                 font.pixelSize: 11
                                 wrapMode: Text.Wrap
                             }
-                            DK.Button {
+                            CompactButton {
                                 objectName: "chapterCastPicker"
                                 text: qsTr("选择人物 / 临时角色")
-                                compact: true
                                 enabled: !!root.selectedChapter.id
                                 onClicked: AppController.requestCastDialog(root.selectedChapter.id)
                             }

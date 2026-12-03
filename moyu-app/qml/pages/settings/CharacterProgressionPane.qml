@@ -167,9 +167,9 @@ Item {
                         color: "#9dccff"; font.pixelSize: 10
                     }
                 }
-                DK.Button {
+                CompactButton {
                     objectName: "locateLastCharacterEvent"
-                    text: qsTr("定位最后事件"); compact: true
+                    text: qsTr("定位最后事件");
                     enabled: root.events.length > 0
                     onClicked: root.locateLastEvent()
                 }
@@ -488,11 +488,10 @@ Item {
                                                     text: qsTr("起点")
                                                     color: DK.Theme.dim; font.pixelSize: 9
                                                 }
-                                                DK.Button {
+                                                SourceLinkButton {
                                                     Layout.preferredWidth: 60
                                                     visible: statusField.hasSource
                                                     text: root.sourceLabel(statusField.fieldSource)
-                                                    sourceLink: true
                                                     onClicked: AppController.openEventSource(statusField.fieldSource.chapterId,
                                                                                            statusField.fieldSource.id)
                                                 }
@@ -540,11 +539,10 @@ Item {
                                                     text: qsTr("起点")
                                                     color: DK.Theme.dim; font.pixelSize: 9
                                                 }
-                                                DK.Button {
+                                                SourceLinkButton {
                                                     visible: detailField.hasSource
                                                     Layout.preferredWidth: 60
                                                     text: root.sourceLabel(detailField.fieldSource)
-                                                    sourceLink: true
                                                     onClicked: AppController.openEventSource(detailField.fieldSource.chapterId,
                                                                                            detailField.fieldSource.id)
                                                 }

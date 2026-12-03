@@ -1,7 +1,9 @@
 #include "appcontroller.h"
 #include "diagnostics/perftrace.h"
 #include <QDateTime>
+#include <QCoreApplication>
 #include <QDebug>
+#include <QJsonDocument>
 #include <QFutureWatcher>
 #include <QQmlEngine>
 #include <QUuid>
@@ -16,6 +18,112 @@ QVariantMap record(std::initializer_list<std::pair<QString, QVariant>> values)
     QVariantMap result;
     for (const auto &value : values) result.insert(value.first, value.second);
     return result;
+}
+
+QVariantMap uiProject(QVariantMap row)
+{
+    row.insert("style", row.value("writing_style"));
+    row.insert("rules", row.value("ai_rules"));
+    row.insert("master", row.value("master_outline"));
+    row.insert("archived", row.value("is_archive").toBool());
+    return row;
+}
+
+QVariantMap uiVolume(QVariantMap row)
+{
+    row.insert("body", row.value("outline_text"));
+    return row;
+}
+
+QVariantMap uiPersona(QVariantMap row)
+{
+    row.insert("title", row.value("name"));
+    row.insert("subtitle", row.value("role"));
+    row.insert("body", row.value("summary_text"));
+    for (const auto &pair : {qMakePair("identity", "identity_text"),
+                             qMakePair("tags", "tags_text"),
+                             qMakePair("initialDisplayName", "initial_display_name"),
+                             qMakePair("initialStage", "initial_stage"),
+                             qMakePair("initialState", "initial_state"),
+                             qMakePair("initialReaderKnowledge", "initial_reader_knowledge"),
+                             qMakePair("initialDisguise", "initial_disguise")})
+        row.insert(QLatin1String(pair.first), row.value(QLatin1String(pair.second)));
+    row.insert("capabilityCatalog", QVariantList{});
+    return row;
+}
+
+QVariantMap uiLore(QVariantMap row)
+{
+    row.insert("title", row.value("name"));
+    row.insert("subtitle", row.value("category"));
+    row.insert("body", row.value("description"));
+    row.insert("initialState", row.value("initial_state"));
+    row.insert("rule", row.value("rule_text"));
+    row.insert("limits", row.value("limits_text"));
+    row.insert("authorNotes", row.value("author_notes"));
+    row.insert("connections", row.value("connections_text"));
+    return row;
+}
+
+QVariantMap uiRelation(QVariantMap row)
+{
+    row.insert("from", row.value("from_id"));
+    row.insert("to", row.value("to_id"));
+    row.insert("fromType", row.value("from_kind"));
+    row.insert("toType", row.value("to_kind"));
+    row.insert("initialActive", row.value("initial_active").toBool());
+    return row;
+}
+
+QVariantMap uiItem(QVariantMap row)
+{
+    row.insert("initialOwnerId", row.value("initial_owner_id"));
+    row.insert("initialHeld", row.value("initial_held").toBool());
+    return row;
+}
+
+QVariantMap uiVersion(QVariantMap row)
+{
+    row.insert("title", row.value("label"));
+    row.insert("wordCount", row.value("word_count"));
+    row.insert("createdAt", row.value("created_at_ms"));
+    row.insert("subtitle", QDateTime::fromMSecsSinceEpoch(row.value("created_at_ms").toLongLong())
+                               .toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+    return row;
+}
+
+QVariantMap uiEffect(const QVariantMap &row)
+{
+    QVariantMap effect = QJsonDocument::fromJson(row.value("payload_json").toByteArray())
+                             .toVariant().toMap();
+    effect.insert("type", row.value("effect_type"));
+    effect.insert("target_id", row.value("target_id"));
+    return effect;
+}
+
+QString effectTarget(const QVariantMap &effect)
+{
+    for (const QString &key : {QStringLiteral("target_id"), QStringLiteral("charId"),
+                               QStringLiteral("loreId"), QStringLiteral("relationId"),
+                               QStringLiteral("itemId"), QStringLiteral("capabilityId"),
+                               QStringLiteral("subjectId")}) {
+        const QString id = effect.value(key).toString();
+        if (!id.isEmpty()) return id;
+    }
+    return {};
+}
+
+QVector<QVariantMap> dbEffects(const QVariantList &effects)
+{
+    QVector<QVariantMap> rows;
+    for (const QVariant &value : effects) {
+        const QVariantMap effect = value.toMap();
+        rows.append({{"effect_type", effect.value("effect_type", effect.value("type"))},
+                     {"target_id", effectTarget(effect)},
+                     {"payload_json", QString::fromUtf8(QJsonDocument::fromVariant(effect)
+                                                   .toJson(QJsonDocument::Compact))}});
+    }
+    return rows;
 }
 
 int countWords(const QString &body)
@@ -175,6 +283,20 @@ AppController *AppControllerQml::create(QQmlEngine *engine, QJSEngine *)
 
 AppController::AppController(QObject *parent) : QObject(parent)
 {
+#ifdef MOYU_UI_SMOKE
+    const QStringList arguments = QCoreApplication::arguments();
+    bool smokeRun = false;
+    for (const QString &argument : arguments)
+        if (argument.contains(QLatin1String("smoke"))
+            || argument.contains(QLatin1String("performance-baseline"))) smokeRun = true;
+#else
+    const bool smokeRun = false;
+#endif
+    if (!smokeRun) {
+        if (!m_store.open(qEnvironmentVariable("MOYU_DB_PATH")))
+            qFatal("SQLite initialization failed: %s", qPrintable(m_store.error()));
+        m_databaseMode = true;
+    }
     for (QAbstractItemModel *model : std::initializer_list<QAbstractItemModel *>{
              &m_projects, &m_chapters, &m_characters, &m_lore, &m_versions,
              &m_volumes, &m_outlineRows, &m_selectedRelations,
@@ -201,8 +323,25 @@ AppController::AppController(QObject *parent) : QObject(parent)
     connect(this, &AppController::selectedChapterChanged, this, &AppController::aiContextChanged);
     connect(this, &AppController::selectedCharacterChanged, this, &AppController::aiContextChanged);
     connect(this, &AppController::volumesChanged, this, &AppController::aiContextChanged);
-    seed();
+    if (m_databaseMode) {
+        for (const QVariantMap &row : m_store.projects().projects())
+            m_projectStore.append(uiProject(row));
+        for (const QVariantMap &project : m_projectStore) {
+            if (project.value("archived").toBool()) continue;
+            m_project = project;
+            break;
+        }
+        if (m_project.isEmpty()) createProjectWithDetails({}, {});
+        else { refreshProjectModel(); loadWorkspace(m_project.value("id").toString()); }
+    } else {
+        seed();
+    }
     loadIdeas();
+}
+
+AppController::~AppController()
+{
+    if (m_databaseMode) saveWorkspace();
 }
 
 void AppController::seed()
@@ -739,10 +878,10 @@ QVariantList AppController::archivedProjects() const
     return projects;
 }
 
-void AppController::saveWorkspace()
+bool AppController::saveWorkspace()
 {
     const QString id = m_project.value("id").toString();
-    if (id.isEmpty()) return;
+    if (id.isEmpty()) return true;
     PerfTrace trace("saveWorkspace", id);
     if (m_wordCountTimer.isActive()) {
         m_wordCountTimer.stop();
@@ -751,6 +890,7 @@ void AppController::saveWorkspace()
     flushChapterBody();
     recordAutoVersion();
     trace.lap("flushAndVersion");
+    if (m_databaseMode) return true;
     ProjectWorkspace &workspace = m_workspaces[id];
     workspace.chapters = m_chapters.items();
     workspace.volumes = m_volumes.items();
@@ -767,11 +907,13 @@ void AppController::saveWorkspace()
     workspace.collapsedVolumeIds = m_collapsedVolumeIds;
     workspace.chapterMoveHistory = m_chapterMoveHistory;
     trace.lap("copyWorkspace");
+    return true;
 }
 
 void AppController::loadWorkspace(const QString &projectId)
 {
     PerfTrace trace("loadWorkspace", projectId);
+    m_loadingWorkspace = true;
     m_autoVersionTimer.stop();
     m_autoVersionChapterId.clear();
     ++m_outlineRevision;
@@ -779,7 +921,110 @@ void AppController::loadWorkspace(const QString &projectId)
     m_revealChapterId.clear();
     m_outlineRows.setItems({});
     resetVersionComparison();
-    const ProjectWorkspace workspace = m_workspaces.value(projectId);
+    ProjectWorkspace workspace;
+    if (m_databaseMode) {
+        for (const QVariantMap &row : m_store.projects().volumes(projectId))
+            workspace.volumes.append(uiVolume(row));
+        for (const QVariantMap &row : m_store.story().personas(projectId)) {
+            QVariantMap person = uiPersona(row);
+            const QString personId = row.value("id").toString();
+            QVariantList capabilities;
+            for (const QVariantMap &entry : m_store.story().capabilities(personId)) {
+                QVariantMap item = entry;
+                item.insert("initialUnlocked", entry.value("initial_unlocked").toBool());
+                capabilities.append(item);
+            }
+            person.insert("capabilityCatalog", capabilities);
+            if (row.value("profile_kind") == QLatin1String("npc")) workspace.npcs.append(person);
+            else workspace.characters.append(person);
+        }
+        for (const QVariantMap &row : m_store.story().loreEntries(projectId))
+            workspace.lore.append(uiLore(row));
+        for (const QVariantMap &row : m_store.story().relations(projectId))
+            workspace.relations.append(uiRelation(row));
+        for (const QVariantMap &row : m_store.story().importantItems(projectId))
+            workspace.items.append(uiItem(row));
+        const auto chapterRows = m_store.writing().chapters(projectId);
+        for (int index = 0; index < chapterRows.size(); ++index) {
+            QVariantMap chapter = chapterRows.at(index);
+            const QString chapterId = chapter.value("id").toString();
+            const QString volumeId = chapter.value("volume_id").toString();
+            QString volumeTitle;
+            for (const QVariantMap &volume : workspace.volumes)
+                if (volume.value("id") == volumeId) { volumeTitle = volume.value("title").toString(); break; }
+            chapter.insert("volumeId", volumeId);
+            chapter.insert("volume", volumeTitle);
+            chapter.insert("subtitle", volumeTitle);
+            chapter.insert("number", index + 1);
+            chapter.insert("beats", chapter.value("beats_text"));
+            chapter.insert("status", chapter.value("status_code"));
+            chapter.insert("meta", QStringLiteral("%1 字").arg(countWords(chapter.value("body").toString())));
+            QVariantList cast;
+            for (const QVariantMap &link : m_store.writing().chapterCast(chapterId))
+                cast.append(link.value("persona_id"));
+            chapter.insert("castIds", cast);
+            QVariantList scenes;
+            for (QVariantMap scene : m_store.writing().scenes(chapterId)) {
+                const QString sceneId = scene.value("id").toString();
+                scene.insert("authorNotes", scene.value("author_notes"));
+                QVariantList sceneCast;
+                for (const QVariantMap &link : m_store.writing().sceneCast(sceneId))
+                    sceneCast.append(link.value("persona_id"));
+                scene.insert("castIds", sceneCast);
+                QVariantList pov;
+                for (const QVariantMap &link : m_store.writing().scenePovPersonas(sceneId))
+                    pov.append(link.value("persona_id"));
+                scene.insert("povPersonaIds", pov);
+                QVariantList beats;
+                for (QVariantMap beat : m_store.writing().beats(sceneId)) {
+                    beat.insert("povPersonaId", beat.value("pov_persona_id"));
+                    beats.append(beat);
+                }
+                scene.insert("beats", beats);
+                QVariantList interactions;
+                for (QVariantMap interaction : m_store.writing().interactions(sceneId)) {
+                    QVariantList relationIds;
+                    for (const QVariantMap &link : m_store.writing().interactionRelations(
+                             interaction.value("id").toString()))
+                        relationIds.append(link.value("relation_id"));
+                    interaction.insert("relationIds", relationIds);
+                    interactions.append(interaction);
+                }
+                scene.insert("interactions", interactions);
+                scenes.append(scene);
+            }
+            chapter.insert("scenes", scenes);
+            QVariantList proposals;
+            for (QVariantMap proposal : m_store.timeline().proposals(chapterId)) {
+                proposal.insert("sceneId", proposal.value("scene_id"));
+                proposal.insert("beatId", proposal.value("beat_id"));
+                proposal.insert("status", QStringLiteral("pending"));
+                proposal.insert("effects", QJsonDocument::fromJson(
+                    proposal.value("effects_json").toByteArray()).toVariant());
+                proposals.append(proposal);
+            }
+            chapter.insert("changeProposals", proposals);
+            QVariantList events;
+            for (QVariantMap event : m_store.timeline().events(chapterId)) {
+                event.insert("sceneId", event.value("scene_id"));
+                event.insert("beatId", event.value("beat_id"));
+                event.insert("order", event.value("event_order"));
+                QVariantList effects;
+                for (const QVariantMap &effect : m_store.timeline().effects(event.value("id").toString()))
+                    effects.append(uiEffect(effect));
+                event.insert("effects", effects);
+                events.append(event);
+            }
+            chapter.insert("events", events);
+            workspace.chapters.append(chapter);
+            QVector<QVariantMap> versions;
+            for (const QVariantMap &row : m_store.versions().versions(chapterId))
+                versions.append(uiVersion(row));
+            workspace.versions.insert(chapterId, versions);
+        }
+    } else {
+        workspace = m_workspaces.value(projectId);
+    }
     m_chapters.setItems(workspace.chapters);
     m_volumes.setItems(workspace.volumes);
     m_characters.setItems(workspace.characters);
@@ -791,6 +1036,10 @@ void AppController::loadWorkspace(const QString &projectId)
     m_versionStore = workspace.versions;
     m_totalWords = workspace.totalWords;
     m_chapterWordCounts = workspace.chapterWordCounts;
+    if (m_databaseMode) {
+        rebuildWordCounts();
+        syncVolumeChapterCounts();
+    }
     m_collapsedVolumeIds = workspace.collapsedVolumeIds;
     m_chapterMoveHistory = workspace.chapterMoveHistory;
     m_chapterVolumeFilter = QStringLiteral("所有卷");
@@ -815,13 +1064,31 @@ void AppController::loadWorkspace(const QString &projectId)
     emit loreCategoriesChanged();
     touchStory();
     trace.lap("notifications");
+    m_loadingWorkspace = false;
 }
 
 void AppController::setProjectField(const QString &field,const QString &value)
 {
     if (m_project.value(field).toString() == value) return;
-    m_project[field]=value;
-    for(auto &p:m_projectStore) if(p.value("id")==m_project.value("id")) p[field]=value;
+    QVariantMap updated = m_project;
+    updated.insert(field, value);
+    if (field == QLatin1String("style")) updated.insert("writing_style", value);
+    if (field == QLatin1String("rules")) updated.insert("ai_rules", value);
+    if (field == QLatin1String("master")) updated.insert("master_outline", value);
+    int index = 0;
+    for (; index < m_projectStore.size(); ++index)
+        if (m_projectStore.at(index).value("id") == m_project.value("id")) break;
+    QString column = field;
+    if (field == QLatin1String("style")) column = QStringLiteral("writing_style");
+    if (field == QLatin1String("rules")) column = QStringLiteral("ai_rules");
+    if (field == QLatin1String("master")) column = QStringLiteral("master_outline");
+    if (m_databaseMode && !m_store.projects().updateProject(m_project.value("id").toString(),
+                                                           {{column, value}})) {
+        emit toastRequested(QStringLiteral("保存失败：") + m_store.error());
+        return;
+    }
+    m_project = updated;
+    if (index < m_projectStore.size()) m_projectStore[index] = updated;
     if (field == "title" || field == "genre")
         m_projects.setItemValue(m_project.value("id").toString(), field == "genre" ? "subtitle" : "title", value);
     emit projectChanged();
@@ -838,15 +1105,36 @@ void AppController::createProjectWithDetails(const QString &title, const QString
 {
     discardCastDialog();
     discardReferenceDialog();
-    saveWorkspace();
+    if (!saveWorkspace()) return;
     const int n=m_projectStore.size()+1;
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    const auto project=record({{"id",id},{"title",title.trimmed().isEmpty() ? QString("未命名作品 %1").arg(n) : title.trimmed()},{"genre",genre.trimmed()},{"theme",""},{"pov",""},{"style",""},{"synopsis",""},{"rules","AI 仅提供候选，不擅自改写设定。"},{"master",""}});
+    QString id;
+    QString volumeId;
+    auto project=record({{"title",title.trimmed().isEmpty() ? QString("未命名作品 %1").arg(n) : title.trimmed()},{"genre",genre.trimmed()},{"theme",""},{"pov",""},{"style",""},{"synopsis",""},{"rules","AI 仅提供候选，不擅自改写设定。"},{"master",""}});
+    ProjectWorkspace workspace;
+    workspace.volumes.append(record({{"title","第一卷"},{"subtitle","0 个章节大纲 · 章节号全书连续"},{"body",""}}));
+    if (m_databaseMode) {
+        const QVariantMap fields{{"title", project.value("title")}, {"genre", project.value("genre")},
+            {"theme", project.value("theme")}, {"pov", project.value("pov")},
+            {"writing_style", project.value("style")}, {"synopsis", project.value("synopsis")},
+            {"ai_rules", project.value("rules")}, {"master_outline", project.value("master")},
+            {"sort_order", n - 1}};
+        if (!m_store.projects().createProjectWithFirstVolume(fields,
+                {{"title", QStringLiteral("第一卷")}}, id, volumeId)) {
+            emit toastRequested(QStringLiteral("创建项目失败：") + m_store.error());
+            return;
+        }
+    } else {
+        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        volumeId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        m_workspaces.insert(id, workspace);
+    }
+    project.insert("id", id);
+    workspace.volumes[0].insert("id", volumeId);
+    if (!m_databaseMode) {
+        m_workspaces.insert(id, workspace);
+    }
     m_projectStore.append(project); m_project=project;
     refreshProjectModel();
-    ProjectWorkspace workspace;
-    workspace.volumes.append(record({{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},{"title","第一卷"},{"subtitle","0 个章节大纲 · 章节号全书连续"},{"body",""}}));
-    m_workspaces.insert(id, workspace);
     loadWorkspace(id);
     emit selectedChapterChanged(); emit selectedCharacterChanged();
     emit totalWordsChanged(); emit chapterWordsChanged();
@@ -861,7 +1149,7 @@ void AppController::selectProject(const QString &projectId)
         PerfTrace trace("selectProject", projectId);
         discardCastDialog();
         discardReferenceDialog();
-        saveWorkspace();
+        if (!saveWorkspace()) return;
         trace.lap("saveCurrent");
         m_project=p;
         loadWorkspace(projectId);
@@ -877,10 +1165,19 @@ void AppController::selectProject(const QString &projectId)
 
 void AppController::restoreProject(const QString &projectId)
 {
-    for (QVariantMap &project : m_projectStore) {
+    for (int i = 0; i < m_projectStore.size(); ++i) {
+        QVariantMap &project = m_projectStore[i];
         if (project.value("id").toString() != projectId || !project.value("archived").toBool())
             continue;
-        project.insert("archived", false);
+        QVariantMap restored = project;
+        restored.insert("archived", false);
+        restored.insert("is_archive", 0);
+        restored.insert("archived_at_ms", QVariant{});
+        if (m_databaseMode && !m_store.projects().setProjectArchived(projectId, false)) {
+            emit toastRequested(QStringLiteral("恢复项目失败：") + m_store.error());
+            return;
+        }
+        project = restored;
         refreshProjectModel();
         emit projectChanged();
         emit toastRequested(QStringLiteral("项目已恢复"));
@@ -924,6 +1221,14 @@ void AppController::updateChapterField(const QString &field,const QString &value
 {
     const int row=m_chapters.indexOf(m_selectedChapterId); if(row<0)return;
     if (m_chapters.itemAt(row).value(field).toString() == value) return;
+    QString column = field;
+    if (field == QLatin1String("status")) column = QStringLiteral("status_code");
+    if (field == QLatin1String("beats")) column = QStringLiteral("beats_text");
+    if (m_databaseMode && !m_store.writing().updateChapter(m_selectedChapterId,
+                                                            {{column, value}})) {
+        emit toastRequested(QStringLiteral("保存章节失败：") + m_store.error());
+        return;
+    }
     m_chapters.setItemValue(m_selectedChapterId, field, value);
     if (field == "title" || field == "summary")
         rebuildOutlineRows();
@@ -962,6 +1267,11 @@ void AppController::flushChapterBody()
 {
     m_bodyCommitTimer.stop();
     if (m_pendingBodyChapterId.isEmpty()) return;
+    if (m_databaseMode && !m_store.writing().updateChapter(m_pendingBodyChapterId,
+            {{QStringLiteral("body"), m_pendingBody}})) {
+        emit toastRequested(QStringLiteral("保存正文失败：") + m_store.error());
+        return;
+    }
     m_chapters.setItemValue(m_pendingBodyChapterId, "body", m_pendingBody);
     m_pendingBodyChapterId.clear();
     m_pendingBody.clear();
@@ -1016,7 +1326,24 @@ void AppController::createChapterWithDetails(const QString &volumeId, const QStr
     }
     const int number=m_chapters.rowCount()+1;
     const QString volumeTitle = volume.value("title").toString();
-    const auto item=record({{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},{"title",title.trimmed().isEmpty()?QString("新章节 %1").arg(number):title.trimmed()},{"subtitle",volumeTitle},{"body",""},{"status","草稿"},{"volume",volumeTitle},{"volumeId",volume.value("id")},{"number",number},{"meta","0 字"},{"summary",summary.trimmed()},{"beats",""},{"emotion",""},{"dialogue",""},{"focus",""},{"cast",""},{"castIds",QVariantList{}}});
+    const QString chapterTitle = title.trimmed().isEmpty() ? QString("新章节 %1").arg(number) : title.trimmed();
+    QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QString versionId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (m_databaseMode) {
+        id = m_store.writing().createChapter(volume.value("id").toString(),
+            {{"title", chapterTitle}, {"summary", summary.trimmed()},
+             {"status_code", QStringLiteral("草稿")}, {"sort_order", number - 1}});
+        if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建章节失败：") + m_store.error()); return; }
+        versionId = m_store.versions().createVersion(id,
+            {{"label", QStringLiteral("创建章节")}, {"kind", QStringLiteral("human")},
+             {"body", QString()}, {"word_count", 0}});
+        if (versionId.isEmpty()) {
+            m_store.writing().deleteChapter(id);
+            emit toastRequested(QStringLiteral("创建初始版本失败：") + m_store.error());
+            return;
+        }
+    }
+    const auto item=record({{"id",id},{"title",chapterTitle},{"subtitle",volumeTitle},{"body",""},{"status","草稿"},{"volume",volumeTitle},{"volumeId",volume.value("id")},{"number",number},{"meta","0 字"},{"summary",summary.trimmed()},{"beats",""},{"emotion",""},{"dialogue",""},{"focus",""},{"cast",""},{"castIds",QVariantList{}}});
     QVector<QVariantMap> chapters = m_chapters.items();
     chapters.append(item);
     renumberChapters(chapters);
@@ -1026,7 +1353,7 @@ void AppController::createChapterWithDetails(const QString &volumeId, const QStr
     rebuildOutlineRows();
     m_selectedChapterId=item.value("id").toString();
     m_chapterWordCounts.insert(m_selectedChapterId, 0);
-    m_versionStore.insert(m_selectedChapterId, {record({{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},{"title","创建章节"},{"subtitle",QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm")},{"body",""},{"wordCount",0},{"kind","human"}})});
+    m_versionStore.insert(m_selectedChapterId, {record({{"id",versionId},{"title","创建章节"},{"subtitle",QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm")},{"body",""},{"wordCount",0},{"kind","human"}})});
     refreshVersionModel();emit selectedChapterChanged();emit chapterWordsChanged();emit projectChanged();emit toastRequested("已从大纲创建章节");
 }
 QString AppController::createVolume()
@@ -1036,8 +1363,12 @@ QString AppController::createVolume()
 
 QString AppController::createVolumeWithTitle(const QString &title)
 {
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QString name = title.trimmed().isEmpty() ? QString("第%1卷").arg(m_volumes.rowCount()+1) : title.trimmed();
+    const QString id = m_databaseMode
+        ? m_store.projects().createVolume(m_project.value("id").toString(),
+            {{"title", name}, {"sort_order", m_volumes.rowCount()}})
+        : QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建卷失败：") + m_store.error()); return {}; }
     m_volumes.appendItem(record({{"id",id},{"title",name},{"subtitle","0 个章节大纲 · 章节号全书连续"},{"body",""}}));
     syncVolumeChapterCounts();
     rebuildOutlineRows();
@@ -1052,6 +1383,11 @@ void AppController::updateVolumeField(const QString &id,const QString &field,con
     if (row < 0) return;
     const QString oldTitle = m_volumes.itemAt(row).value("title").toString();
     if (m_volumes.itemAt(row).value(field).toString() == value) return;
+    const QString column = field == QLatin1String("body") ? QStringLiteral("outline_text") : field;
+    if (m_databaseMode && !m_store.projects().updateVolume(id, {{column, value}})) {
+        emit toastRequested(QStringLiteral("保存卷失败：") + m_store.error());
+        return;
+    }
     m_volumes.setItemValue(id,field,value);
     if (field == "title") {
         for (const QVariantMap &chapter : m_chapters.items()) {
@@ -1074,10 +1410,22 @@ void AppController::updateVolumeField(const QString &id,const QString &field,con
 }
 QString AppController::createLoreWithDetails(const QVariantMap &values)
 {
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QString name = values.value("name").toString();
     const QString category = values.value("category").toString();
     const QString label = category.trimmed().isEmpty() ? QStringLiteral("世界观") : category.trimmed();
+    const QString finalName = name.trimmed().isEmpty() ? QStringLiteral("新设定") : name.trimmed();
+    const QString id = m_databaseMode
+        ? m_store.story().createLoreEntry(m_project.value("id").toString(),
+            {{"name", finalName}, {"category", label},
+             {"initial_state", values.value("initialState").toString().trimmed()},
+             {"description", values.value("description").toString().trimmed()},
+             {"rule_text", values.value("rule").toString().trimmed()},
+             {"limits_text", values.value("limits").toString().trimmed()},
+             {"examples", values.value("examples").toString().trimmed()},
+             {"author_notes", values.value("authorNotes").toString().trimmed()},
+             {"icon", QStringLiteral("◇")}})
+        : QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建设定失败：") + m_store.error()); return {}; }
     m_lore.appendItem(record({{"id",id},{"title",name.trimmed().isEmpty()?QStringLiteral("新设定"):name.trimmed()},{"subtitle",label},{"body",values.value("description").toString().trimmed()},{"icon","◇"},{"category",label},{"initialState",values.value("initialState").toString().trimmed()},{"rule",values.value("rule").toString().trimmed()},{"limits",values.value("limits").toString().trimmed()},{"examples",values.value("examples").toString().trimmed()},{"authorNotes",values.value("authorNotes").toString().trimmed()},{"connections",""}}));
     emit loreCategoriesChanged();
     emit projectChanged();
@@ -1088,10 +1436,28 @@ QString AppController::createLoreWithDetails(const QVariantMap &values)
 
 void AppController::createCharacterWithDetails(const QVariantMap &values)
 {
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QString name = values.value("name").toString();
     const QString role = values.value("role").toString();
     const QString label = role.trimmed().isEmpty() ? QStringLiteral("人物") : role.trimmed();
+    const QString finalName = name.trimmed().isEmpty() ? QStringLiteral("新人物") : name.trimmed();
+    QVariantMap fields{{"profile_kind", QStringLiteral("character")}, {"name", finalName},
+                       {"role", label}, {"color", QStringLiteral("#588fca")},
+                       {"initial_disguise", values.value("initialDisguise", false).toBool() ? 1 : 0}};
+    for (const auto &pair : {qMakePair("identity", "identity_text"), qMakePair("tags", "tags_text"),
+                             qMakePair("initialDisplayName", "initial_display_name"),
+                             qMakePair("initialStage", "initial_stage"),
+                             qMakePair("initialState", "initial_state"),
+                             qMakePair("initialReaderKnowledge", "initial_reader_knowledge")})
+        fields.insert(QLatin1String(pair.second), values.value(QLatin1String(pair.first)).toString().trimmed());
+    for (const QString &field : {QStringLiteral("appearance"), QStringLiteral("physique"),
+                                 QStringLiteral("personality"), QStringLiteral("background"),
+                                 QStringLiteral("ability"), QStringLiteral("habits"),
+                                 QStringLiteral("speech")})
+        fields.insert(field, values.value(field).toString().trimmed());
+    const QString id = m_databaseMode
+        ? m_store.story().createPersonaWithCapabilities(m_project.value("id").toString(), fields, {})
+        : QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建人物失败：") + m_store.error()); return; }
     QVariantMap character = record({{"id",id},{"title",name.trimmed().isEmpty()?QStringLiteral("新人物"):name.trimmed()},{"subtitle",label},{"body",""},{"role",label},{"color","#588fca"},{"capabilityCatalog",QVariantList{}}});
     for (const QString &field : {"identity", "tags", "appearance", "physique", "personality", "background", "ability", "habits", "speech", "initialDisplayName", "initialStage", "initialState", "initialReaderKnowledge"})
         character.insert(field, values.value(field).toString().trimmed());
@@ -1108,6 +1474,16 @@ void AppController::createCharacterWithDetails(const QVariantMap &values)
 void AppController::updateLoreField(const QString &id, const QString &field, const QString &value)
 {
     if (m_lore.indexOf(id) < 0) return;
+    QString column = field;
+    if (field == QLatin1String("description")) column = QStringLiteral("description");
+    if (field == QLatin1String("initialState")) column = QStringLiteral("initial_state");
+    if (field == QLatin1String("rule")) column = QStringLiteral("rule_text");
+    if (field == QLatin1String("limits")) column = QStringLiteral("limits_text");
+    if (field == QLatin1String("authorNotes")) column = QStringLiteral("author_notes");
+    if (field == QLatin1String("connections")) column = QStringLiteral("connections_text");
+    if (m_databaseMode && !m_store.story().updateLoreEntry(id, {{column, value}})) {
+        emit toastRequested(QStringLiteral("保存设定失败：") + m_store.error()); return;
+    }
     const QString modelField = field == "name" ? "title" : field == "category" ? "subtitle" : field == "description" ? "body" : field;
     m_lore.setItemValue(id, modelField, value);
     if (field == "category") {
@@ -1121,6 +1497,17 @@ void AppController::updateLoreField(const QString &id, const QString &field, con
 void AppController::updateCharacterField(const QString &id, const QString &field, const QString &value)
 {
     if (m_characters.indexOf(id) < 0) return;
+    QString column = field;
+    if (field == QLatin1String("description")) column = QStringLiteral("summary_text");
+    if (field == QLatin1String("identity")) column = QStringLiteral("identity_text");
+    if (field == QLatin1String("tags")) column = QStringLiteral("tags_text");
+    if (field == QLatin1String("initialDisplayName")) column = QStringLiteral("initial_display_name");
+    if (field == QLatin1String("initialStage")) column = QStringLiteral("initial_stage");
+    if (field == QLatin1String("initialState")) column = QStringLiteral("initial_state");
+    if (field == QLatin1String("initialReaderKnowledge")) column = QStringLiteral("initial_reader_knowledge");
+    if (m_databaseMode && !m_store.story().updatePersona(id, {{column, value}})) {
+        emit toastRequested(QStringLiteral("保存人物失败：") + m_store.error()); return;
+    }
     const QString modelField = field == "name" ? "title" : field == "role" ? "subtitle" : field == "description" ? "body" : field;
     m_characters.setItemValue(id, modelField, value);
     if (field == "role") m_characters.setItemValue(id, "role", value);
@@ -1180,6 +1567,9 @@ void AppController::updateRelationField(const QString &id, const QString &field,
     for (QVariantMap &relation : m_relations) {
         if (relation.value("id").toString() != id) continue;
         if (relation.value(field).toString() == value) return;
+        if (m_databaseMode && !m_store.story().updateRelation(id, {{field, value}})) {
+            emit toastRequested(QStringLiteral("保存关系失败：") + m_store.error()); return;
+        }
         relation[field] = value;
         m_selectedRelations.setItemValue(id, field == "label" ? "meta" : "body", value);
         touchStory();
@@ -1206,6 +1596,9 @@ void AppController::removeRelation(const QString &id)
     }
     for (int i = 0; i < m_relations.size(); ++i) {
         if (m_relations.at(i).value("id").toString() != id) continue;
+        if (m_databaseMode && !m_store.story().deleteRelation(id)) {
+            emit toastRequested(QStringLiteral("删除关系失败：") + m_store.error()); return;
+        }
         m_relations.removeAt(i);
         rebuildSelectedRelations();
         touchStory();
@@ -1234,8 +1627,14 @@ void AppController::applyCandidate(const QString &text)
 void AppController::appendVersion(const QString &chapterId, const QString &label,
                                   const QString &kind, const QString &body)
 {
+    const QString id = m_databaseMode
+        ? m_store.versions().createVersion(chapterId,
+            {{"label", label}, {"kind", kind}, {"body", body},
+             {"word_count", countWords(body)}})
+        : QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (id.isEmpty()) { emit toastRequested(QStringLiteral("保存版本失败：") + m_store.error()); return; }
     const QVariantMap version = record({
-        {"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
+        {"id", id},
         {"title", label},
         {"subtitle", QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm")},
         {"createdAt", QDateTime::currentMSecsSinceEpoch()},
@@ -1259,6 +1658,10 @@ void AppController::recordAutoVersion()
     QVector<QVariantMap> &versions = m_versionStore[chapterId];
     if (!versions.isEmpty() && versions.first().value("body").toString() == body)
         return;
+    if (m_databaseMode) {
+        appendVersion(chapterId, QStringLiteral("自动记录"), QStringLiteral("auto"), body);
+        return;
+    }
 
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (!versions.isEmpty() && versions.first().value("kind").toString() == "auto"
@@ -1291,6 +1694,20 @@ void AppController::restoreVersion(const QString &versionId)
     m_autoVersionTimer.stop();
     m_autoVersionChapterId.clear();
     flushChapterBody();
+    if (m_databaseMode) {
+        if (!m_store.versions().restoreVersion(versionId)) {
+            emit toastRequested(QStringLiteral("恢复版本失败：") + m_store.error()); return;
+        }
+        m_chapters.setItemValue(m_selectedChapterId, "body", version.value("body"));
+        QVector<QVariantMap> rows;
+        for (const QVariantMap &row : m_store.versions().versions(m_selectedChapterId))
+            rows.append(uiVersion(row));
+        m_versionStore.insert(m_selectedChapterId, rows);
+        refreshVersionModel();
+        emit selectedChapterChanged();
+        emit toastRequested(QStringLiteral("已恢复所选版本"));
+        return;
+    }
     appendVersion(m_selectedChapterId, QStringLiteral("恢复前版本"),
                   QStringLiteral("human"), chapterBody());
     updateChapterBody(version.value("body").toString());
@@ -1448,6 +1865,10 @@ void AppController::submitForm(const QString &kind, const QVariantMap &values, c
     } else if (kind == "rename-version") {
         if (m_versions.indexOf(context) < 0) return;
         const QString name = value("label");
+        if (m_databaseMode && !name.isEmpty()
+            && !m_store.versions().updateVersion(context, {{"label", name}})) {
+            emit toastRequested(QStringLiteral("重命名版本失败：") + m_store.error()); return;
+        }
         if (!name.isEmpty()) m_versions.setItemValue(context, "title", name);
         m_versions.setItemValue(context, "kind", "milestone");
         m_versionStore.insert(m_selectedChapterId, m_versions.items());
@@ -1487,9 +1908,17 @@ void AppController::confirmAction(const QString &kind, const QString &id)
         if (current) {
             discardCastDialog();
             discardReferenceDialog();
-            saveWorkspace();
+            if (!saveWorkspace()) return;
         }
-        m_projectStore[row].insert("archived", true);
+        QVariantMap archived = m_projectStore.at(row);
+        archived.insert("archived", true);
+        archived.insert("is_archive", 1);
+        archived.insert("archived_at_ms", QDateTime::currentMSecsSinceEpoch());
+        if (m_databaseMode && !m_store.projects().setProjectArchived(id, true)) {
+            emit toastRequested(QStringLiteral("归档项目失败：") + m_store.error());
+            return;
+        }
+        m_projectStore[row] = archived;
         refreshProjectModel();
         if (current) {
             for (const QVariantMap &project : m_projectStore) {
@@ -1521,7 +1950,11 @@ void AppController::confirmAction(const QString &kind, const QString &id)
         if (current) {
             discardCastDialog();
             discardReferenceDialog();
-            saveWorkspace();
+            if (!saveWorkspace()) return;
+        }
+        if (m_databaseMode && !m_store.projects().deleteProject(id)) {
+            emit toastRequested(QStringLiteral("删除项目失败：") + m_store.error());
+            return;
         }
         m_projectStore.removeAt(row);
         m_workspaces.remove(id);
@@ -1559,6 +1992,9 @@ void AppController::confirmAction(const QString &kind, const QString &id)
                 emit toastRequested(QStringLiteral("设定仍被关系类型引用，不能直接移除"));
                 return;
             }
+        if (m_databaseMode && !m_store.story().deleteLoreEntry(id)) {
+            emit toastRequested(QStringLiteral("删除设定失败：") + m_store.error()); return;
+        }
         if (!m_lore.removeItem(id)) return;
         emit loreRemoved(id);
         emit loreCategoriesChanged();
@@ -1590,6 +2026,9 @@ void AppController::confirmAction(const QString &kind, const QString &id)
                 emit toastRequested(QStringLiteral("人物仍有重要道具记录，不能直接移除"));
                 return;
             }
+        if (m_databaseMode && !m_store.story().deletePersona(id)) {
+            emit toastRequested(QStringLiteral("删除人物失败：") + m_store.error()); return;
+        }
         if (!m_characters.removeItem(id)) return;
         for (const QVariantMap &chapter : m_chapters.items()) {
             QVariantList castIds = chapter.value("castIds").toList();
@@ -1621,6 +2060,9 @@ void AppController::confirmAction(const QString &kind, const QString &id)
         const QVariantMap replacement = m_volumes.itemAt(row == 0 ? 1 : 0);
         const QString replacementId = replacement.value("id").toString();
         const QString replacementTitle = replacement.value("title").toString();
+        if (m_databaseMode && !m_store.projects().moveChaptersAndDeleteVolume(id, replacementId)) {
+            emit toastRequested(QStringLiteral("移除卷失败：") + m_store.error()); return;
+        }
         for (const QVariantMap &chapter : m_chapters.items()) {
             if (chapter.value("volumeId").toString() == id || chapter.value("volume").toString() == oldTitle) {
                 const QString chapterId = chapter.value("id").toString();
@@ -1772,6 +2214,14 @@ bool AppController::moveChapter(const QString &chapterId, const QString &volumeI
     reordered.insert(insertIndex, std::move(chapter));
     renumberChapters(reordered);
     if (reordered == m_chapters.items()) return false;
+    if (m_databaseMode) {
+        QVector<QPair<QString, QString>> order;
+        for (const QVariantMap &entry : reordered)
+            order.append({entry.value("id").toString(), entry.value("volumeId").toString()});
+        if (!m_store.writing().applyChapterOrder(m_project.value("id").toString(), order)) {
+            emit toastRequested(QStringLiteral("移动章节失败：") + m_store.error()); return false;
+        }
+    }
 
     m_chapterMoveHistory.append(chapterOrderSnapshot());
     if (m_chapterMoveHistory.size() > 20) m_chapterMoveHistory.removeFirst();
@@ -1807,6 +2257,14 @@ bool AppController::undoChapterMove()
             restored.append(chapter);
     }
     renumberChapters(restored);
+    if (m_databaseMode) {
+        QVector<QPair<QString, QString>> order;
+        for (const QVariantMap &entry : restored)
+            order.append({entry.value("id").toString(), entry.value("volumeId").toString()});
+        if (!m_store.writing().applyChapterOrder(m_project.value("id").toString(), order)) {
+            emit toastRequested(QStringLiteral("撤销移动失败：") + m_store.error()); return false;
+        }
+    }
     m_chapters.setItems(restored);
     syncVolumeChapterCounts();
     rebuildOutlineRows();

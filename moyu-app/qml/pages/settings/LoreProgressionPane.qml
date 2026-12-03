@@ -63,11 +63,10 @@ Item {
                         color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
                     }
                 }
-                DK.Button {
+                CompactButton {
                     iconName: "chevronRight"
                     iconOnRight: true
                     text: qsTr("去章节大纲记变化")
-                    compact: true
                     onClicked: {
                         if (root.selectedEvent)
                             AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
@@ -212,10 +211,9 @@ Item {
                                         text: qsTr("起点")
                                         color: DK.Theme.dim; font.pixelSize: 9
                                     }
-                                    DK.Button {
+                                    SourceLinkButton {
                                         visible: loreField.hasSource
                                         text: root.sourceLabel(loreField.fieldSource)
-                                        sourceLink: true
                                         onClicked: AppController.openEventSource(loreField.fieldSource.chapterId,
                                                                                loreField.fieldSource.id)
                                     }
@@ -228,10 +226,10 @@ Item {
                                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40524d" }
                             }
                         }
-                        DK.Button {
+                        CompactButton {
                             visible: !!root.selectedEvent
                             Layout.topMargin: 12
-                            iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看本章变化记录"); compact: true
+                            iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看本章变化记录");
                             onClicked: AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
                         }
                     }

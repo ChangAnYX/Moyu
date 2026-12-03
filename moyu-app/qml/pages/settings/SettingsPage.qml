@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
@@ -7,6 +6,7 @@ import DesignKit as DK
 Item {
     id: root
     objectName: "settingsPage"
+    property bool workspaceActive: false
     property bool prewarmEnabled: false
     readonly property bool prewarmComplete: characterLoader.status === Loader.Ready
         && loreLoader.status === Loader.Ready && relationshipLoader.status === Loader.Ready
@@ -16,6 +16,10 @@ Item {
         if (prewarmEnabled && !prewarmComplete && !prewarmFailed)
             tabPrewarmTimer.restart()
         else tabPrewarmTimer.stop()
+    }
+    onWorkspaceActiveChanged: {
+        if (workspaceActive && AppController.currentModule === AppController.SettingModule)
+            loaderForTab(currentTab).active = true
     }
     property int currentTab: AppController.currentProjectId === "p-demo"
                              ? AppController.SettingCharacters : AppController.SettingLore
@@ -44,7 +48,8 @@ Item {
         currentTab = AppController.SettingRelationships
     }
     onCurrentTabChanged: {
-        loaderForTab(currentTab).active = true;
+        if (workspaceActive && AppController.currentModule === AppController.SettingModule)
+            loaderForTab(currentTab).active = true;
         syncSettingContext();
         if (prewarmEnabled) tabPrewarmTimer.restart()
     }
@@ -54,7 +59,8 @@ Item {
         syncSettingContext()
     }
     Component.onCompleted: {
-        loaderForTab(currentTab).active = true;
+        if (workspaceActive && AppController.currentModule === AppController.SettingModule)
+            loaderForTab(currentTab).active = true;
         syncSettingContext()
         if (prewarmEnabled) tabPrewarmTimer.restart()
     }
@@ -64,12 +70,13 @@ Item {
         interval: 320
         repeat: true
         onTriggered: {
-            const current = root.loaderForTab(root.currentTab)
-            if (current.status === Loader.Error || root.prewarmFailed) {
+            if (!root.workspaceActive || !root.prewarmEnabled || root.prewarmFailed) {
                 stop()
                 return
             }
-            if (current.status !== Loader.Ready) return
+            const current = root.loaderForTab(root.currentTab)
+            if (AppController.currentModule === AppController.SettingModule
+                    && current.status !== Loader.Ready) return
             for (const loader of [characterLoader, loreLoader, relationshipLoader]) {
                 if (!loader.active) {
                     loader.active = true
@@ -165,7 +172,8 @@ Item {
             id: characterLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === AppController.SettingCharacters
+            visible: root.currentTab === AppController.SettingCharacters && status === Loader.Ready
+            asynchronous: true
             active: false
             sourceComponent: Component {
                 SettingsCharacterPane {
@@ -200,7 +208,9 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: (root.currentTab === AppController.SettingLore && loreLoader.status !== Loader.Ready)
+            visible: (root.currentTab === AppController.SettingCharacters
+                      && characterLoader.status !== Loader.Ready)
+                     || (root.currentTab === AppController.SettingLore && loreLoader.status !== Loader.Ready)
                      || (root.currentTab === AppController.SettingRelationships
                          && relationshipLoader.status !== Loader.Ready)
             Text {
@@ -214,11 +224,10 @@ Item {
     Connections {
         target: AppController
         function onModuleChanged(): void {
+            if (root.workspaceActive
+                    && AppController.currentModule === AppController.SettingModule)
+                root.loaderForTab(root.currentTab).active = true
             root.syncSettingContext()
-        }
-        function onSelectedCharacterChanged(): void {
-            if (characterLoader.item)
-                characterLoader.item.selectedCharacter = AppController.characterById(AppController.selectedCharacterId);
         }
         function onFormCompleted(kind: string, createdId: string): void {
             if (kind === "lore") {

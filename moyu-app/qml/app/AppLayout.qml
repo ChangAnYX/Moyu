@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
@@ -12,11 +11,16 @@ Item {
     property bool welcomeVisible: startupWelcome
     readonly property bool inboxVisible: welcomeVisible && welcomePage.viewIndex === 1
     readonly property bool inProject: !welcomeVisible
+    property bool workspacePagesReady: false
+    property bool workspacePagesSuspended: true
+    property string pendingProjectId: ""
     onInProjectChanged: {
-        if (inProject) {
-            requestPage(AppController.currentModule)
-            scheduleSettingsPrewarm()
-        } else settingsPrewarmTimer.stop()
+        if (!workspacePagesReady) return
+        if (inProject) activateWorkspacePages()
+        else {
+            settingsPrewarmTimer.stop()
+            pagePrewarmTimer.stop()
+        }
     }
     property bool awaitingNewProject: false
     property string projectBeforeCreation: ""
@@ -55,13 +59,28 @@ Item {
 
     function openProject(id: string): void {
         awaitingNewProject = false;
-        if (id !== AppController.currentProjectId)
+        pendingProjectId = "";
+        pendingProjectOpenTimer.stop();
+        const switchingProject = id !== AppController.currentProjectId;
+        const wasInProject = inProject;
+        if (switchingProject && workspacePageLoading()) {
+            pendingProjectId = id;
+            pendingProjectOpenTimer.start();
+            return;
+        }
+        if (switchingProject) {
+            suspendWorkspacePages();
             AppController.selectProject(id);
+        }
         AppController.module = "project";
         welcomeVisible = false;
+        if (wasInProject && switchingProject)
+            activateWorkspacePages();
     }
 
     function showWelcome(): void {
+        pendingProjectId = "";
+        pendingProjectOpenTimer.stop();
         welcomePage.viewIndex = 0;
         welcomeVisible = true;
     }
@@ -103,8 +122,51 @@ Item {
         }
     }
 
+    function workspacePageLoading(): bool {
+        for (const loader of [projectLoader, settingsLoader, outlineLoader,
+                              chapterLoader, reviewLoader, ideasLoader]) {
+            if (loader.status === Loader.Loading)
+                return true;
+        }
+        if (projectLoader.item && projectLoader.item.dashboardLoading)
+            return true;
+        return false;
+    }
+
+    function suspendWorkspacePages(): void {
+        workspacePagesSuspended = true;
+        settingsPrewarmTimer.stop();
+        pagePrewarmTimer.stop();
+        pageReveal.stop();
+        requestedPage = -1;
+        stagedPage = -1;
+        stagedFrames = 0;
+        pendingCharacterProgressionId = "";
+        for (const loader of [projectLoader, settingsLoader, outlineLoader,
+                              chapterLoader, reviewLoader, ideasLoader])
+            loader.active = false;
+        for (const host of [settingsHost, outlineHost, chapterHost, reviewHost, ideasHost]) {
+            host.visible = false;
+            host.z = 0;
+        }
+        projectHost.visible = true;
+        projectHost.z = 1;
+        shownPage = AppController.ProjectModule;
+    }
+
+    function activateWorkspacePages(): void {
+        workspacePagesSuspended = false;
+        projectLoader.active = true;
+        requestPage(AppController.currentModule);
+        scheduleSettingsPrewarm();
+        pagePrewarmTimer.restart();
+    }
+
     function scheduleSettingsPrewarm(): void {
-        if (settingsPrewarmEnabled && inProject && !settingsLoader.active)
+        if (settingsPrewarmEnabled && inProject && !workspacePagesSuspended
+                && !settingsLoader.active && projectLoader.status === Loader.Ready
+                && shownPage === AppController.ProjectModule
+                && requestedPage < 0 && stagedPage < 0)
             settingsPrewarmTimer.restart()
     }
 
@@ -130,6 +192,7 @@ Item {
     }
 
     function requestPage(page: int): void {
+        if (workspacePagesSuspended) return;
         if (page === shownPage) {
             requestedPage = -1;
             if (stagedPage >= 0)
@@ -198,10 +261,8 @@ Item {
 
     Component.onCompleted: {
         root.settingsCacheProjectId = AppController.currentProjectId
-        if (root.inProject) {
-            root.requestPage(AppController.currentModule)
-            root.scheduleSettingsPrewarm()
-        }
+        root.workspacePagesReady = true
+        if (root.inProject) root.activateWorkspacePages()
     }
     FrameAnimation {
         id: pageReveal
@@ -217,34 +278,39 @@ Item {
         }
     }
     Timer {
-        id: settingsPrewarmTimer
-        interval: 180
+        id: pendingProjectOpenTimer
+        interval: 16
         repeat: true
         onTriggered: {
-            if (!root.settingsPrewarmEnabled || !root.inProject || settingsLoader.active) {
-                stop()
-                return
-            }
-            if (root.shownPage !== AppController.ProjectModule
-                    && root.requestedPage < 0) {
-                stop()
-                return
-            }
-            if (root.shownPage !== AppController.ProjectModule
-                    || root.requestedPage >= 0 || root.stagedPage >= 0
-                    || projectLoader.status !== Loader.Ready)
-                return
-            settingsLoader.active = true
-            stop()
+            if (root.workspacePageLoading()) return;
+            stop();
+            const id = root.pendingProjectId;
+            root.pendingProjectId = "";
+            if (id) root.openProject(id);
         }
     }
     Timer {
+        id: settingsPrewarmTimer
+        interval: 400
+        repeat: false
+        onTriggered: {
+            if (root.settingsPrewarmEnabled && root.inProject
+                    && !root.workspacePagesSuspended && !settingsLoader.active
+                    && root.shownPage === AppController.ProjectModule
+                    && root.requestedPage < 0 && root.stagedPage < 0
+                    && projectLoader.status === Loader.Ready)
+                settingsLoader.active = true
+        }
+    }
+    Timer {
+        id: pagePrewarmTimer
         // Incubate one page at a time while navigation is idle.
         interval: 180
         repeat: true
-        running: true
+        running: false
         onTriggered: {
-            if (projectLoader.status !== Loader.Ready || root.requestedPage >= 0)
+            if (!root.inProject || root.workspacePagesSuspended
+                    || projectLoader.status !== Loader.Ready || root.requestedPage >= 0)
                 return;
             if (root.settingsPrewarmEnabled && root.inProject
                     && root.shownPage === AppController.ProjectModule) {
@@ -353,9 +419,12 @@ Item {
                         objectName: "projectLoader"
                         anchors.fill: parent
                         asynchronous: true
-                        active: true
+                        active: false
                         sourceComponent: projectComponent
-                        onLoaded: root.pageReady(AppController.ProjectModule)
+                        onLoaded: {
+                            root.pageReady(AppController.ProjectModule)
+                            root.scheduleSettingsPrewarm()
+                        }
                         onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.ProjectModule)
                     }
                 }
@@ -527,6 +596,7 @@ Item {
         onPersonProgressionRequested: id => root.showCharacterProgression(id)
     } }
     Component { id: settingsComponent; SettingsPage {
+        workspaceActive: root.inProject
         prewarmEnabled: root.settingsPrewarmEnabled && root.inProject
     } }
     Component { id: outlineComponent; OutlinePage {  } }

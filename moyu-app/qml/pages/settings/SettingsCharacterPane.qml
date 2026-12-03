@@ -8,7 +8,8 @@ Item {
     id: root
     objectName: "settingsCharacterPane"
     enum View { Initial, Progression }
-    property var selectedCharacter: AppController.characterById(AppController.selectedCharacterId)
+    readonly property var selectedCharacter: AppController.storyRevision >= 0
+        ? AppController.characterById(AppController.selectedCharacterId) : ({})
     property int viewIndex: SettingsCharacterPane.Initial
     property var progressionRequest: ({ characterId: "", revision: -1 })
     signal viewRequested(int view)
@@ -63,17 +64,18 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: 3
-                    Layout.leftMargin: 4
-                    Layout.rightMargin: 4
-                    Layout.bottomMargin: 8
-                    Text { Layout.fillWidth: true; text: qsTr("人物"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
-                    Rectangle {
-                        Layout.preferredWidth: 22
-                        Layout.preferredHeight: 22
-                        radius: 11
-                        color: "#333c47"
-                        border.color: "#46515d"
-                        Text { anchors.centerIn: parent; text: AppController.characterCount; color: "#cbd6e1"; font.pixelSize: 10 }
+                    Layout.leftMargin: 2
+                    Layout.bottomMargin: 3
+                    Text { Layout.fillWidth: true; text: qsTr("人物"); color: DK.Theme.text;
+                        font.pixelSize: 13; font.bold: true }
+
+                    DK.IconButton {
+                        Layout.preferredWidth: 30
+                        Layout.preferredHeight: 30
+                        iconSize: 16
+                        iconName: "add"
+                        hint: qsTr("新建")
+                        // onClicked: WorkspaceCommands.goBack()
                     }
                 }
                 QQC.TextField {
@@ -290,11 +292,10 @@ Item {
 
                                 ColumnLayout {
                                     spacing: 3
-                                    DK.Button {
+                                    CompactButton {
                                         iconName: "chevronRight"
                                         iconOnRight: true
                                         text: qsTr("查看关系图")
-                                        compact: true
                                         enabled: AppController.selectedCharacterId !== ""
                                         onClicked: root.relationshipRequested(AppController.selectedCharacterId)
                                     }
@@ -305,7 +306,7 @@ Item {
                             Text {
                                 Layout.topMargin: 14
                                 Layout.bottomMargin: 11
-                                text: qsTr("身份与起点状态")
+                                text: qsTr("身份")
                                 color: "#dcebe7"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -390,68 +391,6 @@ Item {
                                     onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "ability", text)
                                 }
                             }
-                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
-                            Text { Layout.topMargin: 14; text: qsTr("道具与能力目录"); color: DK.Theme.text; font.pixelSize: 13; font.bold: true }
-                            Text {
-                                Layout.fillWidth: true
-                                Layout.topMargin: 3
-                                Layout.bottomMargin: 12
-                                text: qsTr("只登记需要追踪的资源；后续归属、损毁和解锁由确认事件记录。")
-                                color: DK.Theme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
-                            }
-                            GridLayout {
-                                Layout.fillWidth: true
-                                columns: 2
-                                columnSpacing: 15
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { text: qsTr("重要道具"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
-                                }
-                                Text { text: qsTr("能力解锁"); color: DK.Theme.text; font.pixelSize: 11; font.bold: true }
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Repeater {
-                                        model: AppController.storyRevision >= 0
-                                            ? AppController.importantItems().filter(item => item.initialOwnerId === AppController.selectedCharacterId) : []
-                                        delegate: Text {
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            text: modelData.name + " · " + (modelData.initialHeld ? "起点持有" : "待获得")
-                                            color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
-                                        }
-                                    }
-                                    QQC.TextField { id: itemName; Layout.fillWidth: true; placeholderText: qsTr("重要道具名称"); font.pixelSize: 10 }
-                                    QQC.TextField { id: itemNote; Layout.fillWidth: true; placeholderText: qsTr("用途 / 说明"); font.pixelSize: 10 }
-                                    DK.CheckBox { id: itemHeld; text: qsTr("起点持有"); checked: true }
-                                    DK.Button {
-                                        text: qsTr("添加道具"); compact: true
-                                        onClicked: if (AppController.addImportantItem(AppController.selectedCharacterId, itemName.text, itemNote.text, itemHeld.checked)) {
-                                            itemName.clear(); itemNote.clear()
-                                        }
-                                    }
-                                }
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Repeater {
-                                        model: root.selectedCharacter.capabilityCatalog || []
-                                        delegate: Text {
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            text: modelData.name + " · " + (modelData.initialUnlocked ? "起点已解锁" : "起点未解锁")
-                                            color: DK.Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
-                                        }
-                                    }
-                                    QQC.TextField { id: capabilityName; Layout.fillWidth: true; placeholderText: qsTr("能力名称"); font.pixelSize: 10 }
-                                    QQC.TextField { id: capabilityNote; Layout.fillWidth: true; placeholderText: qsTr("限制 / 用途"); font.pixelSize: 10 }
-                                    DK.CheckBox { id: capabilityUnlocked; text: qsTr("起点已解锁") }
-                                    DK.Button {
-                                        text: qsTr("添加能力"); compact: true
-                                        onClicked: if (AppController.addCapability(AppController.selectedCharacterId, capabilityName.text, capabilityNote.text, capabilityUnlocked.checked)) {
-                                            capabilityName.clear(); capabilityNote.clear()
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -464,7 +403,6 @@ Item {
             root.refreshProgression()
         }
         function onStoryRevisionChanged(): void {
-            root.selectedCharacter = AppController.characterById(AppController.selectedCharacterId)
             root.refreshProgression()
         }
     }

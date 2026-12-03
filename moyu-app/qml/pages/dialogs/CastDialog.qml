@@ -40,13 +40,12 @@ DK.Popup {
                 Text { text: qsTr("本章登场人物"); color: DK.Theme.text; font.pixelSize: 18; font.bold: true }
                 Text { width: parent.width; text: root.dialog.chapterLabel || ""; color: DK.Theme.dim; font.pixelSize: 11; elide: Text.ElideRight }
             }
-            DK.Button {
+            CompactButton {
                 objectName: "castDialogClose"
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "cancel"
-                compact: true
                 onClicked: root.close()
             }
         }
@@ -81,10 +80,9 @@ DK.Popup {
                                     {key: "profile", label: "人物卡"},
                                     {key: "npc", label: "临时角色"}
                                 ]
-                                delegate: DK.Button {
+                                delegate: CompactButton {
                                     required property var modelData
                                     text: modelData.label
-                                    compact: true
                                     primary: root.dialog.filter === modelData.key
                                     onClicked: AppController.setCastFilter(modelData.key)
                                 }
@@ -165,9 +163,8 @@ DK.Popup {
                                         elide: Text.ElideRight
                                     }
                                 }
-                                DK.Button {
+                                CompactButton {
                                     text: qsTr("详情")
-                                    compact: true
                                     onClicked: AppController.previewCastChoice(castRow.record.id)
                                 }
                             }
@@ -183,12 +180,11 @@ DK.Popup {
                         }
                     }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: DK.Theme.border }
-                    DK.Button {
+                    CompactButton {
                         objectName: "newNpcButton"
                         Layout.margins: 9
                         iconName: "add"
                         text: qsTr("新建临时角色")
-                        compact: true
                         onClicked: AppController.beginNewNpc()
                     }
                 }
@@ -295,25 +291,22 @@ DK.Popup {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 7
-                                DK.Button {
+                                CompactButton {
                                     visible: root.dialog.previewKind === "new"
                                     objectName: "addNpcDraft"
                                     text: qsTr("添加并选入本章")
                                     primary: true
-                                    compact: true
                                     onClicked: AppController.addCastNpc()
                                 }
-                                DK.Button {
+                                CompactButton {
                                     visible: root.dialog.previewKind === "npc"
                                     objectName: "promoteNpc"
                                     text: qsTr("升级为人物卡")
-                                    compact: true
                                     onClicked: AppController.promoteCastNpc()
                                 }
-                                DK.Button {
+                                CompactButton {
                                     visible: root.dialog.previewKind === "npc"
                                     text: qsTr("移出本章名单")
-                                    compact: true
                                     onClicked: AppController.removeCastChoiceFromChapter()
                                 }
                             }
@@ -336,11 +329,10 @@ DK.Popup {
                 font.pixelSize: 10
                 elide: Text.ElideRight
             }
-            DK.Button { text: qsTr("取消"); compact: true; onClicked: root.close() }
-            DK.Button {
+            CompactButton { text: qsTr("取消"); onClicked: root.close() }
+            CompactButton {
                 objectName: "confirmCast"
                 text: qsTr("确认登场名单")
-                compact: true
                 primary: true
                 onClicked: { AppController.confirmCastDialog(); root.close() }
             }

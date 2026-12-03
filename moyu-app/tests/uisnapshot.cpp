@@ -2163,16 +2163,27 @@ void runWelcomeUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
                 qWarning() << "Underline selection item unavailable";
                 break;
             }
+            if (!child("projectPage", "underlineSelectionLine")->property("ready").toBool()) {
+                if (++state->waits <= 25) return;
+                state->passed = false;
+                qWarning() << "Underline selection did not initialize";
+                break;
+            }
             if (++state->frames < 3) return;
             if (!need("sidebar-nav-ideas")) return;
             state->passed &= !layout->property("welcomeVisible").toBool()
                 && !item("projectPicker") && capture("project-workbench");
             if (QQuickItem *line = child("projectPage", "underlineSelectionLine")) {
                 const qreal start = line->x();
+                QObject::connect(line, &QQuickItem::xChanged, window, [state, line, start] {
+                    const qreal target = line->property("targetX").toReal();
+                    state->underlineMoving |= line->property("ready").toBool()
+                        && line->x() > start + 1 && line->x() < target - 1;
+                });
                 item("projectPage")->setProperty("viewIndex", 1);
                 QTimer::singleShot(90, window, [state, line, start] {
                     const qreal target = line->property("targetX").toReal();
-                    state->underlineMoving = line->property("ready").toBool()
+                    state->underlineMoving |= line->property("ready").toBool()
                         && line->x() > start + 1 && line->x() < target - 1;
                     state->underlineChecked = true;
                 });
@@ -2187,6 +2198,11 @@ void runWelcomeUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             break;
         case 5:
             if (!need("ideasPage")) return;
+            if (layout->property("shownModule").toString() != QStringLiteral("ideas")) {
+                if (++state->waits <= 25) return;
+                qWarning() << "Welcome UI ideas did not settle"
+                           << controller.module() << layout->property("shownModule");
+            }
             state->passed &= !layout->property("welcomeVisible").toBool()
                 && item("leftSideBar")
                 && layout->property("shownModule").toString() == QStringLiteral("ideas")
@@ -2240,6 +2256,11 @@ void runWelcomeUiSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
             state->passed &= click("titleSwitchProject-p2");
             break;
         case 11:
+            if (controller.currentProjectId() != QStringLiteral("p2")) {
+                if (++state->waits <= 25) return;
+                qWarning() << "Welcome UI project switch did not settle"
+                           << controller.currentProjectId();
+            }
             state->passed &= controller.currentProjectId() == QStringLiteral("p2")
                 && click("titleFileMenu");
             break;
@@ -2674,6 +2695,95 @@ void runCharacterSwitchSmoke(QGuiApplication &app, QQmlApplicationEngine &engine
             state->readyAtNs = now + 50000000LL;
         }
         state->phase = 2;
+    });
+    timer->start();
+}
+
+void runWelcomeRapidOpenSmoke(QGuiApplication &app, QQmlApplicationEngine &engine,
+                              AppController &controller, int &exitCode)
+{
+    QQuickWindow *window = engine.rootObjects().isEmpty()
+        ? nullptr : qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    if (!window) {
+        exitCode = 1;
+        QTimer::singleShot(0, &app, [&app] { app.exit(1); });
+        return;
+    }
+
+    struct State {
+        QElapsedTimer clock;
+        int stage = 0;
+        qint64 firstPageSeenMs = -1;
+        qint64 secondClickMs = -1;
+    };
+    auto state = std::make_shared<State>();
+    state->clock.start();
+    const int initialDelayMs = qEnvironmentVariableIntValue("MOYU_WELCOME_OPEN_DELAY_MS");
+    const int returnDelayMs = qEnvironmentVariableIntValue("MOYU_WELCOME_RETURN_DELAY_MS");
+    auto *timer = new QTimer(window);
+    timer->setInterval(8);
+    QObject::connect(timer, &QTimer::timeout, window,
+                     [timer, state, initialDelayMs, returnDelayMs, window, &app, &controller, &exitCode] {
+        const auto finish = [timer, state, window, &app, &exitCode](bool passed) {
+            timer->stop();
+            exitCode = passed ? 0 : 1;
+            qInfo() << "Welcome rapid open result" << (passed ? "PASS" : "FAIL")
+                    << "elapsedMs" << state->clock.elapsed()
+                    << "secondOpenMs" << (state->secondClickMs < 0 ? -1
+                                           : state->clock.elapsed() - state->secondClickMs);
+            window->close();
+            app.quit();
+        };
+        if (state->clock.elapsed() > 10000) {
+            qWarning() << "Welcome rapid open timed out at stage" << state->stage;
+            finish(false);
+            return;
+        }
+        if (!window->isExposed()) return;
+        if (state->stage == 0 || state->stage == 2) {
+            if (state->stage == 0 && state->clock.elapsed() < initialDelayMs) return;
+            const QString id = state->stage == 0 ? QStringLiteral("p-demo")
+                                                  : QStringLiteral("p2");
+            QQuickItem *row = findVisualItem(window->contentItem(),
+                                             QStringLiteral("welcomeProjectRow-") + id);
+            if (!row || row->width() <= 0 || row->height() <= 0) return;
+            const QPoint point = row->mapToScene(QPointF(row->width() / 2,
+                                                          row->height() / 2)).toPoint();
+            qInfo() << "Welcome rapid open click" << id << state->clock.elapsed() << "ms";
+            if (state->stage == 2) {
+                state->secondClickMs = state->clock.elapsed();
+                for (const char *name : {"projectLoader", "settingsLoader", "outlineLoader",
+                                         "chapterLoader", "reviewLoader", "ideasLoader"}) {
+                    QObject *loader = window->findChild<QObject *>(QString::fromLatin1(name));
+                    if (loader)
+                        qInfo() << "Welcome rapid open pending loader" << name
+                                << loader->property("active") << loader->property("status");
+                }
+            }
+            ++state->stage;
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
+            return;
+        }
+        QObject *layout = window->findChild<QObject *>("appLayout");
+        const QString expected = state->stage == 1 ? QStringLiteral("p-demo")
+                                                     : QStringLiteral("p2");
+        if (!layout || layout->property("welcomeVisible").toBool()
+            || controller.currentProjectId() != expected
+            || !findVisualItem(window->contentItem(), QStringLiteral("projectPage")))
+            return;
+        if (state->stage == 1) {
+            if (state->firstPageSeenMs < 0)
+                state->firstPageSeenMs = state->clock.elapsed();
+            if (state->clock.elapsed() - state->firstPageSeenMs < returnDelayMs)
+                return;
+            if (!QMetaObject::invokeMethod(layout, "showWelcome")) {
+                finish(false);
+                return;
+            }
+            state->stage = 2;
+            return;
+        }
+        finish(true);
     });
     timer->start();
 }
