@@ -5,14 +5,21 @@
 #include <QTemporaryDir>
 #include <cstdio>
 #include <memory>
+
 #include "application/appcontroller.h"
 #include "application/workspacecommands.h"
 #include "application/themestore.h"
+#include "controller/ControllerFactory.h"
+#include "controller/IdeaController.h"
+#include "controller/ProjectController.h"
+#include "runtimer/ApplicationRuntime.h"
+#include "service/store/conn/SqliteConnection.h"
 #include "ui/diagnostics/fpsmonitor.h"
 #include "ui/platform/windowframe.h"
 #ifdef MOYU_UI_SMOKE
 #include "tests/uisnapshot.h"
 #include "tests/storesmoke.h"
+#include "tests/paramsmoke.h"
 #endif
 
 namespace {
@@ -39,9 +46,24 @@ int main(int argc, char *argv[])
 #ifdef MOYU_UI_SMOKE
     if (app.arguments().contains(QStringLiteral("--store-smoke")))
         return runStoreSmoke() ? 0 : 1;
+    if (app.arguments().contains(QStringLiteral("--param-smoke")))
+        return runParamSmoke() ? 0 : 1;
 #endif
 
-    AppController controller;
+    ApplicationRuntime runtime;
+    if (!runtime.params().registerModule(QStringLiteral("store"),
+            {{QStringLiteral("databasePath"), {QString{}}}})
+        || !runtime.params().load())
+        qFatal("Parameter initialization failed: %s", qPrintable(runtime.params().error()));
+    if (!SqliteConnection::configurePath(runtime.params().get<QString>(
+            QStringLiteral("store"), QStringLiteral("databasePath"))))
+        qFatal("SQLite connection was already initialized with another path");
+    ControllerFactory controllers(runtime);
+    ProjectController &projectController = controllers.project();
+    qmlRegisterSingletonInstance("MoyuApp", 1, 0, "ProjectController", &projectController);
+    IdeaController &ideaController = controllers.idea();
+    qmlRegisterSingletonInstance("MoyuApp", 1, 0, "IdeaController", &ideaController);
+    AppController controller(nullptr, &projectController);
     WorkspaceCommands workspaceCommands(controller);
     FpsMonitor fpsMonitor;
 #ifdef MOYU_UI_SMOKE

@@ -1,34 +1,47 @@
 #pragma once
 
 #include <QSqlDatabase>
-#include <QStringList>
-#include <QVariantMap>
-#include <QVector>
+#include <QSqlQuery>
+#include <QVariantList>
+
+class ProjectRepository;
+class WritingRepository;
+class StoryRepository;
+class TimelineRepository;
+class VersionRepository;
+class IdeaRepository;
+class GenericRepository;
 
 class SqliteConnection final
 {
 public:
-    SqliteConnection() = default;
     ~SqliteConnection();
     SqliteConnection(const SqliteConnection &) = delete;
     SqliteConnection &operator=(const SqliteConnection &) = delete;
 
-    bool open(const QString &path = {});
+    static bool configurePath(const QString &path);
     QString error() const { return m_error; }
     bool execute(const QString &sql, const QVariantList &bindings = {});
-    QVector<QVariantMap> query(const QString &sql, const QVariantList &bindings = {});
-    QVariantMap one(const QString &table, const QString &id);
-    QString create(const QString &table, const QVariantMap &fields,
-                   const QStringList &allowed, const QStringList &required);
-    bool update(const QString &table, const QString &id, const QVariantMap &changes,
-                const QStringList &allowed);
-    bool setArchived(const QString &table, const QString &id, bool archived);
-    bool remove(const QString &table, const QString &id);
+    QSqlQuery query(const QString &sql, const QVariantList &bindings = {});
     bool begin();
     bool commit();
     void rollback();
 
 private:
+    friend class ProjectRepository;
+    friend class WritingRepository;
+    friend class StoryRepository;
+    friend class TimelineRepository;
+    friend class VersionRepository;
+    friend class IdeaRepository;
+    friend class GenericRepository;
+
+    SqliteConnection() = default;
+    static SqliteConnection &instance();
+    bool open(const QString &path = {});
+
+    static QString s_configuredPath;
+    static bool s_connectionRequested;
     QString m_connectionName;
     QString m_path;
     QString m_error;

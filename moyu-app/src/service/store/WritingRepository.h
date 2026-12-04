@@ -1,47 +1,57 @@
 #pragma once
 
-#include <QVariantMap>
+#include "../../../generated/chapter.hpp"
+#include "../../../generated/scene.hpp"
+#include "../../../generated/scene_beat.hpp"
+#include "../../../generated/scene_interaction.hpp"
+#include "../../../generated/chapter_cast.hpp"
+#include "../../../generated/scene_cast.hpp"
+#include "../../../generated/scene_pov_persona.hpp"
+#include "../../../generated/scene_interaction_relation.hpp"
+
 #include <QPair>
+#include <QStringList>
 #include <QVector>
+#include <optional>
 
 class SqliteConnection;
-class Store;
 
 class WritingRepository final
 {
 public:
-    QVector<QVariantMap> chapters(const QString &project_id, bool include_archived = false);
-    QVariantMap chapter(const QString &chapter_id);
-    QString createChapter(const QString &volume_id, const QVariantMap &fields);
-    bool updateChapter(const QString &chapter_id, const QVariantMap &changes);
+    WritingRepository();
+    QVector<moyu_generated::Chapter> chapters(const QString &project_id, bool include_archived = false);
+    std::optional<moyu_generated::Chapter> chapter(const QString &chapter_id);
+    std::optional<moyu_generated::Chapter> createChapter(moyu_generated::Chapter value);
+    bool updateChapter(const moyu_generated::Chapter &value);
     bool setChapterArchived(const QString &chapter_id, bool archived);
     bool deleteChapter(const QString &chapter_id);
 
-    QVector<QVariantMap> scenes(const QString &chapter_id, bool include_archived = false);
-    QVariantMap scene(const QString &scene_id);
-    QString createScene(const QString &chapter_id, const QVariantMap &fields);
-    bool updateScene(const QString &scene_id, const QVariantMap &changes);
+    QVector<moyu_generated::Scene> scenes(const QString &chapter_id, bool include_archived = false);
+    std::optional<moyu_generated::Scene> scene(const QString &scene_id);
+    std::optional<moyu_generated::Scene> createScene(moyu_generated::Scene value);
+    bool updateScene(const moyu_generated::Scene &value);
     bool setSceneArchived(const QString &scene_id, bool archived);
     bool deleteScene(const QString &scene_id);
 
-    QVector<QVariantMap> beats(const QString &scene_id, bool include_archived = false);
-    QVariantMap beat(const QString &beat_id);
-    QString createBeat(const QString &scene_id, const QVariantMap &fields);
-    bool updateBeat(const QString &beat_id, const QVariantMap &changes);
+    QVector<moyu_generated::SceneBeat> beats(const QString &scene_id, bool include_archived = false);
+    std::optional<moyu_generated::SceneBeat> beat(const QString &beat_id);
+    std::optional<moyu_generated::SceneBeat> createBeat(moyu_generated::SceneBeat value);
+    bool updateBeat(const moyu_generated::SceneBeat &value);
     bool setBeatArchived(const QString &beat_id, bool archived);
     bool deleteBeat(const QString &beat_id);
 
-    QVector<QVariantMap> interactions(const QString &scene_id, bool include_archived = false);
-    QVariantMap interaction(const QString &interaction_id);
-    QString createInteraction(const QString &scene_id, const QVariantMap &fields = {});
-    bool updateInteraction(const QString &interaction_id, const QVariantMap &changes);
+    QVector<moyu_generated::SceneInteraction> interactions(const QString &scene_id, bool include_archived = false);
+    std::optional<moyu_generated::SceneInteraction> interaction(const QString &interaction_id);
+    std::optional<moyu_generated::SceneInteraction> createInteraction(moyu_generated::SceneInteraction value);
+    bool updateInteraction(const moyu_generated::SceneInteraction &value);
     bool setInteractionArchived(const QString &interaction_id, bool archived);
     bool deleteInteraction(const QString &interaction_id);
 
-    QVector<QVariantMap> chapterCast(const QString &chapter_id);
-    QVector<QVariantMap> sceneCast(const QString &scene_id);
-    QVector<QVariantMap> scenePovPersonas(const QString &scene_id);
-    QVector<QVariantMap> interactionRelations(const QString &interaction_id);
+    QVector<moyu_generated::ChapterCast> chapterCast(const QString &chapter_id);
+    QVector<moyu_generated::SceneCast> sceneCast(const QString &scene_id);
+    QVector<moyu_generated::ScenePovPersona> scenePovPersonas(const QString &scene_id);
+    QVector<moyu_generated::SceneInteractionRelation> interactionRelations(const QString &interaction_id);
 
     // 在单个事务内移动章节到目标卷并调整顺序，拒绝跨项目移动。
     bool moveChapter(const QString &chapter_id, const QString &volume_id, int sort_order);
@@ -64,7 +74,5 @@ public:
     bool setInteractionRelations(const QString &interaction_id, const QStringList &relation_ids);
 
 private:
-    friend class Store;
-    explicit WritingRepository(SqliteConnection &connection);
     SqliteConnection &m_connection;
 };

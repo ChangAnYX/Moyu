@@ -6,6 +6,7 @@ import DesignKit as DK
 Item {
     id: root
     property Item scrollBarEdgeItem: root
+    readonly property var scrollFlickable: progressionScroll.contentItem
     objectName: "loreProgressionPane"
     readonly property int revision: AppController.storyRevision
     property string loreId: ""
@@ -41,6 +42,7 @@ Item {
         selectedEventId = events.length ? events[events.length - 1].id : ""
 
     DK.ScrollView {
+        id: progressionScroll
         anchors.fill: parent
         scrollBarEdgeItem: root.scrollBarEdgeItem
         clip: true

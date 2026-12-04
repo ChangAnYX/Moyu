@@ -565,6 +565,8 @@ CREATE TABLE IF NOT EXISTS ideas (
     project_id TEXT REFERENCES projects(id),
     -- @comment ideas.title 一句话标题
     title TEXT NOT NULL,
+    -- @comment ideas.category 分类／类型，如脑洞、人物、场景、关系
+    category TEXT NOT NULL DEFAULT '',
     -- @comment ideas.content 灵感内容
     content TEXT NOT NULL DEFAULT '',
     -- @comment ideas.type_code 类型：情节、人物、世界设定、场景、对白、主题、资料、其他
@@ -580,28 +582,6 @@ CREATE TABLE IF NOT EXISTS ideas (
     created_at_ms INTEGER NOT NULL,
     -- @comment ideas.updated_at_ms 最后修改时间
     updated_at_ms INTEGER NOT NULL,
-    CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
-        OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
-);
-
--- @comment idea_tags 灵感标签
-CREATE TABLE IF NOT EXISTS idea_tags (
-    -- @comment idea_tags.idea_id 所属灵感 ID
-    idea_id TEXT NOT NULL REFERENCES ideas(id),
-    -- @comment idea_tags.sort_order 标签显示顺序
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    -- @comment idea_tags.tag 单个标签内容
-    tag TEXT NOT NULL,
-    -- @comment idea_tags.created_at_ms 标签加入时间
-    created_at_ms INTEGER NOT NULL,
-    -- @comment idea_tags.updated_at_ms 标签记录最后修改时间
-    updated_at_ms INTEGER NOT NULL,
-    -- @comment idea_tags.is_archive 是否归档；true 为已归档，false 为正常使用
-    -- @cpp_type idea_tags.is_archive bool
-    is_archive INTEGER NOT NULL DEFAULT 0 CHECK (is_archive IN (0, 1)),
-    -- @comment idea_tags.archived_at_ms 最近一次归档时间；未归档时为空
-    archived_at_ms INTEGER,
-    PRIMARY KEY (idea_id, tag),
     CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
         OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
 );
@@ -624,13 +604,6 @@ CREATE TABLE IF NOT EXISTS idea_usages (
     created_at_ms INTEGER NOT NULL,
     -- @comment idea_usages.updated_at_ms 采用记录最后修改时间
     updated_at_ms INTEGER NOT NULL,
-    -- @comment idea_usages.is_archive 是否归档；true 为已归档，false 为正常使用
-    -- @cpp_type idea_usages.is_archive bool
-    is_archive INTEGER NOT NULL DEFAULT 0 CHECK (is_archive IN (0, 1)),
-    -- @comment idea_usages.archived_at_ms 最近一次归档时间；未归档时为空
-    archived_at_ms INTEGER,
-    CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
-        OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
 );
 
 CREATE INDEX IF NOT EXISTS idx_volumes_project_order

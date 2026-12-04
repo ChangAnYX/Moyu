@@ -1,213 +1,253 @@
 #include "StoryRepository.h"
 #include "conn/SqliteConnection.h"
 
-#include <QSet>
+#include <QDateTime>
+#include <QStringList>
+#include <QUuid>
 
-namespace {
-const QStringList personaFields{QStringLiteral("profile_kind"), QStringLiteral("name"),
-    QStringLiteral("role"), QStringLiteral("summary_text"), QStringLiteral("intro"),
-    QStringLiteral("identity_text"), QStringLiteral("tags_text"), QStringLiteral("appearance"),
-    QStringLiteral("physique"), QStringLiteral("personality"), QStringLiteral("background"),
-    QStringLiteral("ability"), QStringLiteral("habits"), QStringLiteral("speech"),
-    QStringLiteral("color"), QStringLiteral("initial_display_name"),
-    QStringLiteral("initial_stage"), QStringLiteral("initial_state"),
-    QStringLiteral("initial_reader_knowledge"), QStringLiteral("initial_disguise"),
-    QStringLiteral("initial_knowledge_json")};
-const QStringList capabilityFields{QStringLiteral("name"), QStringLiteral("note"),
-    QStringLiteral("initial_unlocked"), QStringLiteral("sort_order")};
-const QStringList loreFields{QStringLiteral("name"), QStringLiteral("category"),
-    QStringLiteral("initial_state"), QStringLiteral("description"), QStringLiteral("rule_text"),
-    QStringLiteral("limits_text"), QStringLiteral("examples"), QStringLiteral("author_notes"),
-    QStringLiteral("connections_text"), QStringLiteral("icon")};
-const QStringList itemFields{QStringLiteral("name"), QStringLiteral("note"),
-    QStringLiteral("initial_owner_id"), QStringLiteral("initial_held")};
-const QStringList relationFields{QStringLiteral("from_kind"), QStringLiteral("from_id"),
-    QStringLiteral("to_kind"), QStringLiteral("to_id"), QStringLiteral("label"),
-    QStringLiteral("direction"), QStringLiteral("note"), QStringLiteral("initial_active")};
-}
+using moyu_generated::LoreEntry;
+using moyu_generated::Persona;
+using moyu_generated::StoryRelation;
 
-StoryRepository::StoryRepository(SqliteConnection &connection) : m_connection(connection) {}
+StoryRepository::StoryRepository() : m_connection(SqliteConnection::instance()) {}
 
-QVector<QVariantMap> StoryRepository::personas(const QString &project_id, bool include_archived)
+QVector<Persona> StoryRepository::personas(const QString &project_id, bool include_archived)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM personas WHERE project_id=? %1 "
-                                             "ORDER BY created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
-                              {project_id});
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM personas WHERE project_id=? %1 ORDER BY created_at_ms,id")
+        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {project_id});
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::personaFromRecord);
 }
-QVariantMap StoryRepository::persona(const QString &persona_id)
-{ return m_connection.one(QStringLiteral("personas"), persona_id); }
-QString StoryRepository::createPersona(const QString &project_id, const QVariantMap &fields)
+
+std::optional<Persona> StoryRepository::persona(const QString &persona_id)
 {
-    QVariantMap row = fields;
-    row.insert(QStringLiteral("project_id"), project_id);
-    QStringList allowed = personaFields;
-    allowed << QStringLiteral("project_id");
-    return m_connection.create(QStringLiteral("personas"), row, allowed,
-                               {QStringLiteral("project_id"), QStringLiteral("profile_kind"),
-                                QStringLiteral("name")});
+    auto query = m_connection.query(QStringLiteral("SELECT * FROM personas WHERE id=? LIMIT 1"),
+                                    {persona_id});
+    const auto rows = moyu_generated::mapping::mapAll(query, moyu_generated::mapping::personaFromRecord);
+    if (rows.isEmpty()) return std::nullopt;
+    return rows.first();
 }
-bool StoryRepository::updatePersona(const QString &persona_id, const QVariantMap &changes)
-{ return m_connection.update(QStringLiteral("personas"), persona_id, changes, personaFields); }
+
+std::optional<Persona> StoryRepository::createPersona(Persona value)
+{
+    if (value.project_id.isEmpty() || value.profile_kind.isEmpty()
+        || value.name.trimmed().isEmpty()) return std::nullopt;
+    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
+    value.updated_at_ms = value.created_at_ms;
+    value.is_archive = false;
+    value.archived_at_ms.reset();
+    if (value.initial_knowledge_json.isEmpty()) value.initial_knowledge_json = QStringLiteral("{}");
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO personas (id,project_id,profile_kind,name,role,summary_text,intro,"
+        "identity_text,tags_text,appearance,physique,personality,background,ability,habits,"
+        "speech,color,initial_display_name,initial_stage,initial_state,"
+        "initial_reader_knowledge,initial_disguise,initial_knowledge_json,"
+        "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
+        {value.id, value.project_id, value.profile_kind, value.name, value.role,
+         value.summary_text, value.intro, value.identity_text, value.tags_text,
+         value.appearance, value.physique, value.personality, value.background,
+         value.ability, value.habits, value.speech, value.color,
+         value.initial_display_name, value.initial_stage, value.initial_state,
+         value.initial_reader_knowledge, value.initial_disguise ? 1 : 0,
+         value.initial_knowledge_json, value.created_at_ms, value.updated_at_ms}))
+        return std::nullopt;
+    return persona(value.id);
+}
+
+bool StoryRepository::updatePersona(const Persona &value)
+{
+    const auto old = persona(value.id);
+    if (!old || value.profile_kind.isEmpty() || value.name.trimmed().isEmpty()) return false;
+    return m_connection.execute(QStringLiteral(
+        "UPDATE personas SET profile_kind=?,name=?,role=?,summary_text=?,intro=?,"
+        "identity_text=?,tags_text=?,appearance=?,physique=?,personality=?,background=?,"
+        "ability=?,habits=?,speech=?,color=?,initial_display_name=?,initial_stage=?,"
+        "initial_state=?,initial_reader_knowledge=?,initial_disguise=?,"
+        "initial_knowledge_json=?,updated_at_ms=? WHERE id=?"),
+        {value.profile_kind, value.name, value.role, value.summary_text, value.intro,
+         value.identity_text, value.tags_text, value.appearance, value.physique,
+         value.personality, value.background, value.ability, value.habits, value.speech,
+         value.color, value.initial_display_name, value.initial_stage, value.initial_state,
+         value.initial_reader_knowledge, value.initial_disguise ? 1 : 0,
+         value.initial_knowledge_json, QDateTime::currentMSecsSinceEpoch(), value.id});
+}
+
 bool StoryRepository::setPersonaArchived(const QString &persona_id, bool archived)
-{ return m_connection.setArchived(QStringLiteral("personas"), persona_id, archived); }
-
-QVector<QVariantMap> StoryRepository::capabilities(const QString &persona_id, bool include_archived)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM character_capabilities WHERE persona_id=? %1 "
-                                             "ORDER BY sort_order, created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
-                              {persona_id});
-}
-QVariantMap StoryRepository::capability(const QString &capability_id)
-{ return m_connection.one(QStringLiteral("character_capabilities"), capability_id); }
-QString StoryRepository::createCapability(const QString &persona_id, const QVariantMap &fields)
-{
-    const auto parent = persona(persona_id);
-    if (parent.isEmpty()) return {};
-    QVariantMap row = fields;
-    row.insert(QStringLiteral("persona_id"), persona_id);
-    row.insert(QStringLiteral("project_id"), parent.value(QStringLiteral("project_id")));
-    QStringList allowed = capabilityFields;
-    allowed << QStringLiteral("persona_id") << QStringLiteral("project_id");
-    return m_connection.create(QStringLiteral("character_capabilities"), row, allowed,
-                               {QStringLiteral("project_id"), QStringLiteral("persona_id"),
-                                QStringLiteral("name")});
-}
-bool StoryRepository::updateCapability(const QString &capability_id, const QVariantMap &changes)
-{ return m_connection.update(QStringLiteral("character_capabilities"), capability_id, changes, capabilityFields); }
-bool StoryRepository::setCapabilityArchived(const QString &capability_id, bool archived)
-{ return m_connection.setArchived(QStringLiteral("character_capabilities"), capability_id, archived); }
-bool StoryRepository::deleteCapability(const QString &capability_id)
-{
-    if (capability(capability_id).isEmpty() || !m_connection.begin()) return false;
-    if (!m_connection.execute(QStringLiteral("DELETE FROM event_effects WHERE target_id=?"), {capability_id})
-        || !m_connection.remove(QStringLiteral("character_capabilities"), capability_id)) {
-        m_connection.rollback(); return false;
-    }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
-    return true;
+    const auto old = persona(persona_id);
+    if (!old) return false;
+    if (old->is_archive == archived) return true;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    return m_connection.execute(QStringLiteral(
+        "UPDATE personas SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, persona_id});
 }
 
-QVector<QVariantMap> StoryRepository::loreEntries(const QString &project_id, bool include_archived)
+QVector<LoreEntry> StoryRepository::loreEntries(const QString &project_id, bool include_archived)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM lore_entries WHERE project_id=? %1 "
-                                             "ORDER BY created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
-                              {project_id});
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM lore_entries WHERE project_id=? %1 ORDER BY created_at_ms,id")
+        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {project_id});
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::loreEntryFromRecord);
 }
-QVariantMap StoryRepository::loreEntry(const QString &lore_id)
-{ return m_connection.one(QStringLiteral("lore_entries"), lore_id); }
-QString StoryRepository::createLoreEntry(const QString &project_id, const QVariantMap &fields)
+
+std::optional<LoreEntry> StoryRepository::loreEntry(const QString &lore_id)
 {
-    QVariantMap row = fields;
-    row.insert(QStringLiteral("project_id"), project_id);
-    QStringList allowed = loreFields;
-    allowed << QStringLiteral("project_id");
-    return m_connection.create(QStringLiteral("lore_entries"), row, allowed,
-                               {QStringLiteral("project_id"), QStringLiteral("name")});
+    auto query = m_connection.query(QStringLiteral("SELECT * FROM lore_entries WHERE id=? LIMIT 1"),
+                                    {lore_id});
+    const auto rows = moyu_generated::mapping::mapAll(query, moyu_generated::mapping::loreEntryFromRecord);
+    if (rows.isEmpty()) return std::nullopt;
+    return rows.first();
 }
-bool StoryRepository::updateLoreEntry(const QString &lore_id, const QVariantMap &changes)
-{ return m_connection.update(QStringLiteral("lore_entries"), lore_id, changes, loreFields); }
+
+std::optional<LoreEntry> StoryRepository::createLoreEntry(LoreEntry value)
+{
+    if (value.project_id.isEmpty() || value.name.trimmed().isEmpty()) return std::nullopt;
+    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
+    value.updated_at_ms = value.created_at_ms;
+    value.is_archive = false;
+    value.archived_at_ms.reset();
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO lore_entries (id,project_id,name,category,initial_state,description,"
+        "rule_text,limits_text,examples,author_notes,connections_text,icon,"
+        "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
+        {value.id, value.project_id, value.name, value.category, value.initial_state,
+         value.description, value.rule_text, value.limits_text, value.examples,
+         value.author_notes, value.connections_text, value.icon,
+         value.created_at_ms, value.updated_at_ms})) return std::nullopt;
+    return loreEntry(value.id);
+}
+
+bool StoryRepository::updateLoreEntry(const LoreEntry &value)
+{
+    if (!loreEntry(value.id) || value.name.trimmed().isEmpty()) return false;
+    return m_connection.execute(QStringLiteral(
+        "UPDATE lore_entries SET name=?,category=?,initial_state=?,description=?,"
+        "rule_text=?,limits_text=?,examples=?,author_notes=?,connections_text=?,"
+        "icon=?,updated_at_ms=? WHERE id=?"),
+        {value.name, value.category, value.initial_state, value.description,
+         value.rule_text, value.limits_text, value.examples, value.author_notes,
+         value.connections_text, value.icon, QDateTime::currentMSecsSinceEpoch(), value.id});
+}
+
 bool StoryRepository::setLoreEntryArchived(const QString &lore_id, bool archived)
-{ return m_connection.setArchived(QStringLiteral("lore_entries"), lore_id, archived); }
+{
+    const auto old = loreEntry(lore_id);
+    if (!old) return false;
+    if (old->is_archive == archived) return true;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    return m_connection.execute(QStringLiteral(
+        "UPDATE lore_entries SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, lore_id});
+}
 
-QVector<QVariantMap> StoryRepository::importantItems(const QString &project_id, bool include_archived)
+QVector<StoryRelation> StoryRepository::relations(const QString &project_id, bool include_archived)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM important_items WHERE project_id=? %1 "
-                                             "ORDER BY created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
-                              {project_id});
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM story_relations WHERE project_id=? %1 ORDER BY created_at_ms,id")
+        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {project_id});
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::storyRelationFromRecord);
 }
-QVariantMap StoryRepository::importantItem(const QString &item_id)
-{ return m_connection.one(QStringLiteral("important_items"), item_id); }
-QString StoryRepository::createImportantItem(const QString &project_id, const QVariantMap &fields)
+
+std::optional<StoryRelation> StoryRepository::relation(const QString &relation_id)
 {
-    const QString owner = fields.value(QStringLiteral("initial_owner_id")).toString();
-    if (!owner.isEmpty() && persona(owner).value(QStringLiteral("project_id")).toString() != project_id)
-        return {};
-    QVariantMap row = fields;
-    row.insert(QStringLiteral("project_id"), project_id);
-    QStringList allowed = itemFields;
-    allowed << QStringLiteral("project_id");
-    return m_connection.create(QStringLiteral("important_items"), row, allowed,
-                               {QStringLiteral("project_id"), QStringLiteral("name")});
+    auto query = m_connection.query(QStringLiteral("SELECT * FROM story_relations WHERE id=? LIMIT 1"),
+                                    {relation_id});
+    const auto rows = moyu_generated::mapping::mapAll(query, moyu_generated::mapping::storyRelationFromRecord);
+    if (rows.isEmpty()) return std::nullopt;
+    return rows.first();
 }
-bool StoryRepository::updateImportantItem(const QString &item_id, const QVariantMap &changes)
+
+bool StoryRepository::validRelationTarget(
+    const QString &project_id, const QString &kind, const QString &id)
 {
-    if (changes.contains(QStringLiteral("initial_owner_id"))) {
-        const QString owner = changes.value(QStringLiteral("initial_owner_id")).toString();
-        if (!owner.isEmpty() && persona(owner).value(QStringLiteral("project_id"))
-                                    != importantItem(item_id).value(QStringLiteral("project_id"))) return false;
+    if (kind == QLatin1String("lore")) {
+        const auto row = loreEntry(id);
+        return row && row->project_id == project_id;
     }
-    return m_connection.update(QStringLiteral("important_items"), item_id, changes, itemFields);
-}
-bool StoryRepository::setImportantItemArchived(const QString &item_id, bool archived)
-{ return m_connection.setArchived(QStringLiteral("important_items"), item_id, archived); }
-bool StoryRepository::deleteImportantItem(const QString &item_id)
-{
-    if (importantItem(item_id).isEmpty() || !m_connection.begin()) return false;
-    if (!m_connection.execute(QStringLiteral("DELETE FROM event_effects WHERE target_id=?"), {item_id})
-        || !m_connection.remove(QStringLiteral("important_items"), item_id)) {
-        m_connection.rollback(); return false;
+    if (kind == QLatin1String("character") || kind == QLatin1String("npc")) {
+        const auto row = persona(id);
+        return row && row->project_id == project_id && row->profile_kind == kind;
     }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
-    return true;
+    return false;
 }
 
-QVector<QVariantMap> StoryRepository::relations(const QString &project_id, bool include_archived)
+QVector<RelationTarget> StoryRepository::relationTargets(const QString &project_id, const QString &kind)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM story_relations WHERE project_id=? %1 "
-                                             "ORDER BY created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
-                              {project_id});
-}
-QVariantMap StoryRepository::relation(const QString &relation_id)
-{ return m_connection.one(QStringLiteral("story_relations"), relation_id); }
-
-QVector<QVariantMap> StoryRepository::relationTargets(const QString &project_id, const QString &kind)
-{
-    if (kind == QLatin1String("character") || kind == QLatin1String("npc"))
-        return m_connection.query(QStringLiteral("SELECT * FROM personas WHERE project_id=? "
-                                                "AND profile_kind=? AND is_archive=0 ORDER BY name"),
-                                  {project_id, kind});
-    if (kind == QLatin1String("lore")) return loreEntries(project_id);
-    return {};
+    QVector<RelationTarget> result;
+    if (kind == QLatin1String("character") || kind == QLatin1String("npc")) {
+        auto query = m_connection.query(QStringLiteral(
+            "SELECT * FROM personas WHERE project_id=? AND profile_kind=? "
+            "AND is_archive=0 ORDER BY name"), {project_id, kind});
+        for (const Persona &row : moyu_generated::mapping::mapAll(
+                 query, moyu_generated::mapping::personaFromRecord))
+            result.append(RelationTarget{row});
+    } else if (kind == QLatin1String("lore")) {
+        for (const LoreEntry &row : loreEntries(project_id))
+            result.append(RelationTarget{row});
+    }
+    return result;
 }
 
-QString StoryRepository::createRelation(const QString &project_id, const QVariantMap &fields)
+std::optional<StoryRelation> StoryRepository::createRelation(StoryRelation value)
 {
-    const QString fromKind = fields.value(QStringLiteral("from_kind")).toString();
-    const QString toKind = fields.value(QStringLiteral("to_kind")).toString();
-    const QString fromId = fields.value(QStringLiteral("from_id")).toString();
-    const QString toId = fields.value(QStringLiteral("to_id")).toString();
-    const QVariantMap from = fromKind == QLatin1String("lore") ? loreEntry(fromId) : persona(fromId);
-    const QVariantMap to = toKind == QLatin1String("lore") ? loreEntry(toId) : persona(toId);
-    if (!QSet<QString>{QStringLiteral("character"), QStringLiteral("npc"), QStringLiteral("lore")}.contains(fromKind)
-        || !QSet<QString>{QStringLiteral("character"), QStringLiteral("npc"), QStringLiteral("lore")}.contains(toKind)
-        || from.value(QStringLiteral("project_id")).toString() != project_id
-        || to.value(QStringLiteral("project_id")).toString() != project_id
-        || fromId == toId) return {};
-    QVariantMap row = fields;
-    row.insert(QStringLiteral("project_id"), project_id);
-    QStringList allowed = relationFields;
-    allowed << QStringLiteral("project_id");
-    return m_connection.create(QStringLiteral("story_relations"), row, allowed,
-                               {QStringLiteral("project_id"), QStringLiteral("from_kind"),
-                                QStringLiteral("from_id"), QStringLiteral("to_kind"),
-                                QStringLiteral("to_id")});
+    if (value.project_id.isEmpty() || value.from_id == value.to_id
+        || !validRelationTarget(value.project_id, value.from_kind, value.from_id)
+        || !validRelationTarget(value.project_id, value.to_kind, value.to_id)) return std::nullopt;
+    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
+    value.updated_at_ms = value.created_at_ms;
+    value.is_archive = false;
+    value.archived_at_ms.reset();
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO story_relations (id,project_id,from_kind,from_id,to_kind,to_id,"
+        "label,direction,note,initial_active,created_at_ms,updated_at_ms)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"),
+        {value.id, value.project_id, value.from_kind, value.from_id,
+         value.to_kind, value.to_id, value.label, value.direction, value.note,
+         value.initial_active ? 1 : 0, value.created_at_ms, value.updated_at_ms}))
+        return std::nullopt;
+    return relation(value.id);
 }
-bool StoryRepository::updateRelation(const QString &relation_id, const QVariantMap &changes)
-{ return m_connection.update(QStringLiteral("story_relations"), relation_id, changes, relationFields); }
+
+bool StoryRepository::updateRelation(const StoryRelation &value)
+{
+    const auto old = relation(value.id);
+    if (!old || value.from_id == value.to_id
+        || !validRelationTarget(old->project_id, value.from_kind, value.from_id)
+        || !validRelationTarget(old->project_id, value.to_kind, value.to_id)) return false;
+    return m_connection.execute(QStringLiteral(
+        "UPDATE story_relations SET from_kind=?,from_id=?,to_kind=?,to_id=?,"
+        "label=?,direction=?,note=?,initial_active=?,updated_at_ms=? WHERE id=?"),
+        {value.from_kind, value.from_id, value.to_kind, value.to_id,
+         value.label, value.direction, value.note, value.initial_active ? 1 : 0,
+         QDateTime::currentMSecsSinceEpoch(), value.id});
+}
+
 bool StoryRepository::setRelationArchived(const QString &relation_id, bool archived)
-{ return m_connection.setArchived(QStringLiteral("story_relations"), relation_id, archived); }
+{
+    const auto old = relation(relation_id);
+    if (!old) return false;
+    if (old->is_archive == archived) return true;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    return m_connection.execute(QStringLiteral(
+        "UPDATE story_relations SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, relation_id});
+}
+
 bool StoryRepository::deleteRelation(const QString &relation_id)
 {
-    if (relation(relation_id).isEmpty() || !m_connection.begin()) return false;
-    if (!m_connection.execute(QStringLiteral("DELETE FROM scene_interaction_relations WHERE relation_id=?"), {relation_id})
-        || !m_connection.execute(QStringLiteral("DELETE FROM event_effects WHERE target_id=?"), {relation_id})
-        || !m_connection.remove(QStringLiteral("story_relations"), relation_id)) {
-        m_connection.rollback(); return false;
+    if (!relation(relation_id) || !m_connection.begin()) return false;
+    if (!m_connection.execute(QStringLiteral(
+            "DELETE FROM scene_interaction_relations WHERE relation_id=?"), {relation_id})
+        || !m_connection.execute(QStringLiteral("DELETE FROM event_effects WHERE target_id=?"),
+                                 {relation_id})
+        || !m_connection.execute(QStringLiteral("DELETE FROM story_relations WHERE id=?"),
+                                 {relation_id})) {
+        m_connection.rollback();
+        return false;
     }
     if (!m_connection.commit()) { m_connection.rollback(); return false; }
     return true;
@@ -215,33 +255,38 @@ bool StoryRepository::deleteRelation(const QString &relation_id)
 
 bool StoryRepository::deleteRelationsForTarget(const QString &target_id)
 {
-    const auto rows = m_connection.query(QStringLiteral("SELECT id FROM story_relations WHERE from_id=? OR to_id=?"),
-                                         {target_id, target_id});
-    for (const auto &row : rows) {
-        const QString id = row.value(QStringLiteral("id")).toString();
-        if (!m_connection.execute(QStringLiteral("DELETE FROM scene_interaction_relations WHERE relation_id=?"), {id})
+    auto rows = m_connection.query(QStringLiteral(
+        "SELECT id FROM story_relations WHERE from_id=? OR to_id=?"), {target_id, target_id});
+    if (!rows.isActive()) return false;
+    QStringList ids;
+    while (rows.next()) ids.append(rows.value(0).toString());
+    if (rows.lastError().isValid()) return false;
+    rows.finish();
+    for (const QString &id : ids) {
+        if (!m_connection.execute(QStringLiteral(
+                "DELETE FROM scene_interaction_relations WHERE relation_id=?"), {id})
             || !m_connection.execute(QStringLiteral("DELETE FROM event_effects WHERE target_id=?"), {id})
-            || !m_connection.execute(QStringLiteral("DELETE FROM story_relations WHERE id=?"), {id})) return false;
+            || !m_connection.execute(QStringLiteral("DELETE FROM story_relations WHERE id=?"), {id}))
+            return false;
     }
     return true;
 }
 
 bool StoryRepository::deletePersona(const QString &persona_id)
 {
-    if (persona(persona_id).isEmpty() || !m_connection.begin()) return false;
+    if (!persona(persona_id) || !m_connection.begin()) return false;
     const QStringList sql{
         QStringLiteral("UPDATE scene_beats SET pov_persona_id=NULL WHERE pov_persona_id=?"),
         QStringLiteral("DELETE FROM scene_pov_personas WHERE persona_id=?"),
         QStringLiteral("DELETE FROM scene_cast WHERE persona_id=?"),
         QStringLiteral("DELETE FROM chapter_cast WHERE persona_id=?"),
-        QStringLiteral("UPDATE important_items SET initial_owner_id=NULL WHERE initial_owner_id=?"),
-        QStringLiteral("DELETE FROM event_effects WHERE target_id=?"),
-        QStringLiteral("DELETE FROM character_capabilities WHERE persona_id=?")};
+        QStringLiteral("DELETE FROM event_effects WHERE target_id=?")};
     for (const QString &statement : sql)
         if (!m_connection.execute(statement, {persona_id})) { m_connection.rollback(); return false; }
     if (!deleteRelationsForTarget(persona_id)
-        || !m_connection.remove(QStringLiteral("personas"), persona_id)) {
-        m_connection.rollback(); return false;
+        || !m_connection.execute(QStringLiteral("DELETE FROM personas WHERE id=?"), {persona_id})) {
+        m_connection.rollback();
+        return false;
     }
     if (!m_connection.commit()) { m_connection.rollback(); return false; }
     return true;
@@ -249,24 +294,13 @@ bool StoryRepository::deletePersona(const QString &persona_id)
 
 bool StoryRepository::deleteLoreEntry(const QString &lore_id)
 {
-    if (loreEntry(lore_id).isEmpty() || !m_connection.begin()) return false;
+    if (!loreEntry(lore_id) || !m_connection.begin()) return false;
     if (!m_connection.execute(QStringLiteral("DELETE FROM event_effects WHERE target_id=?"), {lore_id})
         || !deleteRelationsForTarget(lore_id)
-        || !m_connection.remove(QStringLiteral("lore_entries"), lore_id)) {
-        m_connection.rollback(); return false;
+        || !m_connection.execute(QStringLiteral("DELETE FROM lore_entries WHERE id=?"), {lore_id})) {
+        m_connection.rollback();
+        return false;
     }
     if (!m_connection.commit()) { m_connection.rollback(); return false; }
     return true;
-}
-
-QString StoryRepository::createPersonaWithCapabilities(const QString &project_id,
-    const QVariantMap &persona_fields, const QVector<QVariantMap> &capability_fields)
-{
-    if (!m_connection.begin()) return {};
-    const QString id = createPersona(project_id, persona_fields);
-    if (id.isEmpty()) { m_connection.rollback(); return {}; }
-    for (const auto &fields : capability_fields)
-        if (createCapability(id, fields).isEmpty()) { m_connection.rollback(); return {}; }
-    if (!m_connection.commit()) { m_connection.rollback(); return {}; }
-    return id;
 }

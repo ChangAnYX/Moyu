@@ -24,6 +24,52 @@ struct Chapter {
     qint64 updated_at_ms{}; // 正文或大纲最后修改时间
     bool is_archive{}; // 是否归档；true 为已归档，false 为正常使用
     std::optional<qint64> archived_at_ms; // 最近一次归档时间；未归档时为空
+
+    static Chapter fromVarMap(const QVariantMap& map)
+    {
+        Chapter result;
+        result.id = mapping::mapRequired<QString>(map, QStringLiteral("id"), "chapters.id");
+        result.project_id = mapping::mapRequired<QString>(map, QStringLiteral("project_id"), "chapters.project_id");
+        result.volume_id = mapping::mapRequired<QString>(map, QStringLiteral("volume_id"), "chapters.volume_id");
+        result.title = mapping::mapRequired<QString>(map, QStringLiteral("title"), "chapters.title");
+        result.summary = mapping::mapRequired<QString>(map, QStringLiteral("summary"), "chapters.summary");
+        result.body = mapping::mapRequired<QString>(map, QStringLiteral("body"), "chapters.body");
+        result.target_word_count = mapping::mapNullable<qint64>(map, QStringLiteral("target_word_count"), "chapters.target_word_count");
+        result.beats_text = mapping::mapRequired<QString>(map, QStringLiteral("beats_text"), "chapters.beats_text");
+        result.emotion = mapping::mapRequired<QString>(map, QStringLiteral("emotion"), "chapters.emotion");
+        result.dialogue = mapping::mapRequired<QString>(map, QStringLiteral("dialogue"), "chapters.dialogue");
+        result.focus = mapping::mapRequired<QString>(map, QStringLiteral("focus"), "chapters.focus");
+        result.status_code = mapping::mapRequired<QString>(map, QStringLiteral("status_code"), "chapters.status_code");
+        result.sort_order = mapping::mapRequired<qint64>(map, QStringLiteral("sort_order"), "chapters.sort_order");
+        result.created_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("created_at_ms"), "chapters.created_at_ms");
+        result.updated_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("updated_at_ms"), "chapters.updated_at_ms");
+        result.is_archive = mapping::mapRequired<bool>(map, QStringLiteral("is_archive"), "chapters.is_archive");
+        result.archived_at_ms = mapping::mapNullable<qint64>(map, QStringLiteral("archived_at_ms"), "chapters.archived_at_ms");
+        return result;
+    }
+
+    QVariantMap toVarMap() const
+    {
+        QVariantMap map;
+        map.insert(QStringLiteral("id"), mapping::mapOutput(id));
+        map.insert(QStringLiteral("project_id"), mapping::mapOutput(project_id));
+        map.insert(QStringLiteral("volume_id"), mapping::mapOutput(volume_id));
+        map.insert(QStringLiteral("title"), mapping::mapOutput(title));
+        map.insert(QStringLiteral("summary"), mapping::mapOutput(summary));
+        map.insert(QStringLiteral("body"), mapping::mapOutput(body));
+        map.insert(QStringLiteral("target_word_count"), target_word_count ? mapping::mapOutput(*target_word_count) : QVariant{});
+        map.insert(QStringLiteral("beats_text"), mapping::mapOutput(beats_text));
+        map.insert(QStringLiteral("emotion"), mapping::mapOutput(emotion));
+        map.insert(QStringLiteral("dialogue"), mapping::mapOutput(dialogue));
+        map.insert(QStringLiteral("focus"), mapping::mapOutput(focus));
+        map.insert(QStringLiteral("status_code"), mapping::mapOutput(status_code));
+        map.insert(QStringLiteral("sort_order"), mapping::mapOutput(sort_order));
+        map.insert(QStringLiteral("created_at_ms"), mapping::mapOutput(created_at_ms));
+        map.insert(QStringLiteral("updated_at_ms"), mapping::mapOutput(updated_at_ms));
+        map.insert(QStringLiteral("is_archive"), mapping::mapOutput(is_archive));
+        map.insert(QStringLiteral("archived_at_ms"), archived_at_ms ? mapping::mapOutput(*archived_at_ms) : QVariant{});
+        return map;
+    }
 };
 
 namespace mapping {

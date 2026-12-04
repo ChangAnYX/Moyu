@@ -1,5 +1,11 @@
 #include "storesmoke.h"
-#include "service/store/Store.h"
+#include "service/store/conn/SqliteConnection.h"
+#include "service/store/ProjectRepository.h"
+#include "service/store/WritingRepository.h"
+#include "service/store/StoryRepository.h"
+#include "service/store/TimelineRepository.h"
+#include "service/store/VersionRepository.h"
+#include "service/store/IdeaRepository.h"
 
 #include <QDebug>
 #include <QTemporaryDir>
@@ -17,83 +23,84 @@ bool runStoreSmoke()
     QTemporaryDir directory;
     if (!check(directory.isValid(), "temporary directory")) return false;
     const QString path = directory.filePath(QStringLiteral("moyu.sqlite"));
+    if (!check(SqliteConnection::configurePath(path), "configure database path")) return false;
+    ProjectRepository projects;
+    WritingRepository writing;
+    StoryRepository story;
+    TimelineRepository timeline;
+    VersionRepository versions;
+    IdeaRepository ideas;
     QString projectId, volumeId, chapterId, sceneId, personaId, eventId, ideaId;
     qint64 projectCreated = 0;
     {
-        Store store;
-        if (!check(store.open(path), "open database")) { qWarning() << store.error(); return false; }
-        if (!check(store.projects().createProjectWithFirstVolume(
+        if (!check(projects.createProjectWithFirstVolume(
                        {{"title", QStringLiteral("Test project")}, {"sort_order", 0}},
                        {{"title", QStringLiteral("Volume one")}}, projectId, volumeId),
-                   "create project and volume")) { qWarning() << store.error(); return false; }
-        projectCreated = store.projects().project(projectId).value("created_at_ms").toLongLong();
+                   "create project and volume")) return false;
+        projectCreated = projects.project(projectId).value("created_at_ms").toLongLong();
         if (!check(!projectId.isEmpty() && !volumeId.isEmpty() && projectCreated > 0,
                    "generated ids and timestamps")) return false;
-        personaId = store.story().createPersonaWithCapabilities(projectId,
+        personaId = story.createPersonaWithCapabilities(projectId,
             {{"profile_kind", QStringLiteral("character")}, {"name", QStringLiteral("Writer")}},
             {{{"name", QStringLiteral("Observation")}}});
-        if (!check(!personaId.isEmpty() && store.story().capabilities(personaId).size() == 1,
+        if (!check(!personaId.isEmpty() && story.capabilities(personaId).size() == 1,
                    "persona with capabilities")) return false;
-        const QString loreId = store.story().createLoreEntry(projectId,
+        const QString loreId = story.createLoreEntry(projectId,
             {{"name", QStringLiteral("Place")}});
-        const QString relationId = store.story().createRelation(projectId,
+        const QString relationId = story.createRelation(projectId,
             {{"from_kind", QStringLiteral("character")}, {"from_id", personaId},
              {"to_kind", QStringLiteral("lore")}, {"to_id", loreId},
              {"label", QStringLiteral("Lives in")}});
         if (!check(!relationId.isEmpty(), "create relation")) return false;
-        chapterId = store.writing().createChapter(volumeId,
+        chapterId = writing.createChapter(volumeId,
             {{"title", QStringLiteral("Chapter one")}, {"body", QStringLiteral("First draft")}});
-        sceneId = store.writing().createScene(chapterId,
+        sceneId = writing.createScene(chapterId,
             {{"title", QStringLiteral("Hallway")}});
-        const QString beatId = store.writing().createBeat(sceneId,
+        const QString beatId = writing.createBeat(sceneId,
             {{"text", QStringLiteral("Discovery")}});
-        if (!check(!beatId.isEmpty() && store.writing().setChapterCast(chapterId, {personaId})
-                   && store.writing().setSceneCast(sceneId, {personaId}), "writing relationships"))
+        if (!check(!beatId.isEmpty() && writing.setChapterCast(chapterId, {personaId})
+                   && writing.setSceneCast(sceneId, {personaId}), "writing relationships"))
             return false;
-        eventId = store.timeline().createEventWithEffects(chapterId,
+        eventId = timeline.createEventWithEffects(chapterId,
             {{"title", QStringLiteral("Finds a clue")}, {"scene_id", sceneId},
              {"beat_id", beatId}},
             {{{"effect_type", QStringLiteral("character")}, {"target_id", personaId},
               {"payload_json", QStringLiteral("{}")}}});
-        if (!check(!eventId.isEmpty() && store.timeline().effects(eventId).size() == 1,
+        if (!check(!eventId.isEmpty() && timeline.effects(eventId).size() == 1,
                    "event and effects")) return false;
-        if (!check(!store.versions().createSnapshot(chapterId, QStringLiteral("Draft"),
+        if (!check(!versions.createSnapshot(chapterId, QStringLiteral("Draft"),
                                                    QStringLiteral("human")).isEmpty(),
                    "version snapshot")) return false;
-        ideaId = store.ideas().createIdeaWithTags({{"title", QStringLiteral("Global idea")}},
+        ideaId = ideas.createIdeaWithTags({{"title", QStringLiteral("Global idea")}},
                                                 {QStringLiteral("clue")});
-        if (!check(!ideaId.isEmpty() && store.ideas().tags(ideaId).size() == 1
-                   && !store.ideas().recordUsage(ideaId, projectId,
+        if (!check(!ideaId.isEmpty() && ideas.tags(ideaId).size() == 1
+                   && !ideas.recordUsage(ideaId, projectId,
                                                  QStringLiteral("chapter"), chapterId).isEmpty(),
                    "idea tags and usage")) return false;
-        if (!check(store.projects().setProjectArchived(projectId, true)
-                   && store.projects().project(projectId).value("archived_at_ms").toLongLong() > 0
-                   && store.projects().setProjectArchived(projectId, false)
-                   && store.projects().project(projectId).value("archived_at_ms").isNull(),
+        if (!check(projects.setProjectArchived(projectId, true)
+                   && projects.project(projectId).value("archived_at_ms").toLongLong() > 0
+                   && projects.setProjectArchived(projectId, false)
+                   && projects.project(projectId).value("archived_at_ms").isNull(),
                    "archive and restore")) return false;
-        if (!check(store.projects().updateProject(projectId,
+        if (!check(projects.updateProject(projectId,
                       {{"title", QStringLiteral("Renamed")}})
-                   && store.projects().project(projectId).value("created_at_ms").toLongLong()
+                   && projects.project(projectId).value("created_at_ms").toLongLong()
                           == projectCreated,
                    "update preserves creation timestamp")) return false;
-        if (!check(!store.projects().updateProject(projectId,
+        if (!check(!projects.updateProject(projectId,
                       {{"created_at_ms", 0}}), "metadata is not caller writable")) return false;
     }
     {
-        Store store;
-        if (!check(store.open(path), "reopen database")) return false;
-        if (!check(store.projects().project(projectId).value("title") == QLatin1String("Renamed")
-                   && store.writing().scenes(chapterId).size() == 1
-                   && store.story().capabilities(personaId).size() == 1
-                   && store.timeline().effects(eventId).size() == 1
-                   && store.versions().versions(chapterId).size() == 1,
-                   "related records survive restart")) return false;
-        if (!check(store.projects().deleteProject(projectId), "delete project")) {
-            qWarning() << store.error(); return false;
-        }
-        if (!check(store.projects().project(projectId).isEmpty()
-                   && store.ideas().idea(ideaId).value("project_id").isNull()
-                   && store.ideas().usages(ideaId).isEmpty(),
+        if (!check(projects.project(projectId).value("title") == QLatin1String("Renamed")
+                   && writing.scenes(chapterId).size() == 1
+                   && story.capabilities(personaId).size() == 1
+                   && timeline.effects(eventId).size() == 1
+                   && versions.versions(chapterId).size() == 1,
+                   "related records remain available")) return false;
+        if (!check(projects.deleteProject(projectId), "delete project")) return false;
+        if (!check(projects.project(projectId).isEmpty()
+                   && ideas.idea(ideaId).value("project_id").isNull()
+                   && ideas.usages(ideaId).isEmpty(),
                    "transactional delete preserves global idea")) return false;
     }
     qInfo() << "SQLite smoke passed";

@@ -3,93 +3,161 @@
 
 #include <QDateTime>
 #include <QSet>
+#include <QUuid>
+#include <stdexcept>
 
-namespace {
-const QStringList projectFields{
-    QStringLiteral("title"), QStringLiteral("genre"), QStringLiteral("theme"),
-    QStringLiteral("pov"), QStringLiteral("writing_style"), QStringLiteral("synopsis"),
-    QStringLiteral("ai_rules"), QStringLiteral("master_outline"),
-    QStringLiteral("target_word_count"), QStringLiteral("writing_status"),
-    QStringLiteral("sort_order"), QStringLiteral("last_opened_at_ms")};
-const QStringList volumeFields{QStringLiteral("title"), QStringLiteral("outline_text"),
-                               QStringLiteral("sort_order")};
+using moyu_generated::Project;
+using moyu_generated::Volume;
+
+ProjectRepository::ProjectRepository() : m_connection(SqliteConnection::instance()) {}
+
+QString ProjectRepository::error() const { return m_connection.error(); }
+
+QVector<Project> ProjectRepository::projects(bool include_archived)
+{
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM projects %1 ORDER BY sort_order, created_at_ms, id")
+        .arg(include_archived ? QString() : QStringLiteral("WHERE is_archive=0")));
+    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::projectFromRecord);
 }
 
-ProjectRepository::ProjectRepository(SqliteConnection &connection) : m_connection(connection) {}
-
-QVector<QVariantMap> ProjectRepository::projects(bool include_archived)
+std::optional<Project> ProjectRepository::project(const QString &project_id)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM projects %1 "
-                                             "ORDER BY sort_order, created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("WHERE is_archive=0")));
+    auto query = m_connection.query(
+        QStringLiteral("SELECT * FROM projects WHERE id=? LIMIT 1"), {project_id});
+    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    const auto rows = moyu_generated::mapping::mapAll(
+        query, moyu_generated::mapping::projectFromRecord);
+    if (rows.isEmpty()) return std::nullopt;
+    return rows.first();
 }
 
-QVariantMap ProjectRepository::project(const QString &project_id)
+std::optional<Project> ProjectRepository::createProject(Project value)
 {
-    return m_connection.one(QStringLiteral("projects"), project_id);
+    if (value.title.trimmed().isEmpty()
+        || (value.target_word_count && *value.target_word_count < 0)) return std::nullopt;
+    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
+    value.updated_at_ms = value.created_at_ms;
+    value.is_archive = false;
+    value.archived_at_ms.reset();
+    if (!m_connection.execute(QStringLiteral(
+            "INSERT INTO projects (id,title,genre,theme,pov,writing_style,synopsis,"
+            "ai_rules,master_outline,target_word_count,writing_status,sort_order,"
+            "last_opened_at_ms,created_at_ms,updated_at_ms) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
+            {value.id, value.title, value.genre, value.theme, value.pov,
+             value.writing_style, value.synopsis, value.ai_rules, value.master_outline,
+             value.target_word_count ? QVariant(*value.target_word_count) : QVariant{},
+             value.writing_status, value.sort_order,
+             value.last_opened_at_ms ? QVariant(*value.last_opened_at_ms) : QVariant{},
+             value.created_at_ms, value.updated_at_ms})) return std::nullopt;
+    return project(value.id);
 }
 
-QString ProjectRepository::createProject(const QVariantMap &fields)
+bool ProjectRepository::updateProject(const Project &value)
 {
-    return m_connection.create(QStringLiteral("projects"), fields, projectFields,
-                               {QStringLiteral("title")});
-}
-
-bool ProjectRepository::updateProject(const QString &project_id, const QVariantMap &changes)
-{
-    return m_connection.update(QStringLiteral("projects"), project_id, changes, projectFields);
+    if (value.id.isEmpty() || value.title.trimmed().isEmpty()
+        || (value.target_word_count && *value.target_word_count < 0)
+        || !project(value.id)) return false;
+    return m_connection.execute(QStringLiteral(
+        "UPDATE projects SET title=?,genre=?,theme=?,pov=?,writing_style=?,"
+        "synopsis=?,ai_rules=?,master_outline=?,target_word_count=?,"
+        "writing_status=?,sort_order=?,last_opened_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {value.title, value.genre, value.theme, value.pov, value.writing_style,
+         value.synopsis, value.ai_rules, value.master_outline,
+         value.target_word_count ? QVariant(*value.target_word_count) : QVariant{},
+         value.writing_status, value.sort_order,
+         value.last_opened_at_ms ? QVariant(*value.last_opened_at_ms) : QVariant{},
+         QDateTime::currentMSecsSinceEpoch(), value.id});
 }
 
 bool ProjectRepository::setProjectArchived(const QString &project_id, bool archived)
 {
-    return m_connection.setArchived(QStringLiteral("projects"), project_id, archived);
+    const auto old = project(project_id);
+    if (!old) return false;
+    if (old->is_archive == archived) return true;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    return m_connection.execute(QStringLiteral(
+        "UPDATE projects SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, project_id});
 }
 
-QVector<QVariantMap> ProjectRepository::volumes(const QString &project_id, bool include_archived)
+QVector<Volume> ProjectRepository::volumes(const QString &project_id, bool include_archived)
 {
-    return m_connection.query(QStringLiteral("SELECT * FROM volumes WHERE project_id=? %1 "
-                                             "ORDER BY sort_order, created_at_ms, id")
-                                  .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
-                              {project_id});
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM volumes WHERE project_id=? %1 "
+        "ORDER BY sort_order, created_at_ms, id")
+        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
+        {project_id});
+    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::volumeFromRecord);
 }
 
-QVariantMap ProjectRepository::volume(const QString &volume_id)
+std::optional<Volume> ProjectRepository::volume(const QString &volume_id)
 {
-    return m_connection.one(QStringLiteral("volumes"), volume_id);
+    auto query = m_connection.query(
+        QStringLiteral("SELECT * FROM volumes WHERE id=? LIMIT 1"), {volume_id});
+    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    const auto rows = moyu_generated::mapping::mapAll(
+        query, moyu_generated::mapping::volumeFromRecord);
+    if (rows.isEmpty()) return std::nullopt;
+    return rows.first();
 }
 
-QString ProjectRepository::createVolume(const QString &project_id, const QVariantMap &fields)
+std::optional<Volume> ProjectRepository::createVolume(Volume value)
 {
-    QVariantMap row = fields;
-    row.insert(QStringLiteral("project_id"), project_id);
-    QStringList allowed = volumeFields;
-    allowed.append(QStringLiteral("project_id"));
-    return m_connection.create(QStringLiteral("volumes"), row, allowed,
-                               {QStringLiteral("project_id"), QStringLiteral("title")});
+    if (value.project_id.isEmpty() || value.title.trimmed().isEmpty()
+        || !project(value.project_id))
+        return std::nullopt;
+    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
+    value.updated_at_ms = value.created_at_ms;
+    value.is_archive = false;
+    value.archived_at_ms.reset();
+    if (!m_connection.execute(QStringLiteral(
+            "INSERT INTO volumes (id,project_id,title,outline_text,sort_order,"
+            "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?)"),
+            {value.id, value.project_id, value.title, value.outline_text,
+             value.sort_order, value.created_at_ms, value.updated_at_ms})) return std::nullopt;
+    return volume(value.id);
 }
 
-bool ProjectRepository::updateVolume(const QString &volume_id, const QVariantMap &changes)
+bool ProjectRepository::updateVolume(const Volume &value)
 {
-    return m_connection.update(QStringLiteral("volumes"), volume_id, changes, volumeFields);
+    const auto old = volume(value.id);
+    if (!old || old->project_id != value.project_id || value.title.trimmed().isEmpty())
+        return false;
+    return m_connection.execute(QStringLiteral(
+        "UPDATE volumes SET title=?,outline_text=?,sort_order=?,updated_at_ms=? WHERE id=?"),
+        {value.title, value.outline_text, value.sort_order,
+         QDateTime::currentMSecsSinceEpoch(), value.id});
 }
 
 bool ProjectRepository::setVolumeArchived(const QString &volume_id, bool archived)
 {
-    return m_connection.setArchived(QStringLiteral("volumes"), volume_id, archived);
+    const auto old = volume(volume_id);
+    if (!old) return false;
+    if (old->is_archive == archived) return true;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    return m_connection.execute(QStringLiteral(
+        "UPDATE volumes SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, volume_id});
 }
 
-bool ProjectRepository::createProjectWithFirstVolume(const QVariantMap &project_fields,
-    const QVariantMap &volume_fields, QString &project_id, QString &volume_id)
+bool ProjectRepository::createProjectWithFirstVolume(Project project_value,
+    Volume volume_value, Project &created_project, Volume &created_volume)
 {
-    project_id.clear();
-    volume_id.clear();
     if (!m_connection.begin()) return false;
-    const QString new_project = createProject(project_fields);
-    const QString new_volume = new_project.isEmpty() ? QString() : createVolume(new_project, volume_fields);
-    if (new_volume.isEmpty()) { m_connection.rollback(); return false; }
+    const auto new_project = createProject(project_value);
+    if (!new_project) { m_connection.rollback(); return false; }
+    volume_value.project_id = new_project->id;
+    const auto new_volume = createVolume(volume_value);
+    if (!new_volume) { m_connection.rollback(); return false; }
     if (!m_connection.commit()) { m_connection.rollback(); return false; }
-    project_id = new_project;
-    volume_id = new_volume;
+    created_project = *new_project;
+    created_volume = *new_volume;
     return true;
 }
 
@@ -98,7 +166,7 @@ bool ProjectRepository::reorderVolumes(const QString &project_id, const QStringL
     const auto existing = volumes(project_id, true);
     if (existing.size() != volume_ids.size()) return false;
     QSet<QString> expected;
-    for (const auto &row : existing) expected.insert(row.value(QStringLiteral("id")).toString());
+    for (const Volume &row : existing) expected.insert(row.id);
     if (expected.size() != volume_ids.size()) return false;
     QSet<QString> seen;
     for (const QString &id : volume_ids) {
@@ -107,7 +175,9 @@ bool ProjectRepository::reorderVolumes(const QString &project_id, const QStringL
     }
     if (!m_connection.begin()) return false;
     for (int i = 0; i < volume_ids.size(); ++i) {
-        if (!updateVolume(volume_ids.at(i), {{QStringLiteral("sort_order"), i}})) {
+        if (!m_connection.execute(QStringLiteral(
+                "UPDATE volumes SET sort_order=?,updated_at_ms=? WHERE id=?"),
+                {i, QDateTime::currentMSecsSinceEpoch(), volume_ids.at(i)})) {
             m_connection.rollback();
             return false;
         }
@@ -118,13 +188,16 @@ bool ProjectRepository::reorderVolumes(const QString &project_id, const QStringL
 
 bool ProjectRepository::markProjectOpened(const QString &project_id)
 {
-    return updateProject(project_id, {{QStringLiteral("last_opened_at_ms"),
-                                       QDateTime::currentMSecsSinceEpoch()}});
+    if (!project(project_id)) return false;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    return m_connection.execute(QStringLiteral(
+        "UPDATE projects SET last_opened_at_ms=?,updated_at_ms=? WHERE id=?"),
+        {now, now, project_id});
 }
 
 bool ProjectRepository::deleteVolume(const QString &volume_id)
 {
-    if (volume(volume_id).isEmpty() || !m_connection.begin()) return false;
+    if (!volume(volume_id) || !m_connection.begin()) return false;
     const QString child = QStringLiteral("SELECT id FROM chapters WHERE volume_id=?");
     const QStringList statements{
         QStringLiteral("DELETE FROM event_effects WHERE event_id IN (SELECT id FROM story_events WHERE chapter_id IN (%1))").arg(child),
@@ -152,14 +225,14 @@ bool ProjectRepository::moveChaptersAndDeleteVolume(const QString &volume_id,
 {
     const auto source = volume(volume_id);
     const auto target = volume(replacement_volume_id);
-    if (source.isEmpty() || target.isEmpty() || volume_id == replacement_volume_id
-        || source.value(QStringLiteral("project_id")) != target.value(QStringLiteral("project_id"))
-        || !m_connection.begin()) return false;
-    if (!m_connection.execute(QStringLiteral("UPDATE chapters SET volume_id=?, updated_at_ms=? "
-                                             "WHERE volume_id=?"),
-                              {replacement_volume_id, QDateTime::currentMSecsSinceEpoch(), volume_id})
-        || !m_connection.remove(QStringLiteral("volumes"), volume_id)) {
-        m_connection.rollback(); return false;
+    if (!source || !target || volume_id == replacement_volume_id
+        || source->project_id != target->project_id || !m_connection.begin()) return false;
+    if (!m_connection.execute(QStringLiteral(
+            "UPDATE chapters SET volume_id=?,updated_at_ms=? WHERE volume_id=?"),
+            {replacement_volume_id, QDateTime::currentMSecsSinceEpoch(), volume_id})
+        || !m_connection.execute(QStringLiteral("DELETE FROM volumes WHERE id=?"), {volume_id})) {
+        m_connection.rollback();
+        return false;
     }
     if (!m_connection.commit()) { m_connection.rollback(); return false; }
     return true;
@@ -167,7 +240,7 @@ bool ProjectRepository::moveChaptersAndDeleteVolume(const QString &volume_id,
 
 bool ProjectRepository::deleteProject(const QString &project_id)
 {
-    if (project(project_id).isEmpty() || !m_connection.begin()) return false;
+    if (!project(project_id) || !m_connection.begin()) return false;
     const QStringList statements{
         QStringLiteral("DELETE FROM idea_usages WHERE project_id=?"),
         QStringLiteral("UPDATE ideas SET project_id=NULL WHERE project_id=?"),
@@ -182,8 +255,6 @@ bool ProjectRepository::deleteProject(const QString &project_id)
         QStringLiteral("DELETE FROM scene_interactions WHERE project_id=?"),
         QStringLiteral("DELETE FROM scenes WHERE project_id=?"),
         QStringLiteral("DELETE FROM chapter_cast WHERE project_id=?"),
-        QStringLiteral("DELETE FROM character_capabilities WHERE project_id=?"),
-        QStringLiteral("DELETE FROM important_items WHERE project_id=?"),
         QStringLiteral("DELETE FROM story_relations WHERE project_id=?"),
         QStringLiteral("DELETE FROM lore_entries WHERE project_id=?"),
         QStringLiteral("DELETE FROM chapters WHERE project_id=?"),

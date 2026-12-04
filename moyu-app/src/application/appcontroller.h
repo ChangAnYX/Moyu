@@ -17,6 +17,7 @@
 
 class QQmlEngine;
 class QJSEngine;
+class ProjectController;
 
 class AppController final : public QObject
 {
@@ -86,9 +87,8 @@ private:
     Q_PROPERTY(QString aiReferenceSummary READ aiReferenceSummary NOTIFY aiContextChanged)
     Q_PROPERTY(QString writingPosition READ writingPosition NOTIFY aiContextChanged)
     Q_PROPERTY(int storyRevision READ storyRevision NOTIFY storyRevisionChanged)
-    Q_PROPERTY(int ideaCount READ ideaCount NOTIFY ideasChanged)
 public:
-    explicit AppController(QObject *parent = nullptr);
+    explicit AppController(QObject *parent = nullptr, ProjectController *projects = nullptr);
     ~AppController() override;
     QString module() const;
     Module currentModule() const { return m_module; }
@@ -220,11 +220,6 @@ public:
     QString aiObjectLabel() const;
     QString aiReferenceSummary() const;
     int storyRevision() const { return m_storyRevision; }
-    int ideaCount() const { return m_ideas.size(); }
-    Q_INVOKABLE QVariantList ideas() const;
-    Q_INVOKABLE QVariantMap ideaById(const QString &id) const;
-    Q_INVOKABLE QString saveIdea(const QVariantMap &values);
-    Q_INVOKABLE bool removeIdea(const QString &id);
     Q_INVOKABLE QVariantMap dashboardData() const;
     Q_INVOKABLE QVariantList storyNodes() const;
     Q_INVOKABLE QVariantList relationTypes() const;
@@ -324,7 +319,6 @@ signals:
     void castDialogRequested(); void castDialogChanged();
     void referenceDialogRequested(); void referenceDialogChanged(); void aiContextChanged();
     void storyRevisionChanged();
-    void ideasChanged();
     void sourceRequested(const QString &chapterId, const QString &eventId);
 private:
     // Move history records identity and placement only; content stays live.
@@ -360,8 +354,9 @@ private:
     int countChaptersWithStatus(const QString &status) const;
     void flushChapterBody();
     bool saveWorkspace(); void loadWorkspace(const QString &projectId);
-    void loadIdeas(); void persistIdeas() const;
     void refreshProjectModel();
+    void reloadProjectsFromRepository();
+    void reloadVolumesFromRepository(const QString &projectId);
     int activeProjectCount() const;
     void createProjectWithDetails(const QString &title, const QString &genre);
     QString createVolumeWithTitle(const QString &title);
@@ -389,6 +384,7 @@ private:
     QVariantMap m_project; QVector<QVariantMap> m_projectStore; Module m_module = ProjectModule;
     QHash<QString, ProjectWorkspace> m_workspaces;
     Store m_store;
+    ProjectController *m_projectController = nullptr;
     bool m_databaseMode = false;
     bool m_loadingWorkspace = false;
     QHash<QString, QVector<QVariantMap>> m_versionStore;
@@ -407,7 +403,6 @@ private:
     QVector<ChapterOrderSnapshot> m_chapterMoveHistory;
     QVector<QVariantMap> m_relations;
     QVector<QVariantMap> m_items;
-    QVector<QVariantMap> m_ideas;
     QHash<QString, QString> m_writingPositionByChapter;
     int m_storyRevision = 0;
     mutable int m_characterProgressionCacheRevision = -1;

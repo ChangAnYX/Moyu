@@ -1,4 +1,5 @@
 #include "appcontroller.h"
+#include "controller/ProjectController.h"
 #include "ui/diagnostics/perftrace.h"
 #include <QDateTime>
 #include <QCoreApplication>
@@ -281,7 +282,8 @@ AppController *AppControllerQml::create(QQmlEngine *engine, QJSEngine *)
     return instance;
 }
 
-AppController::AppController(QObject *parent) : QObject(parent)
+AppController::AppController(QObject *parent, ProjectController *projects)
+    : QObject(parent), m_projectController(projects)
 {
 #ifdef MOYU_UI_SMOKE
     const QStringList arguments = QCoreApplication::arguments();
@@ -293,8 +295,8 @@ AppController::AppController(QObject *parent) : QObject(parent)
     const bool smokeRun = false;
 #endif
     if (!smokeRun) {
-        if (!m_store.open(qEnvironmentVariable("MOYU_DB_PATH")))
-            qFatal("SQLite initialization failed: %s", qPrintable(m_store.error()));
+        if (!m_projectController)
+            qFatal("ProjectController was not initialized");
         m_databaseMode = true;
     }
     for (QAbstractItemModel *model : std::initializer_list<QAbstractItemModel *>{
@@ -324,8 +326,18 @@ AppController::AppController(QObject *parent) : QObject(parent)
     connect(this, &AppController::selectedCharacterChanged, this, &AppController::aiContextChanged);
     connect(this, &AppController::volumesChanged, this, &AppController::aiContextChanged);
     if (m_databaseMode) {
-        for (const QVariantMap &row : m_store.projects().projects())
-            m_projectStore.append(uiProject(row));
+        connect(m_projectController, &ProjectController::projectsChanged,
+                this, &AppController::reloadProjectsFromRepository, Qt::QueuedConnection);
+        connect(m_projectController, &ProjectController::volumesChanged,
+                this, &AppController::reloadVolumesFromRepository, Qt::QueuedConnection);
+    }
+    if (m_databaseMode) {
+        const QVariantMap response = m_projectController->projects();
+        if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok))
+            qFatal("Project loading failed: %s",
+                   qPrintable(response.value(QStringLiteral("message")).toString()));
+        for (const QVariant &row : response.value(QStringLiteral("data")).toList())
+            m_projectStore.append(uiProject(row.toMap()));
         for (const QVariantMap &project : m_projectStore) {
             if (project.value("archived").toBool()) continue;
             m_project = project;
@@ -336,7 +348,6 @@ AppController::AppController(QObject *parent) : QObject(parent)
     } else {
         seed();
     }
-    loadIdeas();
 }
 
 AppController::~AppController()
@@ -865,6 +876,76 @@ void AppController::refreshProjectModel()
     m_projects.setItems(rows);
 }
 
+void AppController::reloadProjectsFromRepository()
+{
+    if (!m_databaseMode) return;
+    const QVariantMap response = m_projectController->projects();
+    if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+        emit toastRequested(response.value(QStringLiteral("message")).toString());
+        return;
+    }
+    const QString previousId = m_project.value(QStringLiteral("id")).toString();
+    m_projectStore.clear();
+    for (const QVariant &row : response.value(QStringLiteral("data")).toList())
+        m_projectStore.append(uiProject(row.toMap()));
+    m_project.clear();
+    for (const QVariantMap &row : m_projectStore) {
+        if (row.value(QStringLiteral("id")).toString() == previousId
+            && !row.value(QStringLiteral("archived")).toBool()) {
+            m_project = row;
+            break;
+        }
+    }
+    if (m_project.isEmpty()) {
+        for (const QVariantMap &row : m_projectStore) {
+            if (!row.value(QStringLiteral("archived")).toBool()) {
+                m_project = row;
+                break;
+            }
+        }
+    }
+    refreshProjectModel();
+    if (m_project.value(QStringLiteral("id")).toString() != previousId) {
+        loadWorkspace(m_project.value(QStringLiteral("id")).toString());
+        emit selectedChapterChanged();
+        emit selectedCharacterChanged();
+        emit totalWordsChanged();
+        emit chapterWordsChanged();
+    }
+    emit projectChanged();
+}
+
+void AppController::reloadVolumesFromRepository(const QString &projectId)
+{
+    if (!m_databaseMode || projectId != m_project.value(QStringLiteral("id")).toString())
+        return;
+    const QVariantMap response = m_projectController->volumes(projectId);
+    if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+        emit toastRequested(response.value(QStringLiteral("message")).toString());
+        return;
+    }
+    const QVariantList rows = response.value(QStringLiteral("data")).toList();
+    bool matches = rows.size() == m_volumes.rowCount();
+    if (matches) {
+        for (int i = 0; i < rows.size(); ++i) {
+            const QVariantMap stored = rows.at(i).toMap();
+            const QVariantMap displayed = m_volumes.itemAt(i);
+            if (stored.value(QStringLiteral("id")) != displayed.value(QStringLiteral("id"))
+                || stored.value(QStringLiteral("title")) != displayed.value(QStringLiteral("title"))
+                || stored.value(QStringLiteral("outline_text")).toString()
+                       != displayed.value(QStringLiteral("body")).toString()) {
+                matches = false;
+                break;
+            }
+        }
+    }
+    if (matches) return;
+    const QString selectedChapterId = m_selectedChapterId;
+    loadWorkspace(projectId);
+    setSelectedChapterId(selectedChapterId);
+    emit projectChanged();
+}
+
 QVariantList AppController::archivedProjects() const
 {
     QVariantList projects;
@@ -912,6 +993,14 @@ bool AppController::saveWorkspace()
 
 void AppController::loadWorkspace(const QString &projectId)
 {
+    QVariantMap volumeResponse;
+    if (m_databaseMode) {
+        volumeResponse = m_projectController->volumes(projectId);
+        if (volumeResponse.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(volumeResponse.value(QStringLiteral("message")).toString());
+            return;
+        }
+    }
     PerfTrace trace("loadWorkspace", projectId);
     m_loadingWorkspace = true;
     m_autoVersionTimer.stop();
@@ -923,8 +1012,8 @@ void AppController::loadWorkspace(const QString &projectId)
     resetVersionComparison();
     ProjectWorkspace workspace;
     if (m_databaseMode) {
-        for (const QVariantMap &row : m_store.projects().volumes(projectId))
-            workspace.volumes.append(uiVolume(row));
+        for (const QVariant &row : volumeResponse.value(QStringLiteral("data")).toList())
+            workspace.volumes.append(uiVolume(row.toMap()));
         for (const QVariantMap &row : m_store.story().personas(projectId)) {
             QVariantMap person = uiPersona(row);
             const QString personId = row.value("id").toString();
@@ -1082,10 +1171,21 @@ void AppController::setProjectField(const QString &field,const QString &value)
     if (field == QLatin1String("style")) column = QStringLiteral("writing_style");
     if (field == QLatin1String("rules")) column = QStringLiteral("ai_rules");
     if (field == QLatin1String("master")) column = QStringLiteral("master_outline");
-    if (m_databaseMode && !m_store.projects().updateProject(m_project.value("id").toString(),
-                                                           {{column, value}})) {
-        emit toastRequested(QStringLiteral("保存失败：") + m_store.error());
-        return;
+    if (m_databaseMode) {
+        const QVariantMap current = m_projectController->project(m_project.value("id").toString());
+        if (current.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(current.value(QStringLiteral("message")).toString());
+            return;
+        }
+        QVariantMap record = current.value(QStringLiteral("data")).toMap();
+        record.insert(column, value);
+        const QVariantMap response = m_projectController->updateProject(record);
+        if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(QStringLiteral("保存失败：")
+                                + response.value(QStringLiteral("message")).toString());
+            return;
+        }
+        updated = uiProject(response.value(QStringLiteral("data")).toMap());
     }
     m_project = updated;
     if (index < m_projectStore.size()) m_projectStore[index] = updated;
@@ -1118,11 +1218,18 @@ void AppController::createProjectWithDetails(const QString &title, const QString
             {"writing_style", project.value("style")}, {"synopsis", project.value("synopsis")},
             {"ai_rules", project.value("rules")}, {"master_outline", project.value("master")},
             {"sort_order", n - 1}};
-        if (!m_store.projects().createProjectWithFirstVolume(fields,
-                {{"title", QStringLiteral("第一卷")}}, id, volumeId)) {
-            emit toastRequested(QStringLiteral("创建项目失败：") + m_store.error());
+        const QVariantMap response = m_projectController->createProjectWithFirstVolume(
+            fields, {{"title", QStringLiteral("第一卷")}});
+        if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(QStringLiteral("创建项目失败：")
+                                + response.value(QStringLiteral("message")).toString());
             return;
         }
+        const QVariantMap created = response.value(QStringLiteral("data")).toMap();
+        project = uiProject(created.value(QStringLiteral("project")).toMap());
+        id = project.value(QStringLiteral("id")).toString();
+        volumeId = created.value(QStringLiteral("volume")).toMap()
+                       .value(QStringLiteral("id")).toString();
     } else {
         id = QUuid::createUuid().toString(QUuid::WithoutBraces);
         volumeId = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -1173,9 +1280,14 @@ void AppController::restoreProject(const QString &projectId)
         restored.insert("archived", false);
         restored.insert("is_archive", 0);
         restored.insert("archived_at_ms", QVariant{});
-        if (m_databaseMode && !m_store.projects().setProjectArchived(projectId, false)) {
-            emit toastRequested(QStringLiteral("恢复项目失败：") + m_store.error());
-            return;
+        if (m_databaseMode) {
+            const QVariantMap response = m_projectController->setProjectArchived(projectId, false);
+            if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+                emit toastRequested(QStringLiteral("恢复项目失败：")
+                                    + response.value(QStringLiteral("message")).toString());
+                return;
+            }
+            restored = uiProject(response.value(QStringLiteral("data")).toMap());
         }
         project = restored;
         refreshProjectModel();
@@ -1364,11 +1476,20 @@ QString AppController::createVolume()
 QString AppController::createVolumeWithTitle(const QString &title)
 {
     const QString name = title.trimmed().isEmpty() ? QString("第%1卷").arg(m_volumes.rowCount()+1) : title.trimmed();
-    const QString id = m_databaseMode
-        ? m_store.projects().createVolume(m_project.value("id").toString(),
-            {{"title", name}, {"sort_order", m_volumes.rowCount()}})
-        : QUuid::createUuid().toString(QUuid::WithoutBraces);
-    if (id.isEmpty()) { emit toastRequested(QStringLiteral("创建卷失败：") + m_store.error()); return {}; }
+    QString id;
+    if (m_databaseMode) {
+        const QVariantMap response = m_projectController->createVolume(
+            {{"project_id", m_project.value("id")}, {"title", name},
+             {"sort_order", m_volumes.rowCount()}});
+        if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(QStringLiteral("创建卷失败：")
+                                + response.value(QStringLiteral("message")).toString());
+            return {};
+        }
+        id = response.value(QStringLiteral("data")).toMap().value(QStringLiteral("id")).toString();
+    } else {
+        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    }
     m_volumes.appendItem(record({{"id",id},{"title",name},{"subtitle","0 个章节大纲 · 章节号全书连续"},{"body",""}}));
     syncVolumeChapterCounts();
     rebuildOutlineRows();
@@ -1384,9 +1505,20 @@ void AppController::updateVolumeField(const QString &id,const QString &field,con
     const QString oldTitle = m_volumes.itemAt(row).value("title").toString();
     if (m_volumes.itemAt(row).value(field).toString() == value) return;
     const QString column = field == QLatin1String("body") ? QStringLiteral("outline_text") : field;
-    if (m_databaseMode && !m_store.projects().updateVolume(id, {{column, value}})) {
-        emit toastRequested(QStringLiteral("保存卷失败：") + m_store.error());
-        return;
+    if (m_databaseMode) {
+        const QVariantMap current = m_projectController->volume(id);
+        if (current.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(current.value(QStringLiteral("message")).toString());
+            return;
+        }
+        QVariantMap record = current.value(QStringLiteral("data")).toMap();
+        record.insert(column, value);
+        const QVariantMap response = m_projectController->updateVolume(record);
+        if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+            emit toastRequested(QStringLiteral("保存卷失败：")
+                                + response.value(QStringLiteral("message")).toString());
+            return;
+        }
     }
     m_volumes.setItemValue(id,field,value);
     if (field == "title") {
@@ -1914,9 +2046,14 @@ void AppController::confirmAction(const QString &kind, const QString &id)
         archived.insert("archived", true);
         archived.insert("is_archive", 1);
         archived.insert("archived_at_ms", QDateTime::currentMSecsSinceEpoch());
-        if (m_databaseMode && !m_store.projects().setProjectArchived(id, true)) {
-            emit toastRequested(QStringLiteral("归档项目失败：") + m_store.error());
-            return;
+        if (m_databaseMode) {
+            const QVariantMap response = m_projectController->setProjectArchived(id, true);
+            if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+                emit toastRequested(QStringLiteral("归档项目失败：")
+                                    + response.value(QStringLiteral("message")).toString());
+                return;
+            }
+            archived = uiProject(response.value(QStringLiteral("data")).toMap());
         }
         m_projectStore[row] = archived;
         refreshProjectModel();
@@ -1952,9 +2089,13 @@ void AppController::confirmAction(const QString &kind, const QString &id)
             discardReferenceDialog();
             if (!saveWorkspace()) return;
         }
-        if (m_databaseMode && !m_store.projects().deleteProject(id)) {
-            emit toastRequested(QStringLiteral("删除项目失败：") + m_store.error());
-            return;
+        if (m_databaseMode) {
+            const QVariantMap response = m_projectController->deleteProject(id);
+            if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+                emit toastRequested(QStringLiteral("删除项目失败：")
+                                    + response.value(QStringLiteral("message")).toString());
+                return;
+            }
         }
         m_projectStore.removeAt(row);
         m_workspaces.remove(id);
@@ -2060,8 +2201,14 @@ void AppController::confirmAction(const QString &kind, const QString &id)
         const QVariantMap replacement = m_volumes.itemAt(row == 0 ? 1 : 0);
         const QString replacementId = replacement.value("id").toString();
         const QString replacementTitle = replacement.value("title").toString();
-        if (m_databaseMode && !m_store.projects().moveChaptersAndDeleteVolume(id, replacementId)) {
-            emit toastRequested(QStringLiteral("移除卷失败：") + m_store.error()); return;
+        if (m_databaseMode) {
+            const QVariantMap response = m_projectController->moveChaptersAndDeleteVolume(
+                id, replacementId);
+            if (response.value(QStringLiteral("code")).toInt() != static_cast<int>(ResponseCode::Ok)) {
+                emit toastRequested(QStringLiteral("移除卷失败：")
+                                    + response.value(QStringLiteral("message")).toString());
+                return;
+            }
         }
         for (const QVariantMap &chapter : m_chapters.items()) {
             if (chapter.value("volumeId").toString() == id || chapter.value("volume").toString() == oldTitle) {

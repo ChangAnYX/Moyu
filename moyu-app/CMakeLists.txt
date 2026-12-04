@@ -11,6 +11,7 @@ qt_add_executable(Moyu
     src/application/storyworkspace.cpp
     src/application/themestore.h
     src/application/themestore.cpp
+    src/domain/Response.h
     src/runtimer/ParamRuntime.h
     src/runtimer/ParamRuntime.cpp
     src/runtimer/LogRuntime.h
@@ -19,8 +20,19 @@ qt_add_executable(Moyu
     src/runtimer/ApplicationRuntime.cpp
     src/controller/ControllerFactory.h
     src/controller/ControllerFactory.cpp
+    src/controller/IController.h
     src/controller/ProjectController.h
     src/controller/ProjectController.cpp
+    src/controller/IdeaController.h
+    src/controller/IdeaController.cpp
+    src/controller/WritingController.h
+    src/controller/WritingController.cpp
+    src/controller/StoryController.h
+    src/controller/StoryController.cpp
+    src/controller/TimelineController.h
+    src/controller/TimelineController.cpp
+    src/controller/VersionController.h
+    src/controller/VersionController.cpp
     src/ui/diagnostics/fpsmonitor.h
     src/ui/diagnostics/fpsmonitor.cpp
     src/ui/diagnostics/perftrace.h
@@ -32,8 +44,6 @@ qt_add_executable(Moyu
     src/ui/platform/windowframe.cpp
     src/service/store/conn/SqliteConnection.h
     src/service/store/conn/SqliteConnection.cpp
-    src/service/store/Store.h
-    src/service/store/Store.cpp
     src/service/store/ProjectRepository.h
     src/service/store/ProjectRepository.cpp
     src/service/store/WritingRepository.h
@@ -46,6 +56,8 @@ qt_add_executable(Moyu
     src/service/store/VersionRepository.cpp
     src/service/store/IdeaRepository.h
     src/service/store/IdeaRepository.cpp
+    src/service/store/GenericRepository.h
+    src/service/store/GenericRepository.cpp
 )
 target_include_directories(Moyu PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -69,6 +81,12 @@ qt_add_qml_module(Moyu
     IMPORTS DesignKit
     QML_FILES ${MOYU_QML_FILES}
     qml/components/ArchiveDelButton.qml
+    qml/api/IdeaAPI.js
+    qml/api/ThemeAPI.js
+    qml/api/ChatAPI.js
+    qml/api/Utils.js
+    SOURCES src/controller/ThemeController.h src/controller/ThemeController.cpp
+    src/controller/ChatController.h src/controller/ChatController.cpp
 )
 
 # qt_add_resources(MOYU_RESOURCE_SOURCES resources/resources.qrc)
@@ -114,7 +132,8 @@ option(MOYU_UI_SMOKE "Enable local UI snapshot verification" OFF)
 if(MOYU_UI_SMOKE)
     find_package(Qt6 6.10 REQUIRED COMPONENTS Test)
     target_sources(Moyu PRIVATE tests/uisnapshot.cpp tests/uisnapshot.h
-        tests/perfbaseline.cpp tests/storesmoke.cpp tests/storesmoke.h)
+        tests/perfbaseline.cpp tests/storesmoke.cpp tests/storesmoke.h
+        tests/paramsmoke.cpp tests/paramsmoke.h)
     target_compile_definitions(Moyu PRIVATE MOYU_UI_SMOKE)
     target_link_libraries(Moyu PRIVATE Qt6::Test)
 endif()

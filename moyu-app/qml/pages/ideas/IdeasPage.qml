@@ -14,10 +14,12 @@ Item {
     property string typeFilter: "全部类型"
     property string editingId: ""
     property string deletingId: ""
+    property string errorMessage: ""
+    property var ideaRows: []
     readonly property var types: ["情节", "人物", "世界设定", "场景", "对白", "主题", "资料", "其他"]
     readonly property var statuses: ["待整理", "已采用", "暂存"]
     readonly property var filteredIdeas: {
-        const entries = AppController.ideaCount >= 0 ? AppController.ideas() : []
+        const entries = ideaRows
         const needle = query.trim().toLocaleLowerCase()
         const result = []
         for (const idea of entries) {
@@ -29,6 +31,36 @@ Item {
         return result
     }
 
+    Component.onCompleted: reloadIdeas()
+    Connections {
+        target: IdeaController
+        function onChanged() { root.reloadIdeas() }
+    }
+
+    function reloadIdeas() {
+        const response = IdeaController.ideas("", false)
+        if (response.code !== 200) {
+            errorMessage = response.message || qsTr("加载灵感失败")
+            return
+        }
+        const result = []
+        for (const row of response.data || []) {
+            const tagResponse = IdeaController.tags(row.id, false)
+            if (tagResponse.code !== 200) {
+                errorMessage = tagResponse.message || qsTr("加载标签失败")
+                return
+            }
+            const tags = []
+            for (const tag of tagResponse.data || []) tags.push(tag.tag)
+            result.push(Object.assign({}, row, {
+                type: row.type_code, status: row.status_code,
+                createdAt: row.created_at_ms, tags: tags
+            }))
+        }
+        ideaRows = result
+        errorMessage = ""
+    }
+
     function resetCapture() {
         editingId = ""
         ideaTitle.clear()
@@ -38,13 +70,41 @@ Item {
         captureStatus.currentIndex = 0
     }
     function capture() {
-        const id = AppController.saveIdea({ id: editingId, title: ideaTitle.text,
-            content: ideaContent.text, type: captureType.currentText,
-            tags: ideaTags.text, status: captureStatus.currentText })
-        if (id) {
-            resetCapture()
-            ideaContent.forceActiveFocus()
+        const content = ideaContent.text.trim()
+        let title = ideaTitle.text.trim()
+        if (!title && !content) {
+            errorMessage = qsTr("先写下灵感内容或标题")
+            return
         }
+        if (!title) title = content.slice(0, 32)
+        const tags = []
+        for (const entry of ideaTags.text.split(/[,，、]/)) {
+            const tag = entry.trim()
+            if (tag && tags.indexOf(tag) < 0) tags.push(tag)
+        }
+        const fields = {
+            title: title, content: content,
+            type_code: captureType.currentText,
+            status_code: captureStatus.currentText
+        }
+        let response
+        if (editingId) {
+            const current = IdeaController.idea(editingId)
+            if (current.code !== 200) response = current
+            else {
+                const record = Object.assign({}, current.data, fields)
+                response = IdeaController.updateIdeaWithTags(record, tags)
+            }
+        } else {
+            response = IdeaController.createIdeaWithTags(fields, tags)
+        }
+        if (response.code !== 200) {
+            errorMessage = response.message || qsTr("保存灵感失败")
+            return
+        }
+        resetCapture()
+        reloadIdeas()
+        ideaContent.forceActiveFocus()
     }
     function editIdea(idea) {
         editingId = idea.id
@@ -85,7 +145,7 @@ Item {
                 radius: Math.min(AppTheme.controlRadius, height / 2)
                 color: AppTheme.panelRaised
                 border.color: AppTheme.borderStrong
-                Text { id: ideaCountLabel; anchors.centerIn: parent; text: AppController.ideaCount + " 条灵感"; color: AppTheme.muted; font.pixelSize: 10 }
+                Text { id: ideaCountLabel; anchors.centerIn: parent; text: root.ideaRows.length + " 条灵感"; color: AppTheme.muted; font.pixelSize: 10 }
             }
         }
 
@@ -179,6 +239,14 @@ Item {
                         Text { text: qsTr("整理状态"); color: AppTheme.muted; font.pixelSize: 11 }
                         DK.ComboBox { id: captureStatus; Layout.fillWidth: true; model: root.statuses; font.pixelSize: 11 }
                     }
+                    Text {
+                        visible: root.errorMessage !== ""
+                        Layout.fillWidth: true
+                        text: root.errorMessage
+                        color: AppTheme.dangerText
+                        font.pixelSize: 11
+                        wrapMode: Text.Wrap
+                    }
                     RowLayout {
                         Layout.fillWidth: true
                         DK.Button {
@@ -208,7 +276,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text { text: qsTr("全部记录"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
-                        Text { text: qsTr("显示 ") + root.filteredIdeas.length + " / " + AppController.ideaCount + " 条"; color: AppTheme.dim; font.pixelSize: 11 }
+                        Text { text: qsTr("显示 ") + root.filteredIdeas.length + " / " + root.ideaRows.length + " 条"; color: AppTheme.dim; font.pixelSize: 11 }
                     }
                     QQC.TextField {
                         objectName: "ideaSearch"
@@ -308,7 +376,11 @@ Item {
                                         CompactButton { text: qsTr("编辑"); onClicked: root.editIdea(ideaCard.idea) }
                                         CompactButton {
                                             text: qsTr("删除");
-                                            onClicked: { root.deletingId = ideaCard.idea.id; deletePopup.open() }
+                                            onClicked: {
+                                                root.errorMessage = ""
+                                                root.deletingId = ideaCard.idea.id
+                                                deletePopup.open()
+                                            }
                                         }
                                     }
                                 }
@@ -340,6 +412,14 @@ Item {
             spacing: 12
             Text { text: qsTr("删除灵感"); color: AppTheme.text; font.pixelSize: 16; font.bold: true }
             Text { Layout.fillWidth: true; text: qsTr("确定删除这条灵感？此操作不可恢复。"); color: AppTheme.muted; font.pixelSize: 12; wrapMode: Text.Wrap }
+            Text {
+                visible: root.errorMessage !== ""
+                Layout.fillWidth: true
+                text: root.errorMessage
+                color: AppTheme.dangerText
+                font.pixelSize: 11
+                wrapMode: Text.Wrap
+            }
             Item { Layout.fillHeight: true }
             RowLayout {
                 Layout.fillWidth: true
@@ -348,9 +428,14 @@ Item {
                 DK.Button {
                     text: qsTr("删除"); primary: true
                     onClicked: {
-                        AppController.removeIdea(root.deletingId)
-                        if (root.editingId === root.deletingId) root.resetCapture()
-                        deletePopup.close()
+                        const response = IdeaController.deleteIdea(root.deletingId)
+                        if (response.code === 200) {
+                            if (root.editingId === root.deletingId) root.resetCapture()
+                            deletePopup.close()
+                            root.reloadIdeas()
+                        } else {
+                            root.errorMessage = response.message || qsTr("删除灵感失败")
+                        }
                     }
                 }
             }

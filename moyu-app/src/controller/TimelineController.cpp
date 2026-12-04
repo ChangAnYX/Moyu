@@ -1,0 +1,158 @@
+#include "TimelineController.h"
+
+#include "service/store/TimelineRepository.h"
+
+using moyu_generated::ChangeProposal;
+using moyu_generated::EventEffect;
+using moyu_generated::StoryEvent;
+
+TimelineController::TimelineController(ApplicationRuntime &runtime, QObject *parent)
+    : IController(runtime, parent) {}
+
+TimelineController::~TimelineController() = default;
+
+TimelineRepository &TimelineController::repository()
+{
+    if (!m_repository) m_repository = std::make_unique<TimelineRepository>();
+    return *m_repository;
+}
+
+QVector<EventEffect> TimelineController::effectInput(const QVariantList &values)
+{
+    QVector<EventEffect> result;
+    result.reserve(values.size());
+    for (const QVariant &value : values)
+        result.append(createInput<EventEffect>(value.toMap(),
+                      {"project_id", "event_id", "effect_type", "target_id", "payload_json"}));
+    return result;
+}
+
+QVariantMap TimelineController::proposals(const QString &chapterId, bool includeArchived)
+{ return readList(repository(), &TimelineRepository::proposals, chapterId, includeArchived); }
+QVariantMap TimelineController::proposal(const QString &proposalId)
+{ return readOne(repository(), &TimelineRepository::proposal, proposalId); }
+QVariantMap TimelineController::createProposal(const QVariantMap &fields)
+{
+    QVariantMap input = fields;
+    if (!input.contains(QStringLiteral("effects_json")))
+        input.insert(QStringLiteral("effects_json"), QStringLiteral("[]"));
+    return createOne(repository(), &TimelineRepository::createProposal, input,
+                     {"id", "project_id", "chapter_id", "title", "note", "effects_json"});
+}
+QVariantMap TimelineController::updateProposal(const QVariantMap &record)
+{ return updateOne(repository(), &TimelineRepository::proposal,
+                   &TimelineRepository::updateProposal, record); }
+QVariantMap TimelineController::setProposalArchived(const QString &proposalId, bool archived)
+{ return execute(repository(), &TimelineRepository::setProposalArchived,
+                 &TimelineRepository::proposal, proposalId, proposalId, archived); }
+QVariantMap TimelineController::deleteProposal(const QString &proposalId)
+{ return execute(repository(), &TimelineRepository::deleteProposal,
+                 &TimelineRepository::proposal, proposalId, proposalId); }
+
+QVariantMap TimelineController::events(const QString &chapterId, bool includeArchived)
+{ return readList(repository(), &TimelineRepository::events, chapterId, includeArchived); }
+QVariantMap TimelineController::event(const QString &eventId)
+{ return readOne(repository(), &TimelineRepository::event, eventId); }
+QVariantMap TimelineController::createEvent(const QVariantMap &fields)
+{
+    return createOne(repository(), &TimelineRepository::createEvent, fields,
+                     {"id", "project_id", "chapter_id", "title", "note"});
+}
+QVariantMap TimelineController::updateEvent(const QVariantMap &record)
+{ return updateOne(repository(), &TimelineRepository::event, &TimelineRepository::updateEvent, record); }
+QVariantMap TimelineController::setEventArchived(const QString &eventId, bool archived)
+{ return execute(repository(), &TimelineRepository::setEventArchived,
+                 &TimelineRepository::event, eventId, eventId, archived); }
+QVariantMap TimelineController::deleteEvent(const QString &eventId)
+{ return execute(repository(), &TimelineRepository::deleteEvent,
+                 &TimelineRepository::event, eventId, eventId); }
+QVariantMap TimelineController::effects(const QString &eventId, bool includeArchived)
+{ return readList(repository(), &TimelineRepository::effects, eventId, includeArchived); }
+
+QVariantMap TimelineController::createEventWithEffects(const QVariantMap &fields,
+                                                       const QVariantList &effects)
+{
+    try {
+        const auto created = repository().createEventWithEffects(
+            createInput<StoryEvent>(fields, {"id", "project_id", "chapter_id", "title", "note"}),
+            effectInput(effects));
+        if (!created)
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid event or effects"));
+        emit changed();
+        return reply(ResponseCode::Ok, created->toVarMap());
+    } catch (const std::invalid_argument &error) {
+        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap TimelineController::replaceEventEffects(const QString &eventId,
+                                                     const QVariantList &effects)
+{
+    try {
+        if (!repository().event(eventId))
+            return reply(ResponseCode::NotFound, {}, QStringLiteral("Event not found"));
+        if (!repository().replaceEventEffects(eventId, effectInput(effects)))
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid effects"));
+        emit changed();
+        return reply(ResponseCode::Ok, rows(repository().effects(eventId)));
+    } catch (const std::invalid_argument &error) {
+        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap TimelineController::confirmProposal(const QString &proposalId)
+{
+    try {
+        if (!repository().proposal(proposalId))
+            return reply(ResponseCode::NotFound, {}, QStringLiteral("Proposal not found"));
+        const auto created = repository().confirmProposal(proposalId);
+        if (!created)
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid proposal"));
+        emit changed();
+        return reply(ResponseCode::Ok, created->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap TimelineController::confirmProposal(const QString &proposalId,
+                                                const QVariantMap &eventFields,
+                                                const QVariantList &effects)
+{
+    try {
+        if (!repository().proposal(proposalId))
+            return reply(ResponseCode::NotFound, {}, QStringLiteral("Proposal not found"));
+        const auto created = repository().confirmProposal(
+            proposalId, createInput<StoryEvent>(eventFields,
+                         {"id", "project_id", "chapter_id", "title", "note"}),
+            effectInput(effects));
+        if (!created)
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid event or effects"));
+        emit changed();
+        return reply(ResponseCode::Ok, created->toVarMap());
+    } catch (const std::invalid_argument &error) {
+        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap TimelineController::eventsWithEffects(const QString &projectId)
+{
+    try {
+        QVariantList result;
+        for (const EventWithEffects &item : repository().eventsWithEffects(projectId)) {
+            QVariantMap event = item.event.toVarMap();
+            event.insert(QStringLiteral("effects"), rows(item.effects));
+            result.append(event);
+        }
+        return reply(ResponseCode::Ok, result);
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap TimelineController::reorderEvents(const QString &chapterId,
+                                              const QStringList &eventIds)
+{
+    try {
+        if (!repository().reorderEvents(chapterId, eventIds))
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid event order"));
+        emit changed();
+        return reply(ResponseCode::Ok);
+    } catch (const std::exception &error) { return failure(error); }
+}

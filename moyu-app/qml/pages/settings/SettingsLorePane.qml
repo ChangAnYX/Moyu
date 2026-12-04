@@ -151,51 +151,59 @@ RowLayout {
             anchors.fill: parent
             anchors.margins: 13
             spacing: 0
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.bottomMargin: 13
-                spacing: 10
-                ColumnLayout {
+            DK.ScrollCollapsibleHeader {
+                compactTitle: root.selectedLore.title || "选择设定"
+                compactTitleColor: AppTheme.text
+                scrollTarget: root.viewIndex === SettingsLorePane.Progression
+                    ? progressionPane.scrollFlickable : initialScroll.contentItem
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: 3
-                    Text {
-                        text: qsTr("WORLD / ") + (root.selectedLore.subtitle || "设定").toUpperCase()
-                        color: AppTheme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1
-                    }
-                    Text {
-                        text: root.selectedLore.title || "选择设定"
-                        color: AppTheme.text; font.pixelSize: 18; font.bold: true
-                    }
-                    Text {
+                    Layout.bottomMargin: 13
+                    spacing: 10
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: qsTr("起点资料与已确认变化分开保存；进程按故事位置解析。")
-                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        spacing: 3
+                        Text {
+                            text: qsTr("WORLD / ") + (root.selectedLore.subtitle || "设定").toUpperCase()
+                            color: AppTheme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1
+                        }
+                        Text {
+                            text: root.selectedLore.title || "选择设定"
+                            color: AppTheme.text; font.pixelSize: 18; font.bold: true
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("起点资料与已确认变化分开保存；进程按故事位置解析。")
+                            color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        }
+                    }
+                    CompactButton {
+                        text: qsTr("删除");
+                        enabled: root.selectedLoreId !== ""
+                        onClicked: AppController.requestConfirm("remove-lore", root.selectedLoreId)
+                    }
+                    ArchiveDelButton{
+                        Layout.preferredHeight: 30
+                        Layout.preferredWidth: 100
+                        Layout.alignment: Qt.AlignRight
                     }
                 }
-                CompactButton {
-                    text: qsTr("删除");
-                    enabled: root.selectedLoreId !== ""
-                    onClicked: AppController.requestConfirm("remove-lore", root.selectedLoreId)
-                }
-                ArchiveDelButton{
-                    Layout.preferredHeight: 30
-                    Layout.preferredWidth: 100
-                    Layout.alignment: Qt.AlignRight
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40515a" }
+                DK.UnderlineTabBar {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 45
+                    Layout.bottomMargin: 10
+                    model: [qsTr("初始设定"), qsTr("设定进程")]
+                    currentIndex: root.viewIndex
+                    onActivated: index => root.viewRequested(index)
                 }
             }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40515a" }
-            DK.UnderlineTabBar {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 45
-                Layout.bottomMargin: 10
-                model: [qsTr("初始设定"), qsTr("设定进程")]
-                currentIndex: root.viewIndex
-                onActivated: index => root.viewRequested(index)
-            }
+
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 LoreProgressionPane {
+                    id: progressionPane
                     anchors.fill: parent
                     visible: root.viewIndex === SettingsLorePane.Progression
                     loreId: root.selectedLoreId
@@ -203,6 +211,7 @@ RowLayout {
                     onRelationshipRequested: id => root.relationshipRequested(id)
                 }
                 DK.ScrollView {
+                    id: initialScroll
                     visible: root.viewIndex === SettingsLorePane.Initial
                     anchors.fill: parent
                     scrollBarEdgeItem: loreDetailsCard

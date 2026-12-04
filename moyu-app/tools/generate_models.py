@@ -142,6 +142,8 @@ RECORD_HELPERS = """#pragma once
 #include <QSqlRecord>
 #include <QString>
 #include <QVariant>
+#include <QVariantMap>
+#include <cmath>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -210,6 +212,77 @@ inline std::optional<T> nullable(const QSqlRecord& record, const QString& name, 
     if (value.isNull()) return std::nullopt;
     return convert<T>(value, key);
 }
+
+inline QVariant mapField(const QVariantMap& map, const QString& name, const char* key)
+{
+    if (!map.contains(name))
+        throw std::invalid_argument(std::string("Missing key: ") + key);
+    return map.value(name);
+}
+
+template <typename T>
+inline T convertMapValue(const QVariant& value, const char* key)
+{
+    const int type = value.metaType().id();
+    if constexpr (std::is_same_v<T, qint64>) {
+        if (type == QMetaType::QString) {
+            bool ok = false;
+            const QString text = value.toString();
+            const qint64 number = text.toLongLong(&ok, 10);
+            if (!ok || QString::number(number) != text) wrongType(key);
+            return number;
+        }
+        if (type == QMetaType::Double || type == QMetaType::Float) {
+            const double number = value.toDouble();
+            constexpr double limit = 9007199254740991.0;
+            if (!std::isfinite(number) || std::abs(number) > limit
+                || std::trunc(number) != number) wrongType(key);
+            return static_cast<qint64>(number);
+        }
+        return convert<qint64>(value, key);
+    } else if constexpr (std::is_same_v<T, bool>) {
+        if (type != QMetaType::Bool) wrongType(key);
+        return value.toBool();
+    } else if constexpr (std::is_same_v<T, QByteArray>) {
+        if (type != QMetaType::QString) wrongType(key);
+        const QByteArray encoded = value.toString().toLatin1();
+        const auto decoded = QByteArray::fromBase64Encoding(
+            encoded, QByteArray::AbortOnBase64DecodingErrors);
+        if (!decoded || decoded.decoded.toBase64() != encoded) wrongType(key);
+        return decoded.decoded;
+    } else {
+        return convert<T>(value, key);
+    }
+}
+
+template <typename T>
+inline T mapRequired(const QVariantMap& map, const QString& name, const char* key)
+{
+    const QVariant value = mapField(map, name, key);
+    if (value.isNull()) throw std::invalid_argument(std::string("Null key: ") + key);
+    return convertMapValue<T>(value, key);
+}
+
+template <typename T>
+inline std::optional<T> mapNullable(const QVariantMap& map, const QString& name, const char* key)
+{
+    const QVariant value = mapField(map, name, key);
+    if (value.isNull()) return std::nullopt;
+    return convertMapValue<T>(value, key);
+}
+
+template <typename T>
+inline QVariant mapOutput(const T& value)
+{
+    if constexpr (std::is_same_v<T, qint64>) {
+        constexpr qint64 limit = 9007199254740991LL;
+        if (value < -limit || value > limit) return QString::number(value);
+    } else if constexpr (std::is_same_v<T, QByteArray>) {
+        return QString::fromLatin1(value.toBase64());
+    }
+    return QVariant::fromValue(value);
+}
+
 // Expects an active query positioned before its first row.
 template <typename T>
 inline QList<T> mapAll(QSqlQuery& query, T (*map)(const QSqlRecord&))
@@ -246,7 +319,27 @@ def render_model(table: str, columns: list[sqlite3.Row], annotations: dict[tuple
         field_type = cpp_field_type(table, row, annotations)
         default = "{}" if field_type in ("qint64", "double", "bool") else ""
         lines.append(f"    {field_type} {column}{default}; // {description}")
-    lines.extend(["};", "", "namespace mapping {",
+    lines.extend(["", f"    static {name} fromVarMap(const QVariantMap& map)", "    {", f"        {name} result;"])
+    for row in columns:
+        column = row[1]
+        field_type = cpp_field_type(table, row, annotations)
+        nullable = field_type.startswith("std::optional<")
+        scalar = field_type[len("std::optional<"):-1] if nullable else field_type
+        method = "mapNullable" if nullable else "mapRequired"
+        lines.append(
+            f'        result.{column} = mapping::{method}<{scalar}>('
+            f'map, QStringLiteral("{column}"), "{table}.{column}");'
+        )
+    lines.extend(["        return result;", "    }", "", "    QVariantMap toVarMap() const", "    {", "        QVariantMap map;"])
+    for row in columns:
+        column = row[1]
+        field_type = cpp_field_type(table, row, annotations)
+        if field_type.startswith("std::optional<"):
+            output = f"{column} ? mapping::mapOutput(*{column}) : QVariant{{}}"
+        else:
+            output = f"mapping::mapOutput({column})"
+        lines.append(f'        map.insert(QStringLiteral("{column}"), {output});')
+    lines.extend(["        return map;", "    }", "};", "", "namespace mapping {",
                   f"inline {name} {converter}(const QSqlRecord& record)", "{", f"    {name} result;"])
     for row in columns:
         column = row[1]
