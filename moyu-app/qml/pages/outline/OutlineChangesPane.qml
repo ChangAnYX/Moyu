@@ -8,20 +8,20 @@ Item {
     id: root
     enum DiffView { DiffCollapsed, DiffExpanded }
     objectName: "outlineChangesPane"
-    readonly property int revision: AppController.storyRevision
+    readonly property int revision: UiState.storyRevision
     property string chapterId: ""
     property var draft: ({ title: "", note: "", sceneId: "", beatId: "", effects: [] })
     property var reviewResult: ({})
     property string selectedEventId: ""
-    readonly property var scenes: revision >= 0 ? AppController.scenesForChapter(chapterId) : []
-    readonly property var storyNodes: revision >= 0 ? AppController.storyNodes() : []
+    readonly property var scenes: revision >= 0 ? UiState.scenesForChapter(chapterId) : []
+    readonly property var storyNodes: revision >= 0 ? UiState.storyNodes() : []
     readonly property var characters: storyNodes.filter(node => node.type === "character")
     readonly property var lore: storyNodes.filter(node => node.type === "lore")
-    readonly property var relations: revision >= 0 ? AppController.relationTypes() : []
-    readonly property var items: revision >= 0 ? AppController.importantItems() : []
-    readonly property var proposals: revision >= 0 ? AppController.changeProposals(chapterId) : []
+    readonly property var relations: revision >= 0 ? UiState.relationTypes() : []
+    readonly property var items: revision >= 0 ? UiState.importantItems() : []
+    readonly property var proposals: revision >= 0 ? UiState.changeProposals(chapterId) : []
     readonly property var events: {
-        return revision >= 0 ? AppController.storyEvents().filter(event => event.chapterId === chapterId) : []
+        return revision >= 0 ? UiState.storyEvents().filter(event => event.chapterId === chapterId) : []
     }
     readonly property var sceneOptions: [{ id: "", title: qsTr("章末 / 未指定场景") }].concat(scenes.map(scene => ({ id: scene.id, title: scene.title })))
     readonly property var beatOptions: {
@@ -67,7 +67,7 @@ Item {
         else if (type === "relation") effect = { type, relationId: relations[0]?.id || "", operation: "change", state: "" }
         else if (type === "lore") effect = { type, loreId: lore[0]?.id || "", field: "state", value: "" }
         else if (type === "item") effect = { type, itemId: items[0]?.id || "", operation: "gain", toCharId: characters[0]?.id || "" }
-        else if (type === "capability") effect = { type, charId: characters[0]?.id || "", capabilityId: AppController.characterById(characters[0]?.id || "").capabilityCatalog?.[0]?.id || "", operation: "unlock" }
+        else if (type === "capability") effect = { type, charId: characters[0]?.id || "", capabilityId: UiState.characterById(characters[0]?.id || "").capabilityCatalog?.[0]?.id || "", operation: "unlock" }
         draft = Object.assign({}, draft, { effects: draft.effects.concat([effect]) })
         reviewResult = ({})
     }
@@ -347,7 +347,7 @@ Item {
                         Layout.fillWidth: true
                         DK.ComboBox {
                             Layout.fillWidth: true
-                            readonly property var capabilities: AppController.characterById(effectRow.modelData.charId).capabilityCatalog || []
+                            readonly property var capabilities: UiState.characterById(effectRow.modelData.charId).capabilityCatalog || []
                             model: capabilities; textRole: "name"
                             currentIndex: Math.max(0, capabilities.findIndex(item => item.id === effectRow.modelData.capabilityId))
                             onActivated: index => root.updateEffect(effectRow.index, "capabilityId", capabilities[index].id)
@@ -368,7 +368,7 @@ Item {
                     objectName: "changeSaveProposal"
                     text: root.draft.proposalId ? qsTr("更新候选") : qsTr("存为待确认")
                     onClicked: {
-                        const id = AppController.saveChangeProposal(root.chapterId, root.draft)
+                        const id = UiState.saveChangeProposal(root.chapterId, root.draft)
                         if (id) root.resetDraft()
                     }
                 }
@@ -377,8 +377,8 @@ Item {
                     objectName: "changePreview"
                     iconName: "chevronRight"; iconOnRight: true; text: qsTr("预览并确认事件"); primary: true
                     onClicked: {
-                        root.reviewResult = AppController.previewChange(root.chapterId, root.draft)
-                        if (!root.reviewResult.valid) AppController.notifyUser(root.reviewResult.error || "无法预览")
+                        root.reviewResult = UiState.previewChange(root.chapterId, root.draft)
+                        if (!root.reviewResult.valid) UiState.notifyUser(root.reviewResult.error || "无法预览")
                     }
                 }
             }
@@ -401,7 +401,7 @@ Item {
                 CompactButton {
                     objectName: "changeConfirm"
                     text: qsTr("确认此剧情事件"); primary: true;
-                    onClicked: if (AppController.confirmChange(root.chapterId, root.draft)) root.resetDraft()
+                    onClicked: if (UiState.confirmChange(root.chapterId, root.draft)) root.resetDraft()
                 }
             }
                 }
@@ -435,7 +435,7 @@ Item {
                             root.reviewResult = ({})
                         }
                     }
-                    CompactButton { text: qsTr("丢弃"); onClicked: AppController.discardProposal(root.chapterId, modelData.id) }
+                    CompactButton { text: qsTr("丢弃"); onClicked: UiState.discardProposal(root.chapterId, modelData.id) }
                 }
             }
                 }
@@ -521,7 +521,7 @@ Item {
                             spacing: 5
                             Repeater {
                                 model: eventRow.diffView === OutlineChangesPane.DiffExpanded
-                                    ? AppController.eventChanges(root.chapterId, eventRow.modelData.id) : []
+                                    ? UiState.eventChanges(root.chapterId, eventRow.modelData.id) : []
                                 delegate: RowLayout {
                                     required property var modelData
                                     Layout.fillWidth: true
@@ -549,9 +549,9 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             Item { Layout.fillWidth: true }
-                            CompactButton { iconName: "up"; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
-                            CompactButton { iconName: "down"; onClicked: AppController.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
-                            CompactButton { text: qsTr("撤销确认"); onClicked: AppController.revokeEvent(root.chapterId, eventRow.modelData.id) }
+                            CompactButton { iconName: "up"; onClicked: UiState.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
+                            CompactButton { iconName: "down"; onClicked: UiState.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
+                            CompactButton { text: qsTr("撤销确认"); onClicked: UiState.revokeEvent(root.chapterId, eventRow.modelData.id) }
                         }
                     }
                 }

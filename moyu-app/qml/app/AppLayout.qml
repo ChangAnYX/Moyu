@@ -24,14 +24,14 @@ Item {
     }
     property bool awaitingNewProject: false
     property string projectBeforeCreation: ""
-    property real sidebarWidth: AppController.railVisible
+    property real sidebarWidth: UiState.railVisible
                                 ? (width < 1320 ? 190 : 218) : 64
     property real preferredDockWidth: width < 1320 ? 290 : 320
     readonly property real maxDockWidth: Math.max(260, Math.min(700, width - sidebarWidth - 500))
     property bool resizingAi: false
-    property real dockWidth: AppController.aiVisible
+    property real dockWidth: UiState.aiVisible
                              ? Math.min(Math.max(260, preferredDockWidth), maxDockWidth) : 0
-    property int shownPage: AppController.ProjectModule
+    property int shownPage: UiState.ProjectModule
     readonly property string shownModule: moduleName(shownPage)
     property string pendingCharacterProgressionId: ""
     property int requestedPage: -1
@@ -39,7 +39,7 @@ Item {
     property int stagedFrames: 0
     property string settingsCacheProjectId: ""
     property bool settingsCacheResetPending: false
-    onShownPageChanged: if (shownPage === AppController.ProjectModule) scheduleSettingsPrewarm()
+    onShownPageChanged: if (shownPage === UiState.ProjectModule) scheduleSettingsPrewarm()
     Behavior on sidebarWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     Behavior on dockWidth {
         enabled: !root.resizingAi
@@ -48,11 +48,11 @@ Item {
 
     function moduleName(page: int): string {
         switch (page) {
-        case AppController.SettingModule: return "setting";
-        case AppController.OutlineModule: return "outline";
-        case AppController.ChapterModule: return "chapter";
-        case AppController.ReviewModule: return "review";
-        case AppController.IdeasModule: return "ideas";
+        case UiState.SettingModule: return "setting";
+        case UiState.OutlineModule: return "outline";
+        case UiState.ChapterModule: return "chapter";
+        case UiState.ReviewModule: return "review";
+        case UiState.IdeasModule: return "ideas";
         default: return "project";
         }
     }
@@ -61,7 +61,7 @@ Item {
         awaitingNewProject = false;
         pendingProjectId = "";
         pendingProjectOpenTimer.stop();
-        const switchingProject = id !== AppController.currentProjectId;
+        const switchingProject = id !== UiState.currentProjectId;
         const wasInProject = inProject;
         if (switchingProject && workspacePageLoading()) {
             pendingProjectId = id;
@@ -70,9 +70,9 @@ Item {
         }
         if (switchingProject) {
             suspendWorkspacePages();
-            AppController.selectProject(id);
+            UiState.selectProject(id);
         }
-        AppController.module = "project";
+        UiState.module = "project";
         welcomeVisible = false;
         if (wasInProject && switchingProject)
             activateWorkspacePages();
@@ -87,7 +87,7 @@ Item {
 
     function showInbox(): void {
         if (inProject) {
-            AppController.module = "ideas";
+            UiState.module = "ideas";
             return;
         }
         welcomePage.viewIndex = 1;
@@ -95,29 +95,29 @@ Item {
     }
 
     function startNewProject(): void {
-        projectBeforeCreation = AppController.currentProjectId;
+        projectBeforeCreation = UiState.currentProjectId;
         awaitingNewProject = true;
-        AppController.requestForm("project", "");
+        UiState.requestForm("project", "");
     }
 
     function hostFor(page: int): Rectangle {
         switch (page) {
-        case AppController.SettingModule: return settingsHost;
-        case AppController.OutlineModule: return outlineHost;
-        case AppController.ChapterModule: return chapterHost;
-        case AppController.ReviewModule: return reviewHost;
-        case AppController.IdeasModule: return ideasHost;
+        case UiState.SettingModule: return settingsHost;
+        case UiState.OutlineModule: return outlineHost;
+        case UiState.ChapterModule: return chapterHost;
+        case UiState.ReviewModule: return reviewHost;
+        case UiState.IdeasModule: return ideasHost;
         default: return projectHost;
         }
     }
 
     function loaderFor(page: int): Loader {
         switch (page) {
-        case AppController.SettingModule: return settingsLoader;
-        case AppController.OutlineModule: return outlineLoader;
-        case AppController.ChapterModule: return chapterLoader;
-        case AppController.ReviewModule: return reviewLoader;
-        case AppController.IdeasModule: return ideasLoader;
+        case UiState.SettingModule: return settingsLoader;
+        case UiState.OutlineModule: return outlineLoader;
+        case UiState.ChapterModule: return chapterLoader;
+        case UiState.ReviewModule: return reviewLoader;
+        case UiState.IdeasModule: return ideasLoader;
         default: return projectLoader;
         }
     }
@@ -151,13 +151,13 @@ Item {
         }
         projectHost.visible = true;
         projectHost.z = 1;
-        shownPage = AppController.ProjectModule;
+        shownPage = UiState.ProjectModule;
     }
 
     function activateWorkspacePages(): void {
         workspacePagesSuspended = false;
         projectLoader.active = true;
-        requestPage(AppController.currentModule);
+        requestPage(UiState.currentModule);
         scheduleSettingsPrewarm();
         pagePrewarmTimer.restart();
     }
@@ -165,15 +165,15 @@ Item {
     function scheduleSettingsPrewarm(): void {
         if (settingsPrewarmEnabled && inProject && !workspacePagesSuspended
                 && !settingsLoader.active && projectLoader.status === Loader.Ready
-                && shownPage === AppController.ProjectModule
+                && shownPage === UiState.ProjectModule
                 && requestedPage < 0 && stagedPage < 0)
             settingsPrewarmTimer.restart()
     }
 
     function resetSettingsCacheIfHidden(): void {
         if (!settingsCacheResetPending || settingsHost.visible
-                || requestedPage === AppController.SettingModule
-                || stagedPage === AppController.SettingModule)
+                || requestedPage === UiState.SettingModule
+                || stagedPage === UiState.SettingModule)
             return
         settingsLoader.active = false
         settingsCacheResetPending = false
@@ -181,9 +181,9 @@ Item {
     }
 
     function showCharacterProgression(id: string): void {
-        AppController.selectedCharacterId = id;
+        UiState.selectedCharacterId = id;
         pendingCharacterProgressionId = id;
-        AppController.module = "setting";
+        UiState.module = "setting";
         settingsLoader.active = true;
         if (settingsLoader.item) {
             settingsLoader.item.showCharacterProgression(id);
@@ -254,13 +254,13 @@ Item {
             stagedPage = -1;
             pageReveal.stop();
         }
-        WorkspaceCommands.revertFailedNavigation(shownPage);
-        AppController.notifyUser(qsTr("页面打开失败，已保留当前页面"));
+        UiCommands.revertFailedNavigation(shownPage);
+        UiState.notifyUser(qsTr("页面打开失败，已保留当前页面"));
         resetSettingsCacheIfHidden();
     }
 
     Component.onCompleted: {
-        root.settingsCacheProjectId = AppController.currentProjectId
+        root.settingsCacheProjectId = UiState.currentProjectId
         root.workspacePagesReady = true
         if (root.inProject) root.activateWorkspacePages()
     }
@@ -296,7 +296,7 @@ Item {
         onTriggered: {
             if (root.settingsPrewarmEnabled && root.inProject
                     && !root.workspacePagesSuspended && !settingsLoader.active
-                    && root.shownPage === AppController.ProjectModule
+                    && root.shownPage === UiState.ProjectModule
                     && root.requestedPage < 0 && root.stagedPage < 0
                     && projectLoader.status === Loader.Ready)
                 settingsLoader.active = true
@@ -313,7 +313,7 @@ Item {
                     || projectLoader.status !== Loader.Ready || root.requestedPage >= 0)
                 return;
             if (root.settingsPrewarmEnabled && root.inProject
-                    && root.shownPage === AppController.ProjectModule) {
+                    && root.shownPage === UiState.ProjectModule) {
                 if (!settingsLoader.active || settingsLoader.status === Loader.Loading)
                     return;
                 if (settingsLoader.item && !settingsLoader.item.prewarmComplete
@@ -344,13 +344,13 @@ Item {
         }
     }
     Connections {
-        target: AppController
+        target: UiState
         function onModuleChanged(): void {
             if (root.inProject)
-                root.requestPage(AppController.currentModule);
+                root.requestPage(UiState.currentModule);
         }
         function onProjectChanged(): void {
-            const projectId = AppController.currentProjectId
+            const projectId = UiState.currentProjectId
             if (projectId !== root.settingsCacheProjectId) {
                 root.settingsCacheProjectId = projectId
                 root.settingsCacheResetPending = true
@@ -359,8 +359,8 @@ Item {
                 Qt.callLater(root.resetSettingsCacheIfHidden)
             }
             if (root.awaitingNewProject
-                    && AppController.currentProjectId !== root.projectBeforeCreation)
-                root.openProject(AppController.currentProjectId);
+                    && UiState.currentProjectId !== root.projectBeforeCreation)
+                root.openProject(UiState.currentProjectId);
         }
     }
 
@@ -395,13 +395,13 @@ Item {
             Layout.fillHeight: true
             spacing: 0
             LeftSideBar {
-                activeIndex: AppController.moduleIndex
-                compact: !AppController.railVisible
+                activeIndex: UiState.moduleIndex
+                compact: !UiState.railVisible
                 Layout.preferredWidth: root.sidebarWidth
                 Layout.minimumWidth: 64
                 Layout.maximumWidth: 218
                 Layout.fillHeight: true
-                onModuleSelected: module => AppController.module = module
+                onModuleSelected: module => UiState.module = module
                 border.width:0
             }
             Item {
@@ -422,10 +422,10 @@ Item {
                         active: false
                         sourceComponent: projectComponent
                         onLoaded: {
-                            root.pageReady(AppController.ProjectModule)
+                            root.pageReady(UiState.ProjectModule)
                             root.scheduleSettingsPrewarm()
                         }
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.ProjectModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ProjectModule)
                     }
                 }
                 Rectangle {
@@ -445,9 +445,9 @@ Item {
                                 item.showCharacterProgression(root.pendingCharacterProgressionId);
                                 root.pendingCharacterProgressionId = "";
                             }
-                            root.pageReady(AppController.SettingModule);
+                            root.pageReady(UiState.SettingModule);
                         }
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.SettingModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.SettingModule)
                     }
                 }
                 Rectangle {
@@ -462,8 +462,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: outlineComponent
-                        onLoaded: root.pageReady(AppController.OutlineModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.OutlineModule)
+                        onLoaded: root.pageReady(UiState.OutlineModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.OutlineModule)
                     }
                 }
                 Rectangle {
@@ -478,8 +478,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: chapterComponent
-                        onLoaded: root.pageReady(AppController.ChapterModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.ChapterModule)
+                        onLoaded: root.pageReady(UiState.ChapterModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ChapterModule)
                     }
                 }
                 Rectangle {
@@ -494,8 +494,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: reviewComponent
-                        onLoaded: root.pageReady(AppController.ReviewModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.ReviewModule)
+                        onLoaded: root.pageReady(UiState.ReviewModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ReviewModule)
                     }
                 }
                 Rectangle {
@@ -510,8 +510,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: ideasComponent
-                        onLoaded: root.pageReady(AppController.IdeasModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(AppController.IdeasModule)
+                        onLoaded: root.pageReady(UiState.IdeasModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.IdeasModule)
                     }
                 }
                 Text {
@@ -532,7 +532,7 @@ Item {
                 Loader {
                     anchors.fill: parent
                     asynchronous: true
-                    active: AppController.aiVisible
+                    active: UiState.aiVisible
                     sourceComponent: aiDockComponent
                 }
                 Item {

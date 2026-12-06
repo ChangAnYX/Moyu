@@ -9,7 +9,7 @@ DK.Popup {
     id: root
     objectName: "castDialog"
     property Item returnFocusItem
-    readonly property var dialog: AppController.castDialog
+    readonly property var dialog: UiState.castDialog
 
     parent: QQC.Overlay.overlay
     width: Math.min(1000, parent ? parent.width - 32 : 1000)
@@ -22,7 +22,7 @@ DK.Popup {
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
     onOpened: castSearch.forceActiveFocus()
     onClosed: {
-        AppController.discardCastDialog();
+        UiState.discardCastDialog();
         if (returnFocusItem && returnFocusItem.visible)
             returnFocusItem.forceActiveFocus();
         returnFocusItem = null;
@@ -86,7 +86,7 @@ DK.Popup {
                                     required property var modelData
                                     text: modelData.label
                                     primary: root.dialog.filter === modelData.key
-                                    onClicked: AppController.setCastFilter(modelData.key)
+                                    onClicked: UiState.setCastFilter(modelData.key)
                                 }
                             }
                             Item { Layout.fillWidth: true }
@@ -99,7 +99,7 @@ DK.Popup {
                             text: root.dialog.search || ""
                             placeholderText: qsTr("搜索姓名、身份、标签或描写")
                             font.pixelSize: 12
-                            onTextEdited: AppController.setCastSearch(text)
+                            onTextEdited: UiState.setCastSearch(text)
                         }
                         Text {
                             text: qsTr("%1 项 · 本章已选 %2 人").arg(root.dialog.visibleCount).arg(root.dialog.selectedCount)
@@ -116,7 +116,7 @@ DK.Popup {
                         Layout.margins: 7
                         clip: true
                         spacing: 3
-                        model: AppController.castChoices()
+                        model: UiState.castChoices()
                         delegate: Rectangle {
                             id: castRow
                             required property var record
@@ -132,7 +132,7 @@ DK.Popup {
                                 DK.CheckBox {
                                     objectName: "castChoice-" + castRow.record.id
                                     checked: castRow.record.selected
-                                    onClicked: AppController.toggleCastChoice(castRow.record.id, checked)
+                                    onClicked: UiState.toggleCastChoice(castRow.record.id, checked)
                                 }
                                 Rectangle {
                                     Layout.preferredWidth: 32
@@ -167,7 +167,7 @@ DK.Popup {
                                 }
                                 CompactButton {
                                     text: qsTr("详情")
-                                    onClicked: AppController.previewCastChoice(castRow.record.id)
+                                    onClicked: UiState.previewCastChoice(castRow.record.id)
                                 }
                             }
                         }
@@ -187,7 +187,7 @@ DK.Popup {
                         Layout.margins: 9
                         iconName: "add"
                         text: qsTr("新建临时角色")
-                        onClicked: AppController.beginNewNpc()
+                        onClicked: UiState.beginNewNpc()
                     }
                 }
             }
@@ -252,7 +252,7 @@ DK.Popup {
                                 placeholderText: qsTr("姓名（必填）")
                                 color: AppTheme.text
                                 placeholderTextColor: AppTheme.dim
-                                onTextEdited: AppController.setCastNpcField("title", text)
+                                onTextEdited: UiState.setCastNpcField("title", text)
                                 background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcName.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
                             }
                             QQC.TextField {
@@ -263,7 +263,7 @@ DK.Popup {
                                 placeholderText: qsTr("身份 / 角色")
                                 color: AppTheme.text
                                 placeholderTextColor: AppTheme.dim
-                                onTextEdited: AppController.setCastNpcField("role", text)
+                                onTextEdited: UiState.setCastNpcField("role", text)
                                 background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcRole.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
                             }
                             DK.TextArea {
@@ -275,7 +275,7 @@ DK.Popup {
                                 color: AppTheme.text
                                 placeholderTextColor: AppTheme.dim
                                 wrapMode: TextEdit.Wrap
-                                onTextChanged: if (activeFocus) AppController.setCastNpcField("intro", text)
+                                onTextChanged: if (activeFocus) UiState.setCastNpcField("intro", text)
                                 background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcIntro.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
                             }
                             DK.TextArea {
@@ -287,7 +287,7 @@ DK.Popup {
                                 color: AppTheme.text
                                 placeholderTextColor: AppTheme.dim
                                 wrapMode: TextEdit.Wrap
-                                onTextChanged: if (activeFocus) AppController.setCastNpcField("appearance", text)
+                                onTextChanged: if (activeFocus) UiState.setCastNpcField("appearance", text)
                                 background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcAppearance.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
                             }
                             RowLayout {
@@ -298,18 +298,18 @@ DK.Popup {
                                     objectName: "addNpcDraft"
                                     text: qsTr("添加并选入本章")
                                     primary: true
-                                    onClicked: AppController.addCastNpc()
+                                    onClicked: UiState.addCastNpc()
                                 }
                                 CompactButton {
                                     visible: root.dialog.previewKind === "npc"
                                     objectName: "promoteNpc"
                                     text: qsTr("升级为人物卡")
-                                    onClicked: AppController.promoteCastNpc()
+                                    onClicked: UiState.promoteCastNpc()
                                 }
                                 CompactButton {
                                     visible: root.dialog.previewKind === "npc"
                                     text: qsTr("移出本章名单")
-                                    onClicked: AppController.removeCastChoiceFromChapter()
+                                    onClicked: UiState.removeCastChoiceFromChapter()
                                 }
                             }
                         }
@@ -336,7 +336,7 @@ DK.Popup {
                 objectName: "confirmCast"
                 text: qsTr("确认登场名单")
                 primary: true
-                onClicked: { AppController.confirmCastDialog(); root.close() }
+                onClicked: { UiState.confirmCastDialog(); root.close() }
             }
         }
     }

@@ -9,7 +9,8 @@ class WritingController;
 class StoryController;
 class TimelineController;
 class VersionController;
-
+class GenericRepository;
+class GenericController;
 class ControllerFactory final
 {
 public:
@@ -22,6 +23,7 @@ public:
     StoryController &story();
     TimelineController &timeline();
     VersionController &version();
+    GenericController &generic();
 
 private:
     ApplicationRuntime &m_runtime;
@@ -31,4 +33,7 @@ private:
     std::unique_ptr<StoryController> m_story;
     std::unique_ptr<TimelineController> m_timeline;
     std::unique_ptr<VersionController> m_version;
+
+    std::unique_ptr<GenericRepository> m_repository;
+    std::unique_ptr<GenericController> m_generic;
 };

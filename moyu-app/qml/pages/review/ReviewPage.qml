@@ -24,16 +24,16 @@ Item {
             DK.Button {
                 iconName: "readingMode"
                 text: qsTr("阅读当前章")
-                onClicked: AppController.requestReader(AppController.selectedChapterId)
+                onClicked: UiState.requestReader(UiState.selectedChapterId)
                 Layout.alignment: Qt.AlignBottom
             }
             DK.Button {
                 objectName: "compareLatestVersions"
                 text: qsTr("⇄ 比较最近版本")
                 primary: true
-                enabled: AppController.selectedVersionCount >= 2
+                enabled: UiState.selectedVersionCount >= 2
                 opacity: enabled ? 1 : 0.5
-                onClicked: AppController.compareLatestVersions()
+                onClicked: UiState.compareLatestVersions()
                 Layout.alignment: Qt.AlignBottom
             }
         }
@@ -44,22 +44,22 @@ Item {
                 model: [
                     {
                         title: "草稿",
-                        count: AppController.draftCount,
+                        count: UiState.draftCount,
                         color: AppTheme.blue
                     },
                     {
                         title: "待审阅",
-                        count: AppController.reviewCount,
+                        count: UiState.reviewCount,
                         color: AppTheme.amber
                     },
                     {
                         title: "已定稿",
-                        count: AppController.finalCount,
+                        count: UiState.finalCount,
                         color: AppTheme.mint
                     },
                     {
                         title: "版本记录",
-                        count: AppController.versionCount,
+                        count: UiState.versionCount,
                         color: AppTheme.violet
                     }
                 ]
@@ -108,7 +108,7 @@ Item {
                             Layout.fillWidth: true
                         }
                         Text {
-                            text: AppController.chapterCount + " 章"
+                            text: UiState.chapterCount + " 章"
                             color: AppTheme.dim
                             font.pixelSize: 10
                         }
@@ -117,7 +117,7 @@ Item {
                         id: reviewChapters
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        model: AppController.chapters()
+                        model: UiState.chapters()
                         clip: true
                         spacing: 5
                         delegate: Rectangle {
@@ -129,7 +129,7 @@ Item {
                             width: reviewChapters.width
                             height: 64
                             radius: AppTheme.panelRadius
-                            color: itemId === AppController.selectedChapterId ? AppTheme.blueWash : reviewMouse.containsMouse ? AppTheme.panelRaised : "transparent"
+                            color: itemId === UiState.selectedChapterId ? AppTheme.blueWash : reviewMouse.containsMouse ? AppTheme.panelRaised : "transparent"
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 9
@@ -168,7 +168,7 @@ Item {
                                 id: reviewMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                onClicked: AppController.selectedChapterId = itemId
+                                onClicked: UiState.selectedChapterId = itemId
                             }
                         }
                     }
@@ -186,7 +186,7 @@ Item {
                         ColumnLayout {
                             spacing: 3
                             Text {
-                                text: qsTr("第 ") + (AppController.currentChapterNumber || "—") + " 章 · " + AppController.chapterTitle
+                                text: qsTr("第 ") + (UiState.currentChapterNumber || "—") + " 章 · " + UiState.chapterTitle
                                 color: AppTheme.text
                                 font.pixelSize: 14
                                 font.bold: true
@@ -203,8 +203,8 @@ Item {
                         DK.ComboBox {
                             id: reviewStatus
                             model: ["草稿", "待审阅", "已定稿"]
-                            currentIndex: Math.max(0, model.indexOf(AppController.chapterStatus))
-                            onActivated: AppController.setChapterStatus(currentText)
+                            currentIndex: Math.max(0, model.indexOf(UiState.chapterStatus))
+                            onActivated: UiState.setChapterStatus(currentText)
                             implicitWidth: 112
                             implicitHeight: 32
                         }
@@ -220,20 +220,20 @@ Item {
                         CompactButton {
                             objectName: "allVersionsFilter"
                             text: qsTr("全部版本")
-                            primary: !AppController.importantVersionsOnly
-                            onClicked: AppController.importantVersionsOnly = false
+                            primary: !UiState.importantVersionsOnly
+                            onClicked: UiState.importantVersionsOnly = false
                         }
                         CompactButton {
                             objectName: "importantVersionsFilter"
                             text: qsTr("重要版本")
-                            primary: AppController.importantVersionsOnly
-                            onClicked: AppController.importantVersionsOnly = true
+                            primary: UiState.importantVersionsOnly
+                            onClicked: UiState.importantVersionsOnly = true
                         }
                         Item { Layout.fillWidth: true }
                         CompactButton {
                             text: qsTr("☆ 标记当前版本")
-                            enabled: !!AppController.selectedChapterId
-                            onClicked: AppController.requestForm("version", "")
+                            enabled: !!UiState.selectedChapterId
+                            onClicked: UiState.requestForm("version", "")
                         }
                     }
                     ListView {
@@ -241,7 +241,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 190
                         Layout.minimumHeight: 100
-                        model: AppController.visibleVersions()
+                        model: UiState.visibleVersions()
                         clip: true
                         spacing: 4
                         delegate: Panel {
@@ -290,26 +290,26 @@ Item {
                                     CompactButton {
                                         objectName: "nameVersion-" + itemId
                                         text: qsTr("命名")
-                                        onClicked: AppController.requestForm("rename-version", itemId)
+                                        onClicked: UiState.requestForm("rename-version", itemId)
                                     }
                                     CompactButton {
                                         objectName: "restoreVersion-" + itemId
                                         text: qsTr("恢复")
-                                        enabled: itemId !== AppController.versionAt(0).id
+                                        enabled: itemId !== UiState.versionAt(0).id
                                         opacity: enabled ? 1 : 0.45
-                                        onClicked: AppController.requestConfirm("restore-version", itemId)
+                                        onClicked: UiState.requestConfirm("restore-version", itemId)
                                     }
                                     CompactButton {
                                         objectName: "selectLeftVersion-" + itemId
                                         text: qsTr("选左")
-                                        primary: AppController.comparisonLeftId === itemId
-                                        onClicked: AppController.selectVersionForComparison(itemId, true)
+                                        primary: UiState.comparisonLeftId === itemId
+                                        onClicked: UiState.selectVersionForComparison(itemId, true)
                                     }
                                     CompactButton {
                                         objectName: "selectRightVersion-" + itemId
                                         text: qsTr("选右")
-                                        primary: AppController.comparisonRightId === itemId
-                                        onClicked: AppController.selectVersionForComparison(itemId, false)
+                                        primary: UiState.comparisonRightId === itemId
+                                        onClicked: UiState.selectVersionForComparison(itemId, false)
                                     }
                                 }
                             }
@@ -317,7 +317,7 @@ Item {
                     }
                     Text {
                         visible: versionList.count === 0
-                        text: AppController.importantVersionsOnly
+                        text: UiState.importantVersionsOnly
                               ? "还没有重要版本，可标记当前版本或给记录命名。"
                               : "编辑正文后会出现版本记录。"
                         color: AppTheme.muted

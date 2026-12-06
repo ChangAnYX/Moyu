@@ -8,10 +8,10 @@ Item {
     property Item scrollBarEdgeItem: root
     readonly property var scrollFlickable: progressionScroll.contentItem
     objectName: "loreProgressionPane"
-    readonly property int revision: AppController.storyRevision
+    readonly property int revision: UiState.storyRevision
     property string loreId: ""
     signal relationshipRequested(string id)
-    property var events: revision >= 0 && loreId ? AppController.storyEvents("lore", loreId) : []
+    property var events: revision >= 0 && loreId ? UiState.storyEvents("lore", loreId) : []
     property string selectedEventId: ""
     property string timelineAnchor: "latest"
     property string side: "after"
@@ -24,8 +24,8 @@ Item {
         ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
             beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: "after" }
         : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
-    readonly property var beforeState: revision >= 0 ? AppController.loreState(loreId, beforePoint) : ({})
-    readonly property var afterState: revision >= 0 ? AppController.loreState(loreId, afterPoint) : ({})
+    readonly property var beforeState: revision >= 0 ? UiState.loreState(loreId, beforePoint) : ({})
+    readonly property var afterState: revision >= 0 ? UiState.loreState(loreId, afterPoint) : ({})
     readonly property var shownPoint: side === "before" ? beforePoint : afterPoint
     readonly property var shownState: side === "before" ? beforeState : afterState
     readonly property var fields: [
@@ -35,7 +35,7 @@ Item {
     function display(value) { return value === undefined || value === null || value === "" ? qsTr("未设置") : String(value) }
     function sourceLabel(source) {
         if (!source || !source.chapterId) return qsTr("起点")
-        return qsTr("第 %1 章").arg(AppController.chapterById(source.chapterId).number || "?")
+        return qsTr("第 %1 章").arg(UiState.chapterById(source.chapterId).number || "?")
     }
     onLoreIdChanged: selectedEventId = events.length ? events[events.length - 1].id : ""
     onEventsChanged: if (selectedEventId && !events.some(event => event.id === selectedEventId))
@@ -71,8 +71,8 @@ Item {
                     text: qsTr("去章节大纲记变化")
                     onClicked: {
                         if (root.selectedEvent)
-                            AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
-                        else AppController.module = "outline"
+                            UiState.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
+                        else UiState.module = "outline"
                     }
                 }
             }
@@ -216,7 +216,7 @@ Item {
                                     SourceLinkButton {
                                         visible: loreField.hasSource
                                         text: root.sourceLabel(loreField.fieldSource)
-                                        onClicked: AppController.openEventSource(loreField.fieldSource.chapterId,
+                                        onClicked: UiState.openEventSource(loreField.fieldSource.chapterId,
                                                                                loreField.fieldSource.id)
                                     }
                                 }
@@ -232,7 +232,7 @@ Item {
                             visible: !!root.selectedEvent
                             Layout.topMargin: 12
                             iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看本章变化记录");
-                            onClicked: AppController.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
+                            onClicked: UiState.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
                         }
                     }
                 }

@@ -20,7 +20,7 @@ Item {
             }
             Item { Layout.fillWidth: true }
             Text {
-                text: AppController.comparisonMessage
+                text: UiState.comparisonMessage
                 color: AppTheme.dim
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -29,9 +29,9 @@ Item {
             CompactButton {
                 objectName: "runVersionCompare"
                 text: qsTr("查看差异")
-                enabled: !AppController.comparisonBusy
+                enabled: !UiState.comparisonBusy
                 opacity: enabled ? 1 : 0.5
-                onClicked: AppController.compareSelectedVersions()
+                onClicked: UiState.compareSelectedVersions()
             }
         }
 
@@ -43,13 +43,13 @@ Item {
                 objectName: "leftVersionPicker"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 32
-                model: AppController.versions()
+                model: UiState.versions()
                 textRole: "title"
                 valueRole: "itemId"
-                currentIndex: AppController.versionIndexById(AppController.comparisonLeftId)
+                currentIndex: UiState.versionIndexById(UiState.comparisonLeftId)
                 displayText: currentIndex < 0 ? "选择左侧版本" : currentText
-                onActivated: (index) => AppController.selectVersionForComparison(
-                                 AppController.versionAt(index).id, true)
+                onActivated: (index) => UiState.selectVersionForComparison(
+                                 UiState.versionAt(index).id, true)
             }
             Text {
                 text: qsTr("对比")
@@ -61,28 +61,28 @@ Item {
                 objectName: "rightVersionPicker"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 32
-                model: AppController.versions()
+                model: UiState.versions()
                 textRole: "title"
                 valueRole: "itemId"
-                currentIndex: AppController.versionIndexById(AppController.comparisonRightId)
+                currentIndex: UiState.versionIndexById(UiState.comparisonRightId)
                 displayText: currentIndex < 0 ? "选择右侧版本" : currentText
-                onActivated: (index) => AppController.selectVersionForComparison(
-                                 AppController.versionAt(index).id, false)
+                onActivated: (index) => UiState.selectVersionForComparison(
+                                 UiState.versionAt(index).id, false)
             }
         }
 
         RowLayout {
-            visible: AppController.comparisonReady
+            visible: UiState.comparisonReady
             Layout.fillWidth: true
             Text {
-                text: AppController.versionById(AppController.comparisonLeftId).title || "左侧"
+                text: UiState.versionById(UiState.comparisonLeftId).title || "左侧"
                 color: AppTheme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Text {
-                text: AppController.versionById(AppController.comparisonRightId).title || "右侧"
+                text: UiState.versionById(UiState.comparisonRightId).title || "右侧"
                 color: AppTheme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -94,12 +94,12 @@ Item {
             objectName: "versionDiffList"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: AppController.versionDiffRows()
-            visible: AppController.comparisonReady
+            model: UiState.versionDiffRows()
+            visible: UiState.comparisonReady
         }
 
         Rectangle {
-            visible: !AppController.comparisonReady
+            visible: !UiState.comparisonReady
             Layout.fillWidth: true
             Layout.fillHeight: true
             color: AppTheme.inputBackground
@@ -108,7 +108,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 20
-                text: AppController.comparisonMessage
+                text: UiState.comparisonMessage
                 color: AppTheme.dim
                 font.pixelSize: 11
                 wrapMode: Text.Wrap

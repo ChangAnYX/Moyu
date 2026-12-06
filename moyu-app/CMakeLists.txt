@@ -1,14 +1,5 @@
 qt_add_executable(Moyu
     src/main.cpp
-    src/application/appcontroller.h
-    src/application/appcontroller.cpp
-    src/application/appcontroller_dialogs.cpp
-    src/application/appcontroller_dashboard.cpp
-    src/application/workspacecommands.h
-    src/application/workspacecommands.cpp
-    src/application/storytimeline.h
-    src/application/storytimeline.cpp
-    src/application/storyworkspace.cpp
     src/application/themestore.h
     src/application/themestore.cpp
     src/domain/Response.h
@@ -21,6 +12,9 @@ qt_add_executable(Moyu
     src/controller/ControllerFactory.h
     src/controller/ControllerFactory.cpp
     src/controller/IController.h
+    src/controller/GenericController.h
+    src/controller/GenericController.cpp
+    src/controller/EntityRegistration.h
     src/controller/ProjectController.h
     src/controller/ProjectController.cpp
     src/controller/IdeaController.h
@@ -74,6 +68,8 @@ foreach(qml_file IN LISTS MOYU_QML_FILES)
     set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_alias}")
 endforeach()
 set_source_files_properties(qml/AppTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/UiState.qml qml/UiCommands.qml qml/UiIdea.qml
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(Moyu
     URI MoyuApp
@@ -87,6 +83,7 @@ qt_add_qml_module(Moyu
     qml/api/Utils.js
     SOURCES src/controller/ThemeController.h src/controller/ThemeController.cpp
     src/controller/ChatController.h src/controller/ChatController.cpp
+    src/controller/IController.cpp
 )
 
 # qt_add_resources(MOYU_RESOURCE_SOURCES resources/resources.qrc)
@@ -128,15 +125,6 @@ if(MSVC)
     )
 endif()
 
-option(MOYU_UI_SMOKE "Enable local UI snapshot verification" OFF)
-if(MOYU_UI_SMOKE)
-    find_package(Qt6 6.10 REQUIRED COMPONENTS Test)
-    target_sources(Moyu PRIVATE tests/uisnapshot.cpp tests/uisnapshot.h
-        tests/perfbaseline.cpp tests/storesmoke.cpp tests/storesmoke.h
-        tests/paramsmoke.cpp tests/paramsmoke.h)
-    target_compile_definitions(Moyu PRIVATE MOYU_UI_SMOKE)
-    target_link_libraries(Moyu PRIVATE Qt6::Test)
-endif()
 
 if(WIN32)
     find_program(WINDEPLOYQT_EXECUTABLE NAMES windeployqt

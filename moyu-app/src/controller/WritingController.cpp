@@ -1,11 +1,52 @@
 #include "WritingController.h"
 
+#include "EntityRegistration.h"
 #include "service/store/WritingRepository.h"
 
 using moyu_generated::Chapter;
 using moyu_generated::Scene;
 using moyu_generated::SceneBeat;
 using moyu_generated::SceneInteraction;
+
+void WritingController::registerEntity(GenericRepository &repo)
+{
+    EntityConfigBuilder("chapters", "project_id", true)
+        .fields({"id", "project_id", "sort_order", "is_archive",
+                 "archived_at_ms", "created_at_ms", "updated_at_ms"}, false, false, true)
+        .fields({"volume_id"}, true, false, true)
+        .fields({"title", "summary", "body", "target_word_count", "beats_text",
+                 "emotion", "dialogue", "focus", "status_code"}, true, true, true)
+        .label("title", "章节标题")
+        .label("body", "章节正文")
+        .registerAs(repo, "chapters");
+
+    EntityConfigBuilder("scenes", "project_id", true)
+        .fields({"id", "project_id", "sort_order", "is_archive",
+                 "archived_at_ms", "created_at_ms", "updated_at_ms"}, false, false, true)
+        .fields({"chapter_id"}, true, false, true)
+        .fields({"title", "summary", "goal", "conflict", "outcome", "author_notes",
+                 "emotion", "dialogue", "focus"}, true, true, true)
+        .label("title", "场景标题")
+        .registerAs(repo, "scenes");
+
+    EntityConfigBuilder("scene_beats", "project_id", true)
+        .fields({"id", "project_id", "pov_persona_id",
+                 "sort_order", "is_archive", "archived_at_ms", "created_at_ms",
+                 "updated_at_ms"}, false, false, true)
+        .fields({"chapter_id", "scene_id"}, true, false, true)
+        .fields({"text"}, true, true, true)
+        .label("text", "节拍内容")
+        .registerAs(repo, "scene_beats");
+
+    EntityConfigBuilder("scene_interactions", "project_id", true)
+        .fields({"id", "project_id", "sort_order",
+                 "is_archive", "archived_at_ms", "created_at_ms", "updated_at_ms"},
+                false, false, true)
+        .fields({"chapter_id", "scene_id"}, true, false, true)
+        .fields({"summary"}, true, true, true)
+        .label("summary", "互动说明")
+        .registerAs(repo, "scene_interactions");
+}
 
 WritingController::WritingController(ApplicationRuntime &runtime, QObject *parent)
     : IController(runtime, parent) {}
@@ -18,77 +59,18 @@ WritingRepository &WritingController::repository()
     return *m_repository;
 }
 
-QVariantMap WritingController::chapters(const QString &projectId, bool includeArchived)
-{ return readList(repository(), &WritingRepository::chapters, projectId, includeArchived); }
-QVariantMap WritingController::chapter(const QString &chapterId)
-{ return readOne(repository(), &WritingRepository::chapter, chapterId); }
-QVariantMap WritingController::createChapter(const QVariantMap &fields)
-{
-    return createOne(repository(), &WritingRepository::createChapter, fields,
-                     {"id", "project_id", "volume_id", "title", "summary", "body",
-                      "beats_text", "emotion", "dialogue", "focus", "status_code"});
-}
-QVariantMap WritingController::updateChapter(const QVariantMap &record)
-{ return updateOne(repository(), &WritingRepository::chapter, &WritingRepository::updateChapter, record); }
-QVariantMap WritingController::setChapterArchived(const QString &chapterId, bool archived)
-{ return execute(repository(), &WritingRepository::setChapterArchived, &WritingRepository::chapter,
-                 chapterId, chapterId, archived); }
 QVariantMap WritingController::deleteChapter(const QString &chapterId)
 { return execute(repository(), &WritingRepository::deleteChapter, &WritingRepository::chapter,
                  chapterId, chapterId); }
 
-QVariantMap WritingController::scenes(const QString &chapterId, bool includeArchived)
-{ return readList(repository(), &WritingRepository::scenes, chapterId, includeArchived); }
-QVariantMap WritingController::scene(const QString &sceneId)
-{ return readOne(repository(), &WritingRepository::scene, sceneId); }
-QVariantMap WritingController::createScene(const QVariantMap &fields)
-{
-    return createOne(repository(), &WritingRepository::createScene, fields,
-                     {"id", "project_id", "chapter_id", "title", "summary", "goal",
-                      "conflict", "outcome", "author_notes", "emotion", "dialogue", "focus"});
-}
-QVariantMap WritingController::updateScene(const QVariantMap &record)
-{ return updateOne(repository(), &WritingRepository::scene, &WritingRepository::updateScene, record); }
-QVariantMap WritingController::setSceneArchived(const QString &sceneId, bool archived)
-{ return execute(repository(), &WritingRepository::setSceneArchived, &WritingRepository::scene,
-                 sceneId, sceneId, archived); }
 QVariantMap WritingController::deleteScene(const QString &sceneId)
 { return execute(repository(), &WritingRepository::deleteScene, &WritingRepository::scene,
                  sceneId, sceneId); }
 
-QVariantMap WritingController::beats(const QString &sceneId, bool includeArchived)
-{ return readList(repository(), &WritingRepository::beats, sceneId, includeArchived); }
-QVariantMap WritingController::beat(const QString &beatId)
-{ return readOne(repository(), &WritingRepository::beat, beatId); }
-QVariantMap WritingController::createBeat(const QVariantMap &fields)
-{
-    return createOne(repository(), &WritingRepository::createBeat, fields,
-                     {"id", "project_id", "chapter_id", "scene_id", "text"});
-}
-QVariantMap WritingController::updateBeat(const QVariantMap &record)
-{ return updateOne(repository(), &WritingRepository::beat, &WritingRepository::updateBeat, record); }
-QVariantMap WritingController::setBeatArchived(const QString &beatId, bool archived)
-{ return execute(repository(), &WritingRepository::setBeatArchived, &WritingRepository::beat,
-                 beatId, beatId, archived); }
 QVariantMap WritingController::deleteBeat(const QString &beatId)
 { return execute(repository(), &WritingRepository::deleteBeat, &WritingRepository::beat,
                  beatId, beatId); }
 
-QVariantMap WritingController::interactions(const QString &sceneId, bool includeArchived)
-{ return readList(repository(), &WritingRepository::interactions, sceneId, includeArchived); }
-QVariantMap WritingController::interaction(const QString &interactionId)
-{ return readOne(repository(), &WritingRepository::interaction, interactionId); }
-QVariantMap WritingController::createInteraction(const QVariantMap &fields)
-{
-    return createOne(repository(), &WritingRepository::createInteraction, fields,
-                     {"id", "project_id", "chapter_id", "scene_id", "summary"});
-}
-QVariantMap WritingController::updateInteraction(const QVariantMap &record)
-{ return updateOne(repository(), &WritingRepository::interaction,
-                   &WritingRepository::updateInteraction, record); }
-QVariantMap WritingController::setInteractionArchived(const QString &interactionId, bool archived)
-{ return execute(repository(), &WritingRepository::setInteractionArchived,
-                 &WritingRepository::interaction, interactionId, interactionId, archived); }
 QVariantMap WritingController::deleteInteraction(const QString &interactionId)
 { return execute(repository(), &WritingRepository::deleteInteraction,
                  &WritingRepository::interaction, interactionId, interactionId); }

@@ -8,7 +8,7 @@ DK.Popup {
     modalScrimColor: AppTheme.scrim
     modelessScrimColor: AppTheme.scrimModeless
     id: root
-    property var chapter: AppController.chapterById(AppController.readerChapterId)
+    property var chapter: UiState.chapterById(UiState.readerChapterId)
     property int readingFontSize: 18
 
     parent: QQC.Overlay.overlay
@@ -28,7 +28,7 @@ DK.Popup {
         readingScroll.contentItem.contentY = 0;
     }
     Connections {
-        target: AppController
+        target: UiState
         function onReaderChapterChanged(): void { readingScroll.contentItem.contentY = 0 }
     }
 
@@ -41,7 +41,7 @@ DK.Popup {
             Layout.rightMargin: 24
             spacing: 10
             Text {
-                text: AppController.projectTitle + " · 沉浸阅读"
+                text: UiState.projectTitle + " · 沉浸阅读"
                 color: AppTheme.text
                 font.pixelSize: 14
                 font.bold: true
@@ -88,11 +88,11 @@ DK.Popup {
             Layout.preferredHeight: 64
             Layout.leftMargin: 24
             Layout.rightMargin: 24
-            CompactButton { iconName: "chevronLeft"; text: qsTr("上一章"); onClicked: AppController.stepReader(-1) }
+            CompactButton { iconName: "chevronLeft"; text: qsTr("上一章"); onClicked: UiState.stepReader(-1) }
             Item { Layout.fillWidth: true }
             Text { text: String(root.readingFontSize) + " px"; color: AppTheme.dim; font.pixelSize: 11 }
             Item { Layout.fillWidth: true }
-            CompactButton { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); onClicked: AppController.stepReader(1) }
+            CompactButton { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); onClicked: UiState.stepReader(1) }
         }
     }
 }

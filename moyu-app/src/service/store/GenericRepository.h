@@ -17,6 +17,7 @@ class GenericRepository final
 public:
     struct FieldRule {
         QString label;
+        bool readable = false;
         bool creatable = false;
         bool updatable = false;
         bool filterable = false;
@@ -62,16 +63,20 @@ public:
     QVariantMap describe(const QString &entity) const;
 
     ListResult list(const QString &entity, const ListQuery &request);
+
     std::optional<QVariantMap> get(const QString &entity, const QString &id,
                                    const QVariantMap &scope = {});
 
     QVariantMap create(const QString &entity, const QVariantMap &fields,
                        const QVariantMap &scope = {});
+
     std::optional<QVariantMap> update(const QString &entity, const QString &id,
                                       const QVariantMap &fields,
                                       const QVariantMap &scope = {});
+
     bool setArchived(const QString &entity, const QString &id, bool archived,
                      const QVariantMap &scope = {});
+
     bool remove(const QString &entity, const QString &id, const QVariantMap &scope = {});
 
 private:
@@ -88,6 +93,7 @@ private:
     };
 
     const Entity &registered(const QString &name) const;
+    static QStringList readableColumns(const Entity &entity);
     static QString quoted(const QString &identifier);
     static QString scopeClause(const Entity &entity, const QVariantMap &scope,
                                QVariantList &bindings);

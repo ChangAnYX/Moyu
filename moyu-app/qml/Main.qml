@@ -9,7 +9,7 @@ QQC.ApplicationWindow {
     height: 900
     visible: false
     title: appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
-           : appLayout.welcomeVisible ? qsTr("墨语") : AppController.projectTitle
+           : appLayout.welcomeVisible ? qsTr("墨语") : UiState.projectTitle
     color: AppTheme.background
     property bool startupWelcome: true
     property bool settingsPrewarmEnabled: true
@@ -27,11 +27,11 @@ QQC.ApplicationWindow {
 
     FormDialog {
         id: formDialog
-        onSubmitted: (kind, values, context) => AppController.submitForm(kind, values, context)
+        onSubmitted: (kind, values, context) => UiState.submitForm(kind, values, context)
     }
     ConfirmDialog {
         id: confirmDialog
-        onConfirmed: (kind, targetId) => AppController.confirmAction(kind, targetId)
+        onConfirmed: (kind, targetId) => UiState.confirmAction(kind, targetId)
     }
     ReaderOverlay {
         id: readerOverlay
@@ -75,7 +75,7 @@ QQC.ApplicationWindow {
         }
     }
     Connections {
-        target: AppController
+        target: UiState
         function onToastRequested(message: string): void {
             toast.show(message);
         }
@@ -97,11 +97,11 @@ QQC.ApplicationWindow {
             referencePickerDialog.open();
         }
         function onCastDialogChanged(): void {
-            if (!AppController.castDialog.active && castPickerDialog.visible)
+            if (!UiState.castDialog.active && castPickerDialog.visible)
                 castPickerDialog.close();
         }
         function onReferenceDialogChanged(): void {
-            if (!AppController.referenceDialog.active && referencePickerDialog.visible)
+            if (!UiState.referenceDialog.active && referencePickerDialog.visible)
                 referencePickerDialog.close();
         }
     }

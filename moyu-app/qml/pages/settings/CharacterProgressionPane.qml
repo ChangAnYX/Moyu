@@ -11,7 +11,7 @@ Item {
     readonly property string characterId: request.characterId || ""
     signal relationshipRequested(string id)
     readonly property var progressionData: request.revision >= 0 && request.characterId
-        ? AppController.characterProgression(request.characterId)
+        ? UiState.characterProgression(request.characterId)
         : ({ events: [], startState: ({}), latestState: ({}) })
     readonly property var events: progressionData.events || []
     property string selectedEventId: ""
@@ -58,7 +58,7 @@ Item {
     }
     function sourceLabel(source) {
         if (!source || !source.chapterId) return "起点"
-        const chapter = AppController.chapterById(source.chapterId)
+        const chapter = UiState.chapterById(source.chapterId)
         return "第 " + (chapter.number || "?") + " 章"
     }
     function effectLabels(event) {
@@ -102,13 +102,13 @@ Item {
             .filter(item => state.abilityStates && state.abilityStates[item.id])
             .map(item => item.name).join("、") || "无"
         if (key === "knowledge") return Object.keys(state.knowledgeByChar || {})
-            .map(id => (AppController.characterState(id, point).displayName || id) + "：" + display(state.knowledgeByChar[id]))
+            .map(id => (UiState.characterState(id, point).displayName || id) + "：" + display(state.knowledgeByChar[id]))
             .join("；") || "无"
-        return AppController.relationTypes()
+        return UiState.relationTypes()
             .filter(item => (item.fromType === "character" && item.from === characterId)
                          || (item.toType === "character" && item.to === characterId))
             .map(item => {
-                const relation = AppController.relationState(item.id, point)
+                const relation = UiState.relationState(item.id, point)
                 return relation.active ? item.label + "（" + relation.state + "）" : ""
             })
             .filter(text => text !== "")
@@ -368,7 +368,7 @@ Item {
                                         Layout.preferredWidth: 33
                                         Layout.preferredHeight: 33
                                         radius: 4
-                                        color: AppController.characterById(root.characterId).color || AppTheme.blue
+                                        color: UiState.characterById(root.characterId).color || AppTheme.blue
                                         Text {
                                             anchors.centerIn: parent
                                             text: (eventRow.state.displayName || "?").substring(0, 1)
@@ -380,7 +380,7 @@ Item {
                                         spacing: 1
                                         Text { text: eventRow.state.displayName || "人物"; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
                                         Text {
-                                            text: eventRow.active ? "实际人物：" + AppController.characterById(root.characterId).title + " · 事件" + (root.side === "before" ? "前" : "后")
+                                            text: eventRow.active ? "实际人物：" + UiState.characterById(root.characterId).title + " · 事件" + (root.side === "before" ? "前" : "后")
                                                   : "此节点后的状态摘要"
                                             color: AppTheme.dim; font.pixelSize: 10
                                         }
@@ -492,7 +492,7 @@ Item {
                                                     Layout.preferredWidth: 60
                                                     visible: statusField.hasSource
                                                     text: root.sourceLabel(statusField.fieldSource)
-                                                    onClicked: AppController.openEventSource(statusField.fieldSource.chapterId,
+                                                    onClicked: UiState.openEventSource(statusField.fieldSource.chapterId,
                                                                                            statusField.fieldSource.id)
                                                 }
                                             }
@@ -543,7 +543,7 @@ Item {
                                                     visible: detailField.hasSource
                                                     Layout.preferredWidth: 60
                                                     text: root.sourceLabel(detailField.fieldSource)
-                                                    onClicked: AppController.openEventSource(detailField.fieldSource.chapterId,
+                                                    onClicked: UiState.openEventSource(detailField.fieldSource.chapterId,
                                                                                            detailField.fieldSource.id)
                                                 }
                                             }

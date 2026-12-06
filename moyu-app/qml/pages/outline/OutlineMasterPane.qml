@@ -24,9 +24,9 @@ Panel {
             FieldMultiLine {
                 Layout.fillWidth: true
                 label: "全文大纲 · 故事主线"
-                value: AppController.masterOutline
+                value: UiState.masterOutline
                 fieldHeight: 140
-                onEdited: (text) => AppController.masterOutline = text
+                onEdited: (text) => UiState.masterOutline = text
             }
             Text {
                 text: qsTr("全文大纲定义故事整体方向；具体写作拆解放到卷与章节。")
@@ -57,11 +57,11 @@ Panel {
                     primary: true
                     iconName: "add"
                     text: qsTr("新增卷")
-                    onClicked: AppController.requestForm("volume", "")
+                    onClicked: UiState.requestForm("volume", "")
                 }
             }
             Repeater {
-                model: AppController.volumes()
+                model: UiState.volumes()
                 delegate: Panel {
                     id: volumeCard
                     required property string itemId
@@ -100,7 +100,7 @@ Panel {
                             }
                             CompactButton {
                                 text: qsTr("移除")
-                                onClicked: AppController.requestConfirm("remove-volume", volumeCard.itemId)
+                                onClicked: UiState.requestConfirm("remove-volume", volumeCard.itemId)
                             }
                         }
                         DK.TextArea {
@@ -112,7 +112,7 @@ Panel {
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
                             onTextChanged: if (activeFocus)
-                                AppController.updateVolumeField(volumeCard.itemId, "body", text)
+                                UiState.updateVolumeField(volumeCard.itemId, "body", text)
                             background: Rectangle {
                                 radius: AppTheme.panelRadius
                                 color: AppTheme.sidebar

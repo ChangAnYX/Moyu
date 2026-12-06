@@ -13,9 +13,9 @@ RowLayout {
     property int viewIndex: SettingsLorePane.Initial
     signal viewRequested(int view)
     signal relationshipRequested(string id)
-    readonly property var selectedLore: AppController.storyRevision >= 0
-        ? AppController.loreById(selectedLoreId) : ({})
-    onWorldFilterChanged: AppController.setLoreCategory(worldFilter)
+    readonly property var selectedLore: UiState.storyRevision >= 0
+        ? UiState.loreById(selectedLoreId) : ({})
+    onWorldFilterChanged: UiState.setLoreCategory(worldFilter)
     Layout.fillWidth: true
     Layout.fillHeight: true
     spacing: 11
@@ -46,19 +46,19 @@ RowLayout {
                 Layout.preferredHeight: 39
                 placeholderText: qsTr("搜索设定名称")
                 font.pixelSize: 11
-                onTextChanged: AppController.setLoreSearch(text)
+                onTextChanged: UiState.setLoreSearch(text)
             }
             Flow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(24, childrenRect.height)
                 spacing: 5
                 Repeater {
-                    model: Object.keys(AppController.loreCategoryCounts)
-                        .filter(category => category === "全部" || AppController.loreCategoryCounts[category] > 0)
+                    model: Object.keys(UiState.loreCategoryCounts)
+                        .filter(category => category === "全部" || UiState.loreCategoryCounts[category] > 0)
                     delegate: QQC.Button {
                         id: filterButton
                         required property string modelData
-                        text: modelData + " " + (AppController.loreCategoryCounts[modelData] || 0)
+                        text: modelData + " " + (UiState.loreCategoryCounts[modelData] || 0)
                         implicitHeight: 24
                         implicitWidth: Math.max(40, contentItem.implicitWidth + 14)
                         onClicked: root.worldFilter = modelData
@@ -83,7 +83,7 @@ RowLayout {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 2
-                model: AppController.filteredLore()
+                model: UiState.filteredLore()
                 delegate: Rectangle {
                     id: worldRow
                     required property string itemId
@@ -125,7 +125,7 @@ RowLayout {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: worldRow.subtitle + " · " + AppController.storyEvents("lore", worldRow.itemId).length + " 次已确认变化"
+                                text: worldRow.subtitle + " · " + UiState.storyEvents("lore", worldRow.itemId).length + " 次已确认变化"
                                 color: AppTheme.dim; font.pixelSize: 9
                                 elide: Text.ElideRight
                             }
@@ -180,7 +180,7 @@ RowLayout {
                     CompactButton {
                         text: qsTr("删除");
                         enabled: root.selectedLoreId !== ""
-                        onClicked: AppController.requestConfirm("remove-lore", root.selectedLoreId)
+                        onClicked: UiState.requestConfirm("remove-lore", root.selectedLoreId)
                     }
                     ArchiveDelButton{
                         Layout.preferredHeight: 30
@@ -245,49 +245,49 @@ RowLayout {
                             FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "设定名称"; value: root.selectedLore.title || ""
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "name", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "name", text)
                             }
                             FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "分类 / 类型"; value: root.selectedLore.subtitle || ""
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "category", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "category", text)
                             }
                             FieldSingleLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "初始状态"; value: root.selectedLore.initialState || ""
                                 placeholder: "故事开始时：开放、封闭、稳定……"
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "initialState", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "initialState", text)
                             }
                             FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "核心概述"; value: root.selectedLore.body || ""
                                 fieldHeight: 150
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "description", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "description", text)
                             }
                             FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "规则与适用条件"; value: root.selectedLore.rule || ""
                                 placeholder: "什么时候生效？范围、条件和例外是什么？"
                                 fieldHeight: 100
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "rule", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "rule", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true; dense: true
                                 label: "限制 / 代价"; value: root.selectedLore.limits || ""
                                 fieldHeight: 95
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "limits", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "limits", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true; dense: true
                                 label: "故事表现 / 线索"; value: root.selectedLore.examples || ""
                                 fieldHeight: 95
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "examples", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "examples", text)
                             }
                             FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "作者备注"; value: root.selectedLore.authorNotes || ""
                                 fieldHeight: 90
-                                onEdited: AppController.updateLoreField(root.selectedLoreId, "authorNotes", text)
+                                onEdited: UiState.updateLoreField(root.selectedLoreId, "authorNotes", text)
                             }
                         }
                     }

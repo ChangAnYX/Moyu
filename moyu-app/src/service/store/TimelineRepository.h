@@ -9,6 +9,7 @@
 #include <optional>
 
 class SqliteConnection;
+class TimelineController;
 
 struct EventWithEffects {
     moyu_generated::StoryEvent event;
@@ -19,17 +20,6 @@ class TimelineRepository final
 {
 public:
     TimelineRepository();
-    QVector<moyu_generated::ChangeProposal> proposals(const QString &chapter_id, bool include_archived = false);
-    std::optional<moyu_generated::ChangeProposal> proposal(const QString &proposal_id);
-    std::optional<moyu_generated::ChangeProposal> createProposal(moyu_generated::ChangeProposal value);
-    bool updateProposal(const moyu_generated::ChangeProposal &value);
-    bool setProposalArchived(const QString &proposal_id, bool archived);
-    bool deleteProposal(const QString &proposal_id);
-
-    QVector<moyu_generated::StoryEvent> events(const QString &chapter_id, bool include_archived = false);
-    std::optional<moyu_generated::StoryEvent> event(const QString &event_id);
-    std::optional<moyu_generated::StoryEvent> createEvent(moyu_generated::StoryEvent value);
-    bool updateEvent(const moyu_generated::StoryEvent &value);
     bool setEventArchived(const QString &event_id, bool archived);
     bool deleteEvent(const QString &event_id);
     QVector<moyu_generated::EventEffect> effects(const QString &event_id, bool include_archived = false);
@@ -52,6 +42,10 @@ public:
     bool reorderEvents(const QString &chapter_id, const QStringList &event_ids);
 
 private:
+    friend class TimelineController;
+    std::optional<moyu_generated::ChangeProposal> proposal(const QString &proposal_id);
+    std::optional<moyu_generated::StoryEvent> event(const QString &event_id);
+    std::optional<moyu_generated::StoryEvent> createEvent(moyu_generated::StoryEvent value);
     bool validLocation(const QString &chapter_id, const std::optional<QString> &scene_id,
                        const std::optional<QString> &beat_id);
     bool insertEffects(const moyu_generated::StoryEvent &event,

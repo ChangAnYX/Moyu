@@ -12,8 +12,8 @@ DK.ScrollView {
     signal personProgressionRequested(string id)
     clip: true
     contentWidth: availableWidth
-    readonly property int revision: AppController.storyRevision
-    readonly property var board: revision >= 0 ? AppController.dashboardData() : ({})
+    readonly property int revision: UiState.storyRevision
+    readonly property var board: revision >= 0 ? UiState.dashboardData() : ({})
     readonly property var chapters: board.chapters || []
     readonly property var people: board.people || []
     property string selectedPersonId: ""
@@ -51,8 +51,8 @@ DK.ScrollView {
         return key === "changedIds" ? (fact.changedIds || []).length : Number(fact[key] || 0)
     }
     function openChapter(id) {
-        AppController.selectedChapterId = id
-        AppController.module = "outline"
+        UiState.selectedChapterId = id
+        UiState.module = "outline"
     }
     function openPerson(id) {
         personProgressionRequested(id)
@@ -170,7 +170,7 @@ DK.ScrollView {
                         contentWidth: availableWidth
                         Text {
                             width: parent.width
-                            text: AppController.masterOutline || "尚未填写全文主线。"
+                            text: UiState.masterOutline || "尚未填写全文主线。"
                             color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.Wrap
                         }
                     }
@@ -302,7 +302,7 @@ DK.ScrollView {
                                             Text { Layout.fillWidth: true; text: eventCard.modelData.title || "已确认变化"; color: AppTheme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
                                             Text { Layout.fillWidth: true; text: eventCard.modelData.note || "已确认变化"; color: AppTheme.muted; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
-                                        TapHandler { onTapped: AppController.openEventSource(eventCard.modelData.chapterId, eventCard.modelData.id) }
+                                        TapHandler { onTapped: UiState.openEventSource(eventCard.modelData.chapterId, eventCard.modelData.id) }
                                     }
                                 }
                             }

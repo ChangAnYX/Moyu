@@ -10,35 +10,17 @@ class WritingController final : public IController
 {
     Q_OBJECT
 public:
+    static void registerEntity(GenericRepository &repo);
+
     explicit WritingController(ApplicationRuntime &runtime, QObject *parent = nullptr);
     ~WritingController() override;
 
-    Q_INVOKABLE QVariantMap chapters(const QString &projectId, bool includeArchived = false);
-    Q_INVOKABLE QVariantMap chapter(const QString &chapterId);
-    Q_INVOKABLE QVariantMap createChapter(const QVariantMap &fields);
-    Q_INVOKABLE QVariantMap updateChapter(const QVariantMap &record);
-    Q_INVOKABLE QVariantMap setChapterArchived(const QString &chapterId, bool archived);
     Q_INVOKABLE QVariantMap deleteChapter(const QString &chapterId);
 
-    Q_INVOKABLE QVariantMap scenes(const QString &chapterId, bool includeArchived = false);
-    Q_INVOKABLE QVariantMap scene(const QString &sceneId);
-    Q_INVOKABLE QVariantMap createScene(const QVariantMap &fields);
-    Q_INVOKABLE QVariantMap updateScene(const QVariantMap &record);
-    Q_INVOKABLE QVariantMap setSceneArchived(const QString &sceneId, bool archived);
     Q_INVOKABLE QVariantMap deleteScene(const QString &sceneId);
 
-    Q_INVOKABLE QVariantMap beats(const QString &sceneId, bool includeArchived = false);
-    Q_INVOKABLE QVariantMap beat(const QString &beatId);
-    Q_INVOKABLE QVariantMap createBeat(const QVariantMap &fields);
-    Q_INVOKABLE QVariantMap updateBeat(const QVariantMap &record);
-    Q_INVOKABLE QVariantMap setBeatArchived(const QString &beatId, bool archived);
     Q_INVOKABLE QVariantMap deleteBeat(const QString &beatId);
 
-    Q_INVOKABLE QVariantMap interactions(const QString &sceneId, bool includeArchived = false);
-    Q_INVOKABLE QVariantMap interaction(const QString &interactionId);
-    Q_INVOKABLE QVariantMap createInteraction(const QVariantMap &fields);
-    Q_INVOKABLE QVariantMap updateInteraction(const QVariantMap &record);
-    Q_INVOKABLE QVariantMap setInteractionArchived(const QString &interactionId, bool archived);
     Q_INVOKABLE QVariantMap deleteInteraction(const QString &interactionId);
 
     Q_INVOKABLE QVariantMap chapterCast(const QString &chapterId);

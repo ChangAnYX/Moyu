@@ -6,6 +6,7 @@
 #include <optional>
 
 class SqliteConnection;
+class VersionController;
 
 struct VersionComparison {
     QString left_id;
@@ -20,12 +21,6 @@ class VersionRepository final
 {
 public:
     VersionRepository();
-    QVector<moyu_generated::ChapterVersion> versions(const QString &chapter_id);
-    std::optional<moyu_generated::ChapterVersion> version(const QString &version_id);
-    std::optional<moyu_generated::ChapterVersion> createVersion(moyu_generated::ChapterVersion value);
-    bool updateVersion(const moyu_generated::ChapterVersion &value);
-    bool deleteVersion(const QString &version_id);
-
     // 从当前章节正文创建快照，字数与时间字段由仓储生成。
     std::optional<moyu_generated::ChapterVersion> createSnapshot(
         const QString &chapter_id, const QString &label, const QString &kind);
@@ -35,5 +30,8 @@ public:
     bool restoreVersion(const QString &version_id);
 
 private:
+    friend class VersionController;
+    std::optional<moyu_generated::ChapterVersion> version(const QString &version_id);
+    std::optional<moyu_generated::ChapterVersion> createVersion(moyu_generated::ChapterVersion value);
     SqliteConnection &m_connection;
 };

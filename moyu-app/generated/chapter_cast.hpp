@@ -13,8 +13,6 @@ struct ChapterCast {
     qint64 sort_order{}; // 名单显示顺序
     qint64 created_at_ms{}; // 加入章节名单的时间
     qint64 updated_at_ms{}; // 名单记录最后修改时间
-    bool is_archive{}; // 是否归档；true 为已归档，false 为正常使用
-    std::optional<qint64> archived_at_ms; // 最近一次归档时间；未归档时为空
 
     static ChapterCast fromVarMap(const QVariantMap& map)
     {
@@ -25,8 +23,6 @@ struct ChapterCast {
         result.sort_order = mapping::mapRequired<qint64>(map, QStringLiteral("sort_order"), "chapter_cast.sort_order");
         result.created_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("created_at_ms"), "chapter_cast.created_at_ms");
         result.updated_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("updated_at_ms"), "chapter_cast.updated_at_ms");
-        result.is_archive = mapping::mapRequired<bool>(map, QStringLiteral("is_archive"), "chapter_cast.is_archive");
-        result.archived_at_ms = mapping::mapNullable<qint64>(map, QStringLiteral("archived_at_ms"), "chapter_cast.archived_at_ms");
         return result;
     }
 
@@ -39,8 +35,6 @@ struct ChapterCast {
         map.insert(QStringLiteral("sort_order"), mapping::mapOutput(sort_order));
         map.insert(QStringLiteral("created_at_ms"), mapping::mapOutput(created_at_ms));
         map.insert(QStringLiteral("updated_at_ms"), mapping::mapOutput(updated_at_ms));
-        map.insert(QStringLiteral("is_archive"), mapping::mapOutput(is_archive));
-        map.insert(QStringLiteral("archived_at_ms"), archived_at_ms ? mapping::mapOutput(*archived_at_ms) : QVariant{});
         return map;
     }
 };
@@ -55,8 +49,6 @@ inline ChapterCast chapterCastFromRecord(const QSqlRecord& record)
     result.sort_order = required<qint64>(record, QStringLiteral("sort_order"), "chapter_cast.sort_order");
     result.created_at_ms = required<qint64>(record, QStringLiteral("created_at_ms"), "chapter_cast.created_at_ms");
     result.updated_at_ms = required<qint64>(record, QStringLiteral("updated_at_ms"), "chapter_cast.updated_at_ms");
-    result.is_archive = required<bool>(record, QStringLiteral("is_archive"), "chapter_cast.is_archive");
-    result.archived_at_ms = nullable<qint64>(record, QStringLiteral("archived_at_ms"), "chapter_cast.archived_at_ms");
     return result;
 }
 } // namespace mapping

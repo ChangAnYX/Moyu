@@ -63,7 +63,7 @@ Rectangle {
         }
         if (welcomeVisible && id.startsWith("nav."))
             workspaceRequested();
-        WorkspaceCommands.executeCommand(id);
+        UiCommands.executeCommand(id);
         commandPopup.close();
     }
 
@@ -136,8 +136,8 @@ Rectangle {
             iconSize: 16
             iconName: "chevronLeftMed"
             hint: qsTr("返回")
-            enabled: !root.welcomeVisible && !root.inboxVisible && WorkspaceCommands.canGoBack
-            onClicked: WorkspaceCommands.goBack()
+            enabled: !root.welcomeVisible && !root.inboxVisible && UiCommands.canGoBack
+            onClicked: UiCommands.goBack()
             background: Rectangle {
                 radius: 5
                 color: backButton.down || backButton.hovered ? AppTheme.panelHover
@@ -173,14 +173,14 @@ Rectangle {
                 placeholderTextColor: AppTheme.muted
                 placeholderText: root.inboxVisible ? qsTr("灵感收件箱  ·  搜索命令")
                                  : root.welcomeVisible ? qsTr("欢迎页  ·  搜索命令")
-                                 : AppController.module === "ideas" ? "全局收件箱  ·  灵感"
-                                 : AppController.projectTitle + "  ·  " + AppController.moduleTitle
+                                 : UiState.module === "ideas" ? "全局收件箱  ·  灵感"
+                                 : UiState.projectTitle + "  ·  " + UiState.moduleTitle
                 font.pixelSize: 12
                 selectByMouse: true
                 background: Item {}
                 onActiveFocusChanged: if (activeFocus) commandPopup.open()
                 onTextEdited: {
-                    WorkspaceCommands.setQuery(text);
+                    UiCommands.setQuery(text);
                     commandPopup.open();
                 }
                 Keys.onDownPressed: commandPopup.moveSelection(1)
@@ -215,10 +215,10 @@ Rectangle {
         TitleActionButton {
             objectName: "toggleAi"
             iconName: "chatSparkle"
-            hint: AppController.aiVisible ? qsTr("收起 AI 协作台") : qsTr("打开 AI 协作台")
-            selected: AppController.aiVisible
+            hint: UiState.aiVisible ? qsTr("收起 AI 协作台") : qsTr("打开 AI 协作台")
+            selected: UiState.aiVisible
             visible: !root.welcomeVisible && !root.inboxVisible
-            onClicked: WorkspaceCommands.executeCommand("layout.ai")
+            onClicked: UiCommands.executeCommand("layout.ai")
         }
         TitleActionButton {
             objectName: "windowMinimizeButton"
@@ -266,14 +266,14 @@ Rectangle {
         DK.MenuSeparator { }
         DK.MenuItem { text: qsTr("切换作品"); enabled: false }
         Repeater {
-            model: AppController.projects()
+            model: UiState.projects()
             delegate: DK.MenuItem {
                 required property string itemId
                 required property string title
                 objectName: "titleSwitchProject-" + itemId
                 text: title
                 checkable: true
-                checked: itemId === AppController.currentProjectId
+                checked: itemId === UiState.currentProjectId
                 onTriggered: root.projectSelected(itemId)
             }
         }
@@ -303,13 +303,13 @@ Rectangle {
         DK.MenuItem {
             text: qsTr("侧边栏")
             checkable: true
-            checked: AppController.railVisible
+            checked: UiState.railVisible
             onTriggered: root.activateCommand("layout.sidebar")
         }
         DK.MenuItem {
             text: qsTr("AI 协作台")
             checkable: true
-            checked: AppController.aiVisible
+            checked: UiState.aiVisible
             onTriggered: root.activateCommand("layout.ai")
         }
         DK.MenuSeparator { }
@@ -328,16 +328,16 @@ Rectangle {
         y: root.height + 4
         width: commandBox.width
         height: Math.min(360, Math.max(52, count * 44 + 12))
-        model: WorkspaceCommands.results
+        model: UiCommands.results
         onActivated: entry => root.activateCommand(entry.id)
         onClosed: {
             commandField.text = "";
-            WorkspaceCommands.setQuery("");
+            UiCommands.setQuery("");
         }
     }
 
     Connections {
-        target: WorkspaceCommands
+        target: UiCommands
         function onResultsChanged(): void { commandPopup.currentIndex = 0; }
     }
     Shortcut {

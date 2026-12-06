@@ -10,14 +10,11 @@ class VersionController final : public IController
 {
     Q_OBJECT
 public:
+    static void registerEntity(GenericRepository &repo);
+
     explicit VersionController(ApplicationRuntime &runtime, QObject *parent = nullptr);
     ~VersionController() override;
 
-    Q_INVOKABLE QVariantMap versions(const QString &chapterId);
-    Q_INVOKABLE QVariantMap version(const QString &versionId);
-    Q_INVOKABLE QVariantMap createVersion(const QVariantMap &fields);
-    Q_INVOKABLE QVariantMap updateVersion(const QVariantMap &record);
-    Q_INVOKABLE QVariantMap deleteVersion(const QString &versionId);
     Q_INVOKABLE QVariantMap createSnapshot(const QString &chapterId, const QString &label,
                                            const QString &kind);
     Q_INVOKABLE QVariantMap compareVersions(const QString &leftId, const QString &rightId);

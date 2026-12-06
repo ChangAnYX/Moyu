@@ -8,18 +8,18 @@ Item {
     id: root
     enum ReferenceView { ReferencesCollapsed, ReferencesExpanded }
     objectName: "outlineScenePane"
-    readonly property int revision: AppController.storyRevision
+    readonly property int revision: UiState.storyRevision
     property string chapterId: ""
     signal recordChange(string sceneId, string beatId)
     signal openChange(string eventId)
-    property var scenes: revision >= 0 ? AppController.scenesForChapter(chapterId) : []
+    property var scenes: revision >= 0 ? UiState.scenesForChapter(chapterId) : []
     property string selectedSceneId: ""
     readonly property var scene: scenes.find(item => item.id === selectedSceneId) || null
     readonly property var characters: revision >= 0 && scene
-        ? AppController.sceneCastChoices(chapterId, selectedSceneId) : []
-    readonly property var relations: revision >= 0 ? AppController.relationTypes() : []
+        ? UiState.sceneCastChoices(chapterId, selectedSceneId) : []
+    readonly property var relations: revision >= 0 ? UiState.relationTypes() : []
     readonly property var chapterEvents: revision >= 0 && chapterId
-        ? AppController.storyEvents().filter(event => event.chapterId === chapterId) : []
+        ? UiState.storyEvents().filter(event => event.chapterId === chapterId) : []
     readonly property var sceneEvents: scene
         ? chapterEvents.filter(event => event.sceneId === selectedSceneId) : []
     readonly property var sceneEventCounts: {
@@ -109,7 +109,7 @@ Item {
                 enabled: !!root.chapterId
                 implicitHeight: 30
                 Layout.leftMargin: 20
-                onClicked: root.selectedSceneId = AppController.addScene(root.chapterId)
+                onClicked: root.selectedSceneId = UiState.addScene(root.chapterId)
             }
         }
         DK.ScrollView {
@@ -144,7 +144,7 @@ Item {
                     CompactButton {
                         visible: !!root.scene
                         text: qsTr("移除");
-                        onClicked: AppController.removeScene(root.chapterId, root.selectedSceneId)
+                        onClicked: UiState.removeScene(root.chapterId, root.selectedSceneId)
                     }
                 }
                 FieldSingleLine {
@@ -153,7 +153,7 @@ Item {
                     label: "场景标题 / 地点 / 时间"
                     value: root.scene ? root.scene.title || "" : ""
                     dense: true; fieldHeight: 36
-                    onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "title", text)
+                    onEdited: UiState.updateSceneField(root.chapterId, root.selectedSceneId, "title", text)
                 }
                 FieldMultiLine {
                     visible: !!root.scene
@@ -161,7 +161,7 @@ Item {
                     label: "本场内容"
                     value: root.scene ? root.scene.summary || "" : ""
                     dense: true; fieldHeight: 72
-                    onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "summary", text)
+                    onEdited: UiState.updateSceneField(root.chapterId, root.selectedSceneId, "summary", text)
                 }
                 Text { visible: !!root.scene; text: qsTr("本场登场人物"); color: AppTheme.muted; font.pixelSize: 11; font.bold: true }
                 Flow {
@@ -181,7 +181,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: parent.modelData.title + (parent.modelData.type === "npc" ? " · 临时" : "")
                                 checked: !!root.scene && (root.scene.castIds || []).includes(parent.modelData.id)
-                                onToggled: AppController.toggleSceneCast(root.chapterId, root.selectedSceneId, parent.modelData.id, checked)
+                                onToggled: UiState.toggleSceneCast(root.chapterId, root.selectedSceneId, parent.modelData.id, checked)
                             }
                         }
                     }
@@ -209,15 +209,15 @@ Item {
                         QQC.TextField {
                             Layout.fillWidth: true
                             text: modelData.text || ""
-                            onTextEdited: AppController.updateBeat(root.chapterId, root.selectedSceneId, modelData.id, text)
+                            onTextEdited: UiState.updateBeat(root.chapterId, root.selectedSceneId, modelData.id, text)
                         }
                         CompactButton { text: qsTr("记变化"); onClicked: root.recordChange(root.selectedSceneId, modelData.id) }
-                        CompactButton { iconName: "up"; Layout.preferredWidth: 28; enabled: index > 0; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
-                        CompactButton { iconName: "down"; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: AppController.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
-                        CompactButton { iconName: "cancel"; onClicked: AppController.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
+                        CompactButton { iconName: "up"; Layout.preferredWidth: 28; enabled: index > 0; onClicked: UiState.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
+                        CompactButton { iconName: "down"; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: UiState.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
+                        CompactButton { iconName: "cancel"; onClicked: UiState.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
                     }
                 }
-                CompactButton { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); onClicked: AppController.addBeat(root.chapterId, root.selectedSceneId) }
+                CompactButton { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); onClicked: UiState.addBeat(root.chapterId, root.selectedSceneId) }
                 Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                 ColumnLayout {
                     visible: !!root.scene
@@ -252,13 +252,13 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text { Layout.fillWidth: true; text: qsTr("互动 ") + (interactionRow.index + 1); color: AppTheme.text; font.pixelSize: 10; font.bold: true }
-                                CompactButton { text: qsTr("移除"); onClicked: AppController.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
+                                CompactButton { text: qsTr("移除"); onClicked: UiState.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
                             }
                             QQC.TextField {
                                 Layout.fillWidth: true
                                 text: interactionRow.modelData.summary || ""
                                 placeholderText: qsTr("这次互动如何推进情节或呈现关系？")
-                                onTextEdited: AppController.updateInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id, text)
+                                onTextEdited: UiState.updateInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id, text)
                             }
                             RowLayout {
                                 DK.Icon {
@@ -294,7 +294,7 @@ Item {
                                             required property var modelData
                                             text: (modelData.fromName || "?") + " · " + (modelData.toName || "?") + " · " + (modelData.label || "关系")
                                             checked: (interactionRow.modelData.relationIds || []).includes(modelData.id)
-                                            onToggled: AppController.toggleInteractionRelation(root.chapterId, root.selectedSceneId,
+                                            onToggled: UiState.toggleInteractionRelation(root.chapterId, root.selectedSceneId,
                                                                                                   interactionRow.modelData.id, modelData.id, checked)
                                         }
                                     }
@@ -306,7 +306,7 @@ Item {
                 CompactButton {
                     visible: !!root.scene
                     iconName: "add"; text: qsTr("添加互动");
-                    onClicked: AppController.addInteraction(root.chapterId, root.selectedSceneId)
+                    onClicked: UiState.addInteraction(root.chapterId, root.selectedSceneId)
                 }
                 Text {
                     visible: !!root.scene
@@ -321,21 +321,21 @@ Item {
                     Layout.fillWidth: true; label: "情绪方向"
                     value: root.scene ? root.scene.emotion || "" : ""
                     fieldHeight: 65
-                    onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "emotion", text)
+                    onEdited: UiState.updateSceneField(root.chapterId, root.selectedSceneId, "emotion", text)
                 }
                 FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "对话方向"
                     value: root.scene ? root.scene.dialogue || "" : ""
                     fieldHeight: 65
-                    onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "dialogue", text)
+                    onEdited: UiState.updateSceneField(root.chapterId, root.selectedSceneId, "dialogue", text)
                 }
                 FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "写作重点"
                     value: root.scene ? root.scene.focus || "" : ""
                     fieldHeight: 65
-                    onEdited: AppController.updateSceneField(root.chapterId, root.selectedSceneId, "focus", text)
+                    onEdited: UiState.updateSceneField(root.chapterId, root.selectedSceneId, "focus", text)
                 }
                 RowLayout {
                     visible: !!root.scene

@@ -36,13 +36,6 @@ bool TimelineRepository::validLocation(
     return true;
 }
 
-QVector<ChangeProposal> TimelineRepository::proposals(const QString &chapter_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM change_proposals WHERE chapter_id=? %1 ORDER BY created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {chapter_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::changeProposalFromRecord);
-}
 
 std::optional<ChangeProposal> TimelineRepository::proposal(const QString &proposal_id)
 {
@@ -53,69 +46,10 @@ std::optional<ChangeProposal> TimelineRepository::proposal(const QString &propos
     return rows.first();
 }
 
-std::optional<ChangeProposal> TimelineRepository::createProposal(ChangeProposal value)
-{
-    if (value.title.trimmed().isEmpty()
-        || !validLocation(value.chapter_id, value.scene_id, value.beat_id)) return std::nullopt;
-    auto parent = m_connection.query(QStringLiteral("SELECT project_id FROM chapters WHERE id=? LIMIT 1"),
-                                     {value.chapter_id});
-    if (!parent.next()) return std::nullopt;
-    value.project_id = parent.value(0).toString();
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO change_proposals (id,project_id,chapter_id,scene_id,beat_id,title,"
-        "note,effects_json,created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.chapter_id,
-         value.scene_id ? QVariant(*value.scene_id) : QVariant{},
-         value.beat_id ? QVariant(*value.beat_id) : QVariant{},
-         value.title, value.note, value.effects_json, value.created_at_ms, value.updated_at_ms}))
-        return std::nullopt;
-    return proposal(value.id);
-}
 
-bool TimelineRepository::updateProposal(const ChangeProposal &value)
-{
-    const auto old = proposal(value.id);
-    if (!old || value.title.trimmed().isEmpty()
-        || !validLocation(old->chapter_id, value.scene_id, value.beat_id)) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE change_proposals SET scene_id=?,beat_id=?,title=?,note=?,effects_json=?,"
-        "updated_at_ms=? WHERE id=?"),
-        {value.scene_id ? QVariant(*value.scene_id) : QVariant{},
-         value.beat_id ? QVariant(*value.beat_id) : QVariant{},
-         value.title, value.note, value.effects_json,
-         QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool TimelineRepository::setProposalArchived(const QString &proposal_id, bool archived)
-{
-    const auto old = proposal(proposal_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE change_proposals SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, proposal_id});
-}
 
-bool TimelineRepository::deleteProposal(const QString &proposal_id)
-{
-    if (!proposal(proposal_id)) return false;
-    return m_connection.execute(QStringLiteral("DELETE FROM change_proposals WHERE id=?"), {proposal_id});
-}
 
-QVector<StoryEvent> TimelineRepository::events(const QString &chapter_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM story_events WHERE chapter_id=? %1 "
-        "ORDER BY event_order,created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {chapter_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::storyEventFromRecord);
-}
 
 std::optional<StoryEvent> TimelineRepository::event(const QString &event_id)
 {
@@ -150,19 +84,6 @@ std::optional<StoryEvent> TimelineRepository::createEvent(StoryEvent value)
     return event(value.id);
 }
 
-bool TimelineRepository::updateEvent(const StoryEvent &value)
-{
-    const auto old = event(value.id);
-    if (!old || value.title.trimmed().isEmpty()
-        || !validLocation(old->chapter_id, value.scene_id, value.beat_id)) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE story_events SET scene_id=?,beat_id=?,event_order=?,title=?,note=?,"
-        "updated_at_ms=? WHERE id=?"),
-        {value.scene_id ? QVariant(*value.scene_id) : QVariant{},
-         value.beat_id ? QVariant(*value.beat_id) : QVariant{},
-         value.event_order, value.title, value.note,
-         QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
 bool TimelineRepository::setEventArchived(const QString &event_id, bool archived)
 {

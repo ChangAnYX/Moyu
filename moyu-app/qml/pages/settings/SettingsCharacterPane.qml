@@ -8,15 +8,15 @@ Item {
     id: root
     objectName: "settingsCharacterPane"
     enum View { Initial, Progression }
-    readonly property var selectedCharacter: AppController.storyRevision >= 0
-        ? AppController.characterById(AppController.selectedCharacterId) : ({})
+    readonly property var selectedCharacter: UiState.storyRevision >= 0
+        ? UiState.characterById(UiState.selectedCharacterId) : ({})
     property int viewIndex: SettingsCharacterPane.Initial
     property var progressionRequest: ({ characterId: "", revision: -1 })
     signal viewRequested(int view)
     function refreshProgression(): void {
         if (viewIndex !== SettingsCharacterPane.Progression) return
-        const characterId = AppController.selectedCharacterId
-        const revision = AppController.storyRevision
+        const characterId = UiState.selectedCharacterId
+        const revision = UiState.storyRevision
         if (progressionRequest.characterId === characterId && progressionRequest.revision === revision)
             return
         progressionRequest = { characterId: characterId, revision: revision }
@@ -38,10 +38,10 @@ Item {
     Layout.fillHeight: true
 
     readonly property int pendingCount: {
-        const revision = AppController.storyRevision
+        const revision = UiState.storyRevision
         let count = 0
-        for (let index = 0; index < AppController.chapterCount; ++index)
-            count += AppController.changeProposals(AppController.chapterAt(index).id).length
+        for (let index = 0; index < UiState.chapterCount; ++index)
+            count += UiState.changeProposals(UiState.chapterAt(index).id).length
         return count
     }
 
@@ -79,7 +79,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 39
                     placeholderText: qsTr("搜索姓名、身份或标签")
-                    onTextChanged: AppController.setCharacterSearch(text)
+                    onTextChanged: UiState.setCharacterSearch(text)
                 }
                 ListView {
                     id: characterList
@@ -88,7 +88,7 @@ Item {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 4
-                    model: AppController.filteredCharacters()
+                    model: UiState.filteredCharacters()
                     delegate: Rectangle {
                         id: characterRow
                         objectName: "characterRow-" + itemId
@@ -100,9 +100,9 @@ Item {
                         width: characterList.width
                         height: 48
                         radius: 5
-                        color: itemId === AppController.selectedCharacterId ? "#354b4a"
+                        color: itemId === UiState.selectedCharacterId ? "#354b4a"
                               : characterMouse.containsMouse ? "#314047" : "transparent"
-                        border.color: itemId === AppController.selectedCharacterId ? "#779f9e" : "transparent"
+                        border.color: itemId === UiState.selectedCharacterId ? "#779f9e" : "transparent"
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 7
@@ -146,7 +146,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: AppController.selectedCharacterId = characterRow.itemId
+                            onClicked: UiState.selectedCharacterId = characterRow.itemId
                         }
                     }
                 }
@@ -283,8 +283,8 @@ Item {
                                         iconName: "chevronRight"
                                         iconOnRight: true
                                         text: qsTr("查看关系图")
-                                        enabled: AppController.selectedCharacterId !== ""
-                                        onClicked: root.relationshipRequested(AppController.selectedCharacterId)
+                                        enabled: UiState.selectedCharacterId !== ""
+                                        onClicked: root.relationshipRequested(UiState.selectedCharacterId)
                                     }
                                 }
 
@@ -307,22 +307,22 @@ Item {
                                 FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "姓名"; value: root.selectedCharacter.title || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "name", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "name", text)
                                 }
                                 FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "角色类型"; value: root.selectedCharacter.role || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "role", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "role", text)
                                 }
                                 FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "人物标签"; value: root.selectedCharacter.tags || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "tags", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "tags", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "实际身份"; value: root.selectedCharacter.identity || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "identity", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "identity", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
@@ -336,27 +336,27 @@ Item {
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "容貌"; value: root.selectedCharacter.appearance || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "appearance", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "appearance", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "身材 / 体态"; value: root.selectedCharacter.physique || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "physique", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "physique", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "性格"; value: root.selectedCharacter.personality || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "personality", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "personality", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "习惯 / 行为"; value: root.selectedCharacter.habits || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "habits", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "habits", text)
                                 }
                                 FieldMultiLine {
                                     Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "语言风格"; value: root.selectedCharacter.speech || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "speech", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "speech", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
@@ -370,12 +370,12 @@ Item {
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "背景经历"; value: root.selectedCharacter.background || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "background", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "background", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "能力 / 特长"; value: root.selectedCharacter.ability || ""
-                                    onEdited: AppController.updateCharacterField(AppController.selectedCharacterId, "ability", text)
+                                    onEdited: UiState.updateCharacterField(UiState.selectedCharacterId, "ability", text)
                                 }
                             }
                         }
@@ -385,7 +385,7 @@ Item {
         }
     }
     Connections {
-        target: AppController
+        target: UiState
         function onSelectedCharacterChanged(): void {
             root.refreshProgression()
         }

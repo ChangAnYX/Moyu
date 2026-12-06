@@ -15,8 +15,6 @@ struct IdeaUsage {
     qint64 used_at_ms{}; // 实际采用时间
     qint64 created_at_ms{}; // 采用记录创建时间
     qint64 updated_at_ms{}; // 采用记录最后修改时间
-    bool is_archive{}; // 是否归档；true 为已归档，false 为正常使用
-    std::optional<qint64> archived_at_ms; // 最近一次归档时间；未归档时为空
 
     static IdeaUsage fromVarMap(const QVariantMap& map)
     {
@@ -29,8 +27,6 @@ struct IdeaUsage {
         result.used_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("used_at_ms"), "idea_usages.used_at_ms");
         result.created_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("created_at_ms"), "idea_usages.created_at_ms");
         result.updated_at_ms = mapping::mapRequired<qint64>(map, QStringLiteral("updated_at_ms"), "idea_usages.updated_at_ms");
-        result.is_archive = mapping::mapRequired<bool>(map, QStringLiteral("is_archive"), "idea_usages.is_archive");
-        result.archived_at_ms = mapping::mapNullable<qint64>(map, QStringLiteral("archived_at_ms"), "idea_usages.archived_at_ms");
         return result;
     }
 
@@ -45,8 +41,6 @@ struct IdeaUsage {
         map.insert(QStringLiteral("used_at_ms"), mapping::mapOutput(used_at_ms));
         map.insert(QStringLiteral("created_at_ms"), mapping::mapOutput(created_at_ms));
         map.insert(QStringLiteral("updated_at_ms"), mapping::mapOutput(updated_at_ms));
-        map.insert(QStringLiteral("is_archive"), mapping::mapOutput(is_archive));
-        map.insert(QStringLiteral("archived_at_ms"), archived_at_ms ? mapping::mapOutput(*archived_at_ms) : QVariant{});
         return map;
     }
 };
@@ -63,8 +57,6 @@ inline IdeaUsage ideaUsageFromRecord(const QSqlRecord& record)
     result.used_at_ms = required<qint64>(record, QStringLiteral("used_at_ms"), "idea_usages.used_at_ms");
     result.created_at_ms = required<qint64>(record, QStringLiteral("created_at_ms"), "idea_usages.created_at_ms");
     result.updated_at_ms = required<qint64>(record, QStringLiteral("updated_at_ms"), "idea_usages.updated_at_ms");
-    result.is_archive = required<bool>(record, QStringLiteral("is_archive"), "idea_usages.is_archive");
-    result.archived_at_ms = nullable<qint64>(record, QStringLiteral("archived_at_ms"), "idea_usages.archived_at_ms");
     return result;
 }
 } // namespace mapping

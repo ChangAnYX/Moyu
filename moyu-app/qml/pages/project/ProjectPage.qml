@@ -29,7 +29,7 @@ Item {
                 eyebrow: "WORKFLOW / 01"
                 title: "项目"
                 description: root.viewIndex === ProjectPage.Overview ? qsTr("作品信息与创作进展都在这里。")
-                             : qsTr("%1 · 看板直接读取已有创作数据，无需另建情节线。").arg(AppController.projectTitle)
+                             : qsTr("%1 · 看板直接读取已有创作数据，无需另建情节线。").arg(UiState.projectTitle)
             }
             Item {
                 Layout.fillWidth: true
@@ -40,7 +40,7 @@ Item {
                 Layout.alignment: Qt.AlignBottom
                 iconName: "add"
                 text: qsTr("新建项目")
-                onClicked: AppController.requestForm("project", "")
+                onClicked: UiState.requestForm("project", "")
             }
             DK.Button {
                 visible: root.viewIndex === ProjectPage.Overview
@@ -49,7 +49,7 @@ Item {
                 iconOnRight: true
                 text: qsTr("继续写作")
                 primary: true
-                onClicked: AppController.continueWriting()
+                onClicked: UiState.continueWriting()
             }
             DK.Button {
                 visible: root.viewIndex === ProjectPage.Dashboard
@@ -57,7 +57,7 @@ Item {
                 iconName: "chevronRight"
                 iconOnRight: true
                 text: qsTr("查看大纲")
-                onClicked: AppController.module = "outline"
+                onClicked: UiState.module = "outline"
             }
         }
         DK.UnderlineTabBar {
@@ -125,13 +125,13 @@ Item {
                         }
                     }
                     Text {
-                        text: AppController.projectTitle
+                        text: UiState.projectTitle
                         color: AppTheme.text
                         font.pixelSize: 26
                         font.bold: true
                     }
                     Text {
-                        text: AppController.projectSynopsis
+                        text: UiState.projectSynopsis
                         color: AppTheme.muted
                         font.pixelSize: 12
                         wrapMode: Text.Wrap
@@ -142,7 +142,7 @@ Item {
                     RowLayout {
                         spacing: 8
                         Repeater {
-                            model: [AppController.projectGenre, AppController.projectPov]
+                            model: [UiState.projectGenre, UiState.projectPov]
                             delegate: DK.Chip {
                                 required property string modelData
                                 height: 25
@@ -168,28 +168,28 @@ Item {
                     model: [
                         {
                             label: qsTr("正文累计"),
-                            value: AppController.totalWords.toLocaleString(),
+                            value: UiState.totalWords.toLocaleString(),
                             unit: qsTr("字"),
                             iconName: "edit",
                             tone: AppTheme.blue
                         },
                         {
                             label: qsTr("章节大纲"),
-                            value: AppController.chapterCount,
+                            value: UiState.chapterCount,
                             unit: qsTr("章"),
                             iconName: "document",
                             tone: AppTheme.mint
                         },
                         {
                             label: qsTr("人物档案"),
-                            value: AppController.characterCount,
+                            value: UiState.characterCount,
                             unit: qsTr("人"),
                             iconName: "contact",
                             tone: AppTheme.violet
                         },
                         {
                             label: qsTr("世界设定"),
-                            value: AppController.loreCount,
+                            value: UiState.loreCount,
                             unit: qsTr("条"),
                             iconName: "globe",
                             tone: AppTheme.amber
@@ -288,55 +288,55 @@ Item {
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "书名"
-                            value: AppController.projectTitle
+                            value: UiState.projectTitle
                             placeholder: "例如：星海遗孤"
-                            onEdited: AppController.setProjectField("title", text)
+                            onEdited: UiState.setProjectField("title", text)
                         }
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "类型"
-                            value: AppController.projectGenre
+                            value: UiState.projectGenre
                             placeholder: "例如：科幻悬疑"
-                            onEdited: AppController.setProjectField("genre", text)
+                            onEdited: UiState.setProjectField("genre", text)
                         }
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "题材 / 核心议题"
-                            value: AppController.projectTheme
+                            value: UiState.projectTheme
                             placeholder: "故事想讨论什么？"
-                            onEdited: AppController.setProjectField("theme", text)
+                            onEdited: UiState.setProjectField("theme", text)
                         }
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "叙事视角"
-                            value: AppController.projectPov
+                            value: UiState.projectPov
                             placeholder: "人称、视角与信息边界"
-                            onEdited: AppController.setProjectField("pov", text)
+                            onEdited: UiState.setProjectField("pov", text)
                         }
                         FieldMultiLine {
                             Layout.fillWidth: true
                             label: "默认文风"
-                            value: AppController.projectStyle
+                            value: UiState.projectStyle
                             placeholder: "节奏、句式、意象与表达习惯"
                             fieldHeight: 72
-                            onEdited: AppController.setProjectField("style", text)
+                            onEdited: UiState.setProjectField("style", text)
                         }
                         FieldMultiLine {
                             Layout.fillWidth: true
                             label: "作品简介"
-                            value: AppController.projectSynopsis
+                            value: UiState.projectSynopsis
                             placeholder: "一句话梗概或完整简介"
                             fieldHeight: 72
-                            onEdited: AppController.setProjectField("synopsis", text)
+                            onEdited: UiState.setProjectField("synopsis", text)
                         }
                         FieldMultiLine {
                             Layout.columnSpan: 2
                             Layout.fillWidth: true
                             label: "AI 创作规则"
-                            value: AppController.projectRules
+                            value: UiState.projectRules
                             placeholder: "AI 仅提供候选；重要设定不得擅自改写"
                             fieldHeight: 72
-                            onEdited: AppController.setProjectField("rules", text)
+                            onEdited: UiState.setProjectField("rules", text)
                         }
                     }
                 }

@@ -28,61 +28,8 @@ std::optional<Persona> StoryRepository::persona(const QString &persona_id)
     return rows.first();
 }
 
-std::optional<Persona> StoryRepository::createPersona(Persona value)
-{
-    if (value.project_id.isEmpty() || value.profile_kind.isEmpty()
-        || value.name.trimmed().isEmpty()) return std::nullopt;
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (value.initial_knowledge_json.isEmpty()) value.initial_knowledge_json = QStringLiteral("{}");
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO personas (id,project_id,profile_kind,name,role,summary_text,intro,"
-        "identity_text,tags_text,appearance,physique,personality,background,ability,habits,"
-        "speech,color,initial_display_name,initial_stage,initial_state,"
-        "initial_reader_knowledge,initial_disguise,initial_knowledge_json,"
-        "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.profile_kind, value.name, value.role,
-         value.summary_text, value.intro, value.identity_text, value.tags_text,
-         value.appearance, value.physique, value.personality, value.background,
-         value.ability, value.habits, value.speech, value.color,
-         value.initial_display_name, value.initial_stage, value.initial_state,
-         value.initial_reader_knowledge, value.initial_disguise ? 1 : 0,
-         value.initial_knowledge_json, value.created_at_ms, value.updated_at_ms}))
-        return std::nullopt;
-    return persona(value.id);
-}
 
-bool StoryRepository::updatePersona(const Persona &value)
-{
-    const auto old = persona(value.id);
-    if (!old || value.profile_kind.isEmpty() || value.name.trimmed().isEmpty()) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE personas SET profile_kind=?,name=?,role=?,summary_text=?,intro=?,"
-        "identity_text=?,tags_text=?,appearance=?,physique=?,personality=?,background=?,"
-        "ability=?,habits=?,speech=?,color=?,initial_display_name=?,initial_stage=?,"
-        "initial_state=?,initial_reader_knowledge=?,initial_disguise=?,"
-        "initial_knowledge_json=?,updated_at_ms=? WHERE id=?"),
-        {value.profile_kind, value.name, value.role, value.summary_text, value.intro,
-         value.identity_text, value.tags_text, value.appearance, value.physique,
-         value.personality, value.background, value.ability, value.habits, value.speech,
-         value.color, value.initial_display_name, value.initial_stage, value.initial_state,
-         value.initial_reader_knowledge, value.initial_disguise ? 1 : 0,
-         value.initial_knowledge_json, QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool StoryRepository::setPersonaArchived(const QString &persona_id, bool archived)
-{
-    const auto old = persona(persona_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE personas SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, persona_id});
-}
 
 QVector<LoreEntry> StoryRepository::loreEntries(const QString &project_id, bool include_archived)
 {
@@ -101,55 +48,9 @@ std::optional<LoreEntry> StoryRepository::loreEntry(const QString &lore_id)
     return rows.first();
 }
 
-std::optional<LoreEntry> StoryRepository::createLoreEntry(LoreEntry value)
-{
-    if (value.project_id.isEmpty() || value.name.trimmed().isEmpty()) return std::nullopt;
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO lore_entries (id,project_id,name,category,initial_state,description,"
-        "rule_text,limits_text,examples,author_notes,connections_text,icon,"
-        "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.name, value.category, value.initial_state,
-         value.description, value.rule_text, value.limits_text, value.examples,
-         value.author_notes, value.connections_text, value.icon,
-         value.created_at_ms, value.updated_at_ms})) return std::nullopt;
-    return loreEntry(value.id);
-}
 
-bool StoryRepository::updateLoreEntry(const LoreEntry &value)
-{
-    if (!loreEntry(value.id) || value.name.trimmed().isEmpty()) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE lore_entries SET name=?,category=?,initial_state=?,description=?,"
-        "rule_text=?,limits_text=?,examples=?,author_notes=?,connections_text=?,"
-        "icon=?,updated_at_ms=? WHERE id=?"),
-        {value.name, value.category, value.initial_state, value.description,
-         value.rule_text, value.limits_text, value.examples, value.author_notes,
-         value.connections_text, value.icon, QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool StoryRepository::setLoreEntryArchived(const QString &lore_id, bool archived)
-{
-    const auto old = loreEntry(lore_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE lore_entries SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, lore_id});
-}
 
-QVector<StoryRelation> StoryRepository::relations(const QString &project_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM story_relations WHERE project_id=? %1 ORDER BY created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {project_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::storyRelationFromRecord);
-}
 
 std::optional<StoryRelation> StoryRepository::relation(const QString &relation_id)
 {
@@ -226,16 +127,6 @@ bool StoryRepository::updateRelation(const StoryRelation &value)
          QDateTime::currentMSecsSinceEpoch(), value.id});
 }
 
-bool StoryRepository::setRelationArchived(const QString &relation_id, bool archived)
-{
-    const auto old = relation(relation_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE story_relations SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, relation_id});
-}
 
 bool StoryRepository::deleteRelation(const QString &relation_id)
 {

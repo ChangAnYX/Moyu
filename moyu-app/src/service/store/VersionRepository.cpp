@@ -18,12 +18,6 @@ int countCharacters(const QString &body)
 
 VersionRepository::VersionRepository() : m_connection(SqliteConnection::instance()) {}
 
-QVector<ChapterVersion> VersionRepository::versions(const QString &chapter_id)
-{
-    auto query = m_connection.query(QStringLiteral("SELECT * FROM chapter_versions WHERE chapter_id=? "
-                                                  "ORDER BY created_at_ms DESC, id DESC"), {chapter_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::chapterVersionFromRecord);
-}
 
 std::optional<ChapterVersion> VersionRepository::version(const QString &version_id)
 {
@@ -54,19 +48,7 @@ std::optional<ChapterVersion> VersionRepository::createVersion(ChapterVersion va
     return version(value.id);
 }
 
-bool VersionRepository::updateVersion(const ChapterVersion &value)
-{
-    if (value.id.isEmpty() || !version(value.id)) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE chapter_versions SET label=?,updated_at_ms=? WHERE id=?"),
-        {value.label, QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool VersionRepository::deleteVersion(const QString &version_id)
-{
-    if (!version(version_id)) return false;
-    return m_connection.execute(QStringLiteral("DELETE FROM chapter_versions WHERE id=?"), {version_id});
-}
 
 std::optional<ChapterVersion> VersionRepository::createSnapshot(
     const QString &chapter_id, const QString &label, const QString &kind)

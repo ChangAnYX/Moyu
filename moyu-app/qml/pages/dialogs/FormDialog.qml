@@ -25,7 +25,7 @@ DK.Popup {
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
 
     function openFor(kind: string, context: string): void {
-        const definition = AppController.formDefinition(kind, context || "");
+        const definition = UiState.formDefinition(kind, context || "");
         if (!definition.fields || definition.fields.length === 0)
             return;
         formKind = kind;

@@ -56,22 +56,6 @@ std::optional<Project> ProjectRepository::createProject(Project value)
     return project(value.id);
 }
 
-bool ProjectRepository::updateProject(const Project &value)
-{
-    if (value.id.isEmpty() || value.title.trimmed().isEmpty()
-        || (value.target_word_count && *value.target_word_count < 0)
-        || !project(value.id)) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE projects SET title=?,genre=?,theme=?,pov=?,writing_style=?,"
-        "synopsis=?,ai_rules=?,master_outline=?,target_word_count=?,"
-        "writing_status=?,sort_order=?,last_opened_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {value.title, value.genre, value.theme, value.pov, value.writing_style,
-         value.synopsis, value.ai_rules, value.master_outline,
-         value.target_word_count ? QVariant(*value.target_word_count) : QVariant{},
-         value.writing_status, value.sort_order,
-         value.last_opened_at_ms ? QVariant(*value.last_opened_at_ms) : QVariant{},
-         QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
 bool ProjectRepository::setProjectArchived(const QString &project_id, bool archived)
 {
@@ -124,27 +108,7 @@ std::optional<Volume> ProjectRepository::createVolume(Volume value)
     return volume(value.id);
 }
 
-bool ProjectRepository::updateVolume(const Volume &value)
-{
-    const auto old = volume(value.id);
-    if (!old || old->project_id != value.project_id || value.title.trimmed().isEmpty())
-        return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE volumes SET title=?,outline_text=?,sort_order=?,updated_at_ms=? WHERE id=?"),
-        {value.title, value.outline_text, value.sort_order,
-         QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool ProjectRepository::setVolumeArchived(const QString &volume_id, bool archived)
-{
-    const auto old = volume(volume_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE volumes SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, volume_id});
-}
 
 bool ProjectRepository::createProjectWithFirstVolume(Project project_value,
     Volume volume_value, Project &created_project, Volume &created_volume)

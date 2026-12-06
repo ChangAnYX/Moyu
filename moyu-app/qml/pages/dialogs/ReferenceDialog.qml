@@ -10,7 +10,7 @@ DK.Popup {
     id: root
     objectName: "referenceDialog"
     property Item returnFocusItem
-    readonly property var dialog: AppController.referenceDialog
+    readonly property var dialog: UiState.referenceDialog
 
     parent: QQC.Overlay.overlay
     width: Math.min(1100, parent ? parent.width - 32 : 1100)
@@ -23,7 +23,7 @@ DK.Popup {
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
     onOpened: referenceSearch.forceActiveFocus()
     onClosed: {
-        AppController.discardReferenceDialog();
+        UiState.discardReferenceDialog();
         if (returnFocusItem && returnFocusItem.visible)
             returnFocusItem.forceActiveFocus();
         returnFocusItem = null;
@@ -71,7 +71,7 @@ DK.Popup {
                     text: root.dialog.search || ""
                     placeholderText: qsTr("搜索标题或全文：人物、设定、大纲、正文…")
                     font.pixelSize: 11
-                    onTextEdited: AppController.setReferenceSearch(text)
+                    onTextEdited: UiState.setReferenceSearch(text)
                 }
                 DK.ComboBox {
                     id: scopePicker
@@ -81,18 +81,18 @@ DK.Popup {
                     model: root.dialog.scopes || []
                     textRole: "label"
                     currentIndex: root.dialog.scopeIndex || 0
-                    onActivated: AppController.setReferenceScope(root.dialog.scopes[index].id)
+                    onActivated: UiState.setReferenceScope(root.dialog.scopes[index].id)
                 }
                 CompactButton {
                     objectName: "selectAllReferences"
                     text: qsTr("全选筛选结果")
                     enabled: root.dialog.visibleCount > 0
-                    onClicked: AppController.selectAllVisibleReferences()
+                    onClicked: UiState.selectAllVisibleReferences()
                 }
                 CompactButton {
                     objectName: "clearReferences"
                     text: qsTr("清空已选")
-                    onClicked: AppController.clearReferenceChoices()
+                    onClicked: UiState.clearReferenceChoices()
                 }
             }
 
@@ -110,11 +110,11 @@ DK.Popup {
                     Text { text: qsTr("固定上下文"); color: AppTheme.violet; font.pixelSize: 10 }
                     CompactButton {
                         text: qsTr("当前对象 · 预览")
-                        onClicked: AppController.previewReferenceChoice("fixed:object")
+                        onClicked: UiState.previewReferenceChoice("fixed:object")
                     }
                     CompactButton {
                         text: qsTr("项目创作规则 · 预览")
-                        onClicked: AppController.previewReferenceChoice("fixed:rules")
+                        onClicked: UiState.previewReferenceChoice("fixed:rules")
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -131,7 +131,7 @@ DK.Popup {
                         primary: modelData.id === "selected" ? root.dialog.selectedOnly
                             : modelData.id === "all" ? root.dialog.filter === "all" && !root.dialog.selectedOnly
                             : root.dialog.filter === modelData.id
-                        onClicked: AppController.setReferenceFilter(modelData.id)
+                        onClicked: UiState.setReferenceFilter(modelData.id)
                     }
                 }
             }
@@ -155,7 +155,7 @@ DK.Popup {
                         anchors.margins: 7
                         clip: true
                         spacing: 6
-                        model: AppController.referenceChoices()
+                        model: UiState.referenceChoices()
                         delegate: Rectangle {
                             id: referenceRow
                             required property var record
@@ -171,7 +171,7 @@ DK.Popup {
                                 DK.CheckBox {
                                     objectName: "referenceChoice-" + referenceRow.record.id
                                     checked: referenceRow.record.selected
-                                    onClicked: AppController.toggleReferenceChoice(referenceRow.record.id, checked)
+                                    onClicked: UiState.toggleReferenceChoice(referenceRow.record.id, checked)
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -194,7 +194,7 @@ DK.Popup {
                                 }
                                 CompactButton {
                                     text: qsTr("预览")
-                                    onClicked: AppController.previewReferenceChoice(referenceRow.record.id)
+                                    onClicked: UiState.previewReferenceChoice(referenceRow.record.id)
                                 }
                             }
                         }
@@ -241,7 +241,7 @@ DK.Popup {
                                 Layout.preferredHeight: 30
                                 model: ["引用全文", "仅末尾三段"]
                                 currentIndex: root.dialog.bodyMode === "tail" ? 1 : 0
-                                onActivated: AppController.setReferenceBodyMode(index === 1 ? "tail" : "full")
+                                onActivated: UiState.setReferenceBodyMode(index === 1 ? "tail" : "full")
                             }
                         }
                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
@@ -302,7 +302,7 @@ DK.Popup {
                 objectName: "confirmReferences"
                 text: qsTr("确认资料")
                 primary: true
-                onClicked: { AppController.confirmReferenceDialog(); root.close() }
+                onClicked: { UiState.confirmReferenceDialog(); root.close() }
             }
         }
     }

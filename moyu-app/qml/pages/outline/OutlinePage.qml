@@ -11,14 +11,14 @@ Item {
     enum Tier { Master, Volume, Chapter }
     property int tier: OutlinePage.Chapter
     property string selectedVolumeId: "v1"
-    property var selectedVolume: AppController.volumeById(selectedVolumeId)
-    property var selectedChapter: AppController.chapterById(AppController.selectedChapterId)
+    property var selectedVolume: UiState.volumeById(selectedVolumeId)
+    property var selectedChapter: UiState.chapterById(UiState.selectedChapterId)
     onSelectedVolumeIdChanged: {
-        selectedVolume = AppController.volumeById(selectedVolumeId);
-        AppController.setOutlineContext(tier, selectedVolumeId);
+        selectedVolume = UiState.volumeById(selectedVolumeId);
+        UiState.setOutlineContext(tier, selectedVolumeId);
     }
-    onTierChanged: AppController.setOutlineContext(tier, selectedVolumeId)
-    Component.onCompleted: AppController.setOutlineContext(tier, selectedVolumeId)
+    onTierChanged: UiState.setOutlineContext(tier, selectedVolumeId)
+    Component.onCompleted: UiState.setOutlineContext(tier, selectedVolumeId)
 
     ColumnLayout {
         anchors.fill: parent
@@ -59,7 +59,7 @@ Item {
             selectedVolumeId: root.selectedVolumeId
             selectedVolume: root.selectedVolume
             onSelectedVolumeRequested: id => root.selectedVolumeId = id
-            onVolumeUpdated: root.selectedVolume = AppController.volumeById(root.selectedVolumeId)
+            onVolumeUpdated: root.selectedVolume = UiState.volumeById(root.selectedVolumeId)
             onChapterEditRequested: root.tier = OutlinePage.Chapter
         }
 
@@ -70,7 +70,7 @@ Item {
         }
     }
     Connections {
-        target: AppController
+        target: UiState
         function onFormCompleted(kind: string, createdId: string): void {
             if (kind === "volume") root.selectedVolumeId = createdId;
             if (kind === "chapter") root.tier = OutlinePage.Chapter;
@@ -79,9 +79,9 @@ Item {
             if (root.selectedVolumeId === id) root.selectedVolumeId = replacementId;
         }
         function onProjectChanged(): void {
-            if (!AppController.volumeById(root.selectedVolumeId).id)
-                root.selectedVolumeId = AppController.volumeAt(0).id || "";
-            root.selectedVolume = AppController.volumeById(root.selectedVolumeId);
+            if (!UiState.volumeById(root.selectedVolumeId).id)
+                root.selectedVolumeId = UiState.volumeAt(0).id || "";
+            root.selectedVolume = UiState.volumeById(root.selectedVolumeId);
         }
     }
 }

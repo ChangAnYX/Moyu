@@ -45,14 +45,14 @@ Rectangle {
         StatusAction {
             objectName: "statusToggleRail"
             iconName: "dockLeft"
-            hint: AppController.railVisible ? "收起侧边栏" : "展开侧边栏"
-            selected: AppController.railVisible
-            onClicked: WorkspaceCommands.executeCommand("layout.sidebar")
+            hint: UiState.railVisible ? "收起侧边栏" : "展开侧边栏"
+            selected: UiState.railVisible
+            onClicked: UiCommands.executeCommand("layout.sidebar")
         }
         Text {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            text: AppController.projectTitle + "  ·  " + AppController.moduleTitle
+            text: UiState.projectTitle + "  ·  " + UiState.moduleTitle
             color: AppTheme.muted
             font.pixelSize: 11
             elide: Text.ElideRight
@@ -61,9 +61,9 @@ Rectangle {
         StatusAction {
             objectName: "statusToggleAi"
             iconName: "dockRight"
-            hint: AppController.aiVisible ? "收起 AI 协作台" : "展开 AI 协作台"
-            selected: AppController.aiVisible
-            onClicked: WorkspaceCommands.executeCommand("layout.ai")
+            hint: UiState.aiVisible ? "收起 AI 协作台" : "展开 AI 协作台"
+            selected: UiState.aiVisible
+            onClicked: UiCommands.executeCommand("layout.ai")
         }
         StatusAction {
             id: messageButton
@@ -90,7 +90,7 @@ Rectangle {
     ListModel { id: notifications }
 
     Connections {
-        target: AppController
+        target: UiState
         function onToastRequested(message: string): void { root.recordMessage(message) }
     }
 

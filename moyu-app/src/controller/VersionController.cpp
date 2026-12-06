@@ -1,6 +1,17 @@
 #include "VersionController.h"
 
+#include "EntityRegistration.h"
 #include "service/store/VersionRepository.h"
+
+void VersionController::registerEntity(GenericRepository &repo)
+{
+    EntityConfigBuilder("chapter_versions", "chapter_id", false, true)
+        .fields({"id", "project_id", "chapter_id", "kind", "body", "word_count",
+                 "created_at_ms", "updated_at_ms"}, false, false, true)
+        .fields({"label"}, false, true, true)
+        .label("label", "版本名称")
+        .registerAs(repo, "chapter_versions");
+}
 
 VersionController::VersionController(ApplicationRuntime &runtime, QObject *parent)
     : IController(runtime, parent) {}
@@ -13,29 +24,10 @@ VersionRepository &VersionController::repository()
     return *m_repository;
 }
 
-QVariantMap VersionController::versions(const QString &chapterId)
-{ return readList(repository(), &VersionRepository::versions, chapterId); }
 
-QVariantMap VersionController::version(const QString &versionId)
-{ return readOne(repository(), &VersionRepository::version, versionId); }
 
-QVariantMap VersionController::createVersion(const QVariantMap &fields)
-{
-    return createOne(repository(), &VersionRepository::createVersion, fields,
-                     {"id", "project_id", "chapter_id", "label", "kind", "body"});
-}
 
-QVariantMap VersionController::updateVersion(const QVariantMap &record)
-{
-    return updateOne(repository(), &VersionRepository::version,
-                     &VersionRepository::updateVersion, record);
-}
 
-QVariantMap VersionController::deleteVersion(const QString &versionId)
-{
-    return execute(repository(), &VersionRepository::deleteVersion,
-                   &VersionRepository::version, versionId, versionId);
-}
 
 QVariantMap VersionController::createSnapshot(const QString &chapterId, const QString &label,
                                               const QString &kind)

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "runtimer/ApplicationRuntime.h"
 #include "domain/Response.h"
 
 #include <QObject>
@@ -12,30 +11,22 @@
 #include <stdexcept>
 #include <utility>
 
+class ApplicationRuntime;
+class GenericRepository;
 class IController : public QObject
 {
     Q_OBJECT
 public:
-    explicit IController(ApplicationRuntime &runtime, QObject *parent = nullptr)
-        : QObject(parent), m_runtime(runtime) {}
+    explicit IController(ApplicationRuntime &runtime, QObject *parent = nullptr);
 
 signals:
     void changed();
 
 protected:
-    static QVariantMap reply(ResponseCode code, const QVariant &data = {}, const QString &message = {})
-    {
-        return {{QStringLiteral("code"), static_cast<int>(code)},
-                {QStringLiteral("data"), data},
-                {QStringLiteral("message"), message}};
-    }
+    static QVariantMap reply(ResponseCode code, const QVariant &data = {}, const QString &message = {});
 
-    QVariantMap failure(const std::exception &error)
-    {
-        const QString message = QString::fromUtf8(error.what());
-        m_runtime.log().error(message);
-        return reply(ResponseCode::StorageError, {}, message);
-    }
+    QVariantMap failure(const std::exception &error);
+
 
     template <typename T>
     static T createInput(const QVariantMap &fields, std::initializer_list<const char *> requiredStrings)

@@ -82,6 +82,12 @@ void GenericRepository::registerEntity(const QString &name, const EntityConfig &
 
     for (auto it = config.fields.cbegin(); it != config.fields.cend(); ++it)
         require(entity.columns.contains(it.key()), "Configured field does not exist");
+    require(config.fields.value(QStringLiteral("id")).readable,
+            "Entity id must be readable");
+    for (auto it = config.fields.cbegin(); it != config.fields.cend(); ++it)
+        require(it.value().readable || (!it.value().creatable && !it.value().updatable
+                                       && !it.value().filterable),
+                "Configured field permissions require readability");
     if (!config.scopeField.isEmpty())
         require(entity.columns.contains(config.scopeField), "Scope field does not exist");
     if (config.allowArchive)
@@ -103,7 +109,17 @@ void GenericRepository::registerEntity(const QString &name, const EntityConfig &
 
 QStringList GenericRepository::registeredTable() const
 {
-    return m_entities.keys();
+    QStringList names = m_entities.keys();
+    names.sort();
+    return names;
+}
+
+QStringList GenericRepository::readableColumns(const Entity &entity)
+{
+    QStringList fields;
+    for (const QString &field : entity.columnOrder)
+        if (entity.config.fields.value(field).readable) fields.append(field);
+    return fields;
 }
 
 QVariantMap GenericRepository::describe(const QString &name) const
@@ -111,6 +127,7 @@ QVariantMap GenericRepository::describe(const QString &name) const
     const Entity &entity = registered(name);
     QVariantList fields;
     for (const QString &field : entity.columnOrder) {
+        if (!entity.config.fields.value(field).readable) continue;
         const Column &column = entity.columns[field];
         const FieldRule rule = entity.config.fields.value(field);
         fields.append(QVariantMap{
@@ -124,6 +141,7 @@ QVariantMap GenericRepository::describe(const QString &name) const
                 && field != entity.config.scopeField
                 && field != QLatin1String("created_at_ms")
                 && field != QLatin1String("updated_at_ms")},
+            {QStringLiteral("readable"), rule.readable},
             {QStringLiteral("creatable"), rule.creatable},
             {QStringLiteral("updatable"), rule.updatable},
             {QStringLiteral("filterable"), rule.filterable}
@@ -234,9 +252,9 @@ GenericRepository::ListResult GenericRepository::list(const QString &name,
     result.total = count.value(0).toLongLong();
 
     QStringList selection = request.fields;
-    if (selection.isEmpty()) selection = entity.columnOrder;
+    if (selection.isEmpty()) selection = readableColumns(entity);
     for (const QString &field : selection)
-        require(entity.columns.contains(field), "Selected field does not exist");
+        require(entity.config.fields.value(field).readable, "Field is not readable");
     if (!selection.contains(QStringLiteral("id"))) selection.prepend(QStringLiteral("id"));
     QStringList quotedSelection;
     for (const QString &field : selection) quotedSelection.append(quoted(field));
@@ -244,6 +262,7 @@ GenericRepository::ListResult GenericRepository::list(const QString &name,
     QStringList order;
     require(request.sort.size() <= 4, "Too many sort fields");
     for (const Sort &sort : request.sort) {
+        require(entity.config.fields.value(sort.field).readable, "Sort field is not readable");
         order.append(quoted(sort.field) + (sort.order == Qt::DescendingOrder
                        ? QStringLiteral(" DESC") : QStringLiteral(" ASC")));
     }
@@ -272,8 +291,10 @@ std::optional<QVariantMap> GenericRepository::get(const QString &name, const QSt
     require(!id.isEmpty(), "Record id is required");
     QVariantList bindings{id};
     const QString scoped = scopeClause(entity, scope, bindings);
-    auto query = checkedQuery(QStringLiteral("SELECT * FROM %1 WHERE \"id\"=?%2 LIMIT 1")
-                                  .arg(quoted(entity.config.table),
+    QStringList selection;
+    for (const QString &field : readableColumns(entity)) selection.append(quoted(field));
+    auto query = checkedQuery(QStringLiteral("SELECT %1 FROM %2 WHERE \"id\"=?%3 LIMIT 1")
+                                  .arg(selection.join(QLatin1Char(',')), quoted(entity.config.table),
                                        scoped.isEmpty() ? QString()
                                                         : QStringLiteral(" AND ") + scoped), bindings);
     if (!query.next()) return std::nullopt;

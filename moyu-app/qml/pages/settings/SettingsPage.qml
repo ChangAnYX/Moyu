@@ -18,37 +18,37 @@ Item {
         else tabPrewarmTimer.stop()
     }
     onWorkspaceActiveChanged: {
-        if (workspaceActive && AppController.currentModule === AppController.SettingModule)
+        if (workspaceActive && UiState.currentModule === UiState.SettingModule)
             loaderForTab(currentTab).active = true
     }
-    property int currentTab: AppController.currentProjectId === "p-demo"
-                             ? AppController.SettingCharacters : AppController.SettingLore
+    property int currentTab: UiState.currentProjectId === "p-demo"
+                             ? UiState.SettingCharacters : UiState.SettingLore
     property int characterView: SettingsCharacterPane.Initial
     property int loreView: SettingsLorePane.Initial
     property string graphFocusKey: ""
     property string selectedLoreId: "s1"
     function loaderForTab(tab: int): Loader {
         switch (tab) {
-        case AppController.SettingCharacters: return characterLoader;
-        case AppController.SettingRelationships: return relationshipLoader;
+        case UiState.SettingCharacters: return characterLoader;
+        case UiState.SettingRelationships: return relationshipLoader;
         default: return loreLoader;
         }
     }
     function syncSettingContext(): void {
-        if (AppController.currentModule === AppController.SettingModule)
-            AppController.setSettingContext(currentTab, selectedLoreId)
+        if (UiState.currentModule === UiState.SettingModule)
+            UiState.setSettingContext(currentTab, selectedLoreId)
     }
     function showCharacterProgression(id: string): void {
-        AppController.selectedCharacterId = id;
+        UiState.selectedCharacterId = id;
         characterView = SettingsCharacterPane.Progression;
-        currentTab = AppController.SettingCharacters;
+        currentTab = UiState.SettingCharacters;
     }
     function openRelationshipGraph(type, id) {
         graphFocusKey = type + ":" + id
-        currentTab = AppController.SettingRelationships
+        currentTab = UiState.SettingRelationships
     }
     onCurrentTabChanged: {
-        if (workspaceActive && AppController.currentModule === AppController.SettingModule)
+        if (workspaceActive && UiState.currentModule === UiState.SettingModule)
             loaderForTab(currentTab).active = true;
         syncSettingContext();
         if (prewarmEnabled) tabPrewarmTimer.restart()
@@ -59,7 +59,7 @@ Item {
         syncSettingContext()
     }
     Component.onCompleted: {
-        if (workspaceActive && AppController.currentModule === AppController.SettingModule)
+        if (workspaceActive && UiState.currentModule === UiState.SettingModule)
             loaderForTab(currentTab).active = true;
         syncSettingContext()
         if (prewarmEnabled) tabPrewarmTimer.restart()
@@ -75,7 +75,7 @@ Item {
                 return
             }
             const current = root.loaderForTab(root.currentTab)
-            if (AppController.currentModule === AppController.SettingModule
+            if (UiState.currentModule === UiState.SettingModule
                     && current.status !== Loader.Ready) return
             for (const loader of [characterLoader, loreLoader, relationshipLoader]) {
                 if (!loader.active) {
@@ -113,23 +113,23 @@ Item {
             DK.Button {
                 objectName: "settingsLoreTab"
                 iconName: "globe"
-                text: qsTr("世界设定 %1").arg(AppController.loreCount)
-                primary: root.currentTab === AppController.SettingLore
-                onClicked: root.currentTab = AppController.SettingLore
+                text: qsTr("世界设定 %1").arg(UiState.loreCount)
+                primary: root.currentTab === UiState.SettingLore
+                onClicked: root.currentTab = UiState.SettingLore
             }
             DK.Button {
                 objectName: "settingsCharacterTab"
                 iconName: "contact"
-                text: qsTr("人物卡 %1").arg(AppController.characterCount)
-                primary: root.currentTab === AppController.SettingCharacters
-                onClicked: root.currentTab = AppController.SettingCharacters
+                text: qsTr("人物卡 %1").arg(UiState.characterCount)
+                primary: root.currentTab === UiState.SettingCharacters
+                onClicked: root.currentTab = UiState.SettingCharacters
             }
             DK.Button {
                 objectName: "relationshipGraphTab"
                 iconName: "iOT"
-                text: qsTr("关系图 %1").arg(AppController.storyRevision >= 0 ? AppController.relationTypes().length : 0)
-                primary: root.currentTab === AppController.SettingRelationships
-                onClicked: root.currentTab = AppController.SettingRelationships
+                text: qsTr("关系图 %1").arg(UiState.storyRevision >= 0 ? UiState.relationTypes().length : 0)
+                primary: root.currentTab === UiState.SettingRelationships
+                onClicked: root.currentTab = UiState.SettingRelationships
             }
             Item {
                 Layout.fillWidth: true
@@ -146,7 +146,7 @@ Item {
             id: loreLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === AppController.SettingLore && status === Loader.Ready
+            visible: root.currentTab === UiState.SettingLore && status === Loader.Ready
             asynchronous: true
             active: false
             sourceComponent: Component {
@@ -164,7 +164,7 @@ Item {
             id: characterLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === AppController.SettingCharacters && status === Loader.Ready
+            visible: root.currentTab === UiState.SettingCharacters && status === Loader.Ready
             asynchronous: true
             active: false
             sourceComponent: Component {
@@ -180,18 +180,18 @@ Item {
             id: relationshipLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === AppController.SettingRelationships && status === Loader.Ready
+            visible: root.currentTab === UiState.SettingRelationships && status === Loader.Ready
             asynchronous: true
             active: false
             sourceComponent: Component {
                 SettingsRelationshipGraph {
                     focusKey: root.graphFocusKey
                     onCharacterRequested: id => {
-                        root.currentTab = AppController.SettingCharacters
-                        AppController.selectedCharacterId = id
+                        root.currentTab = UiState.SettingCharacters
+                        UiState.selectedCharacterId = id
                     }
                     onLoreRequested: id => {
-                        root.currentTab = AppController.SettingLore
+                        root.currentTab = UiState.SettingLore
                         root.selectedLoreId = id
                     }
                 }
@@ -200,10 +200,10 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: (root.currentTab === AppController.SettingCharacters
+            visible: (root.currentTab === UiState.SettingCharacters
                       && characterLoader.status !== Loader.Ready)
-                     || (root.currentTab === AppController.SettingLore && loreLoader.status !== Loader.Ready)
-                     || (root.currentTab === AppController.SettingRelationships
+                     || (root.currentTab === UiState.SettingLore && loreLoader.status !== Loader.Ready)
+                     || (root.currentTab === UiState.SettingRelationships
                          && relationshipLoader.status !== Loader.Ready)
             Text {
                 anchors.centerIn: parent
@@ -214,31 +214,31 @@ Item {
         }
     }
     Connections {
-        target: AppController
+        target: UiState
         function onModuleChanged(): void {
             if (root.workspaceActive
-                    && AppController.currentModule === AppController.SettingModule)
+                    && UiState.currentModule === UiState.SettingModule)
                 root.loaderForTab(root.currentTab).active = true
             root.syncSettingContext()
         }
         function onFormCompleted(kind: string, createdId: string): void {
             if (kind === "lore") {
-                root.currentTab = AppController.SettingLore;
+                root.currentTab = UiState.SettingLore;
                 root.loreView = SettingsLorePane.Initial;
                 if (loreLoader.item) loreLoader.item.worldFilter = "全部";
                 root.selectedLoreId = createdId;
             } else if (kind === "character") {
-                root.currentTab = AppController.SettingCharacters;
+                root.currentTab = UiState.SettingCharacters;
                 root.characterView = SettingsCharacterPane.Initial;
             }
         }
         function onLoreRemoved(id: string): void {
             if (root.selectedLoreId === id)
-                root.selectedLoreId = AppController.loreCount ? AppController.loreAt(0).id : "";
+                root.selectedLoreId = UiState.loreCount ? UiState.loreAt(0).id : "";
         }
         function onProjectChanged(): void {
-            if (!AppController.loreById(root.selectedLoreId).id)
-                root.selectedLoreId = AppController.loreCount ? AppController.loreAt(0).id : "";
+            if (!UiState.loreById(root.selectedLoreId).id)
+                root.selectedLoreId = UiState.loreCount ? UiState.loreAt(0).id : "";
             root.syncSettingContext();
         }
     }

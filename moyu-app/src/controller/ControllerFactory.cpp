@@ -6,10 +6,19 @@
 #include "StoryController.h"
 #include "TimelineController.h"
 #include "VersionController.h"
+#include "GenericController.h"
+#include "service/store/GenericRepository.h"
 
 ControllerFactory::ControllerFactory(ApplicationRuntime &runtime)
     : m_runtime(runtime)
 {
+    m_repository = std::make_unique<GenericRepository>();
+    ProjectController::registerEntity(*m_repository);
+    IdeaController::registerEntity(*m_repository);
+    WritingController::registerEntity(*m_repository);
+    StoryController::registerEntity(*m_repository);
+    TimelineController::registerEntity(*m_repository);
+    VersionController::registerEntity(*m_repository);
 }
 
 ControllerFactory::~ControllerFactory() = default;
@@ -49,4 +58,11 @@ VersionController &ControllerFactory::version()
 {
     if (!m_version) m_version = std::make_unique<VersionController>(m_runtime);
     return *m_version;
+}
+
+GenericController &ControllerFactory::generic()
+{
+    if (!m_generic)
+        m_generic = std::make_unique<GenericController>(m_runtime, *m_repository);
+    return *m_generic;
 }

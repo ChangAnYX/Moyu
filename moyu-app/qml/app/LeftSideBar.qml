@@ -44,7 +44,7 @@ DK.LeftSideBar {
                 Text {
                     anchors.fill: parent
                     visible: !root.compact
-                    text: AppController.projectTitle
+                    text: UiState.projectTitle
                     color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
@@ -54,7 +54,7 @@ DK.LeftSideBar {
                 Text {
                     anchors.centerIn: parent
                     visible: root.compact
-                    text: AppController.projectTitle.length > 0 ? AppController.projectTitle.charAt(0) : "墨"
+                    text: UiState.projectTitle.length > 0 ? UiState.projectTitle.charAt(0) : "墨"
                     color: AppTheme.blue
                     font.pixelSize: 16
                     font.bold: true
@@ -98,7 +98,7 @@ DK.LeftSideBar {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
                 radius: AppTheme.controlRadius
-                readonly property bool selected: AppController.module === "ideas"
+                readonly property bool selected: UiState.module === "ideas"
                 color: selected ? AppTheme.blue
                      : ideasHover.hovered ? AppTheme.panelHover : "transparent"
                 Behavior on color { ColorAnimation { duration: DK.Theme.motionNormal } }

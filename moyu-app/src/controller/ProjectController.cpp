@@ -1,5 +1,6 @@
 #include "ProjectController.h"
 
+#include "EntityRegistration.h"
 #include "runtimer/ApplicationRuntime.h"
 #include "service/store/ProjectRepository.h"
 
@@ -7,6 +8,28 @@
 
 using moyu_generated::Project;
 using moyu_generated::Volume;
+
+void ProjectController::registerEntity(GenericRepository &repo)
+{
+    EntityConfigBuilder("projects")
+        .fields({"id", "is_archive", "archived_at_ms", "last_opened_at_ms",
+                 "created_at_ms", "updated_at_ms"}, false, false, true)
+        .fields({"title", "genre", "theme", "pov", "writing_style", "synopsis",
+                 "ai_rules", "master_outline", "target_word_count", "writing_status",
+                 "sort_order"}, true, true, true)
+        .label("title", "书名")
+        .label("synopsis", "作品简介")
+        .registerAs(repo, "projects");
+
+    EntityConfigBuilder("volumes", "project_id", true)
+        .fields({"id", "project_id", "is_archive", "archived_at_ms",
+                 "created_at_ms", "updated_at_ms"}, false, false, true)
+        .fields({"title", "outline_text"}, true, true, true)
+        .fields({"sort_order"}, true, false, true)
+        .label("title", "卷名")
+        .label("outline_text", "卷大纲")
+        .registerAs(repo, "volumes");
+}
 
 ProjectController::ProjectController(ApplicationRuntime &runtime, QObject *parent)
     : IController(runtime, parent)
@@ -21,77 +44,9 @@ ProjectRepository &ProjectController::repository()
     return *m_repository;
 }
 
-QVariantMap ProjectController::projects(bool includeArchived)
-{
-    try {
-        const auto rows = repository().projects(includeArchived);
-        QVariantList data;
-        data.reserve(rows.size());
-        for (const Project &row : rows) data.append(row.toVarMap());
-        return reply(ResponseCode::Ok, data);
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::project(const QString &projectId)
-{
-    try {
-        const auto row = repository().project(projectId);
-        return row ? reply(ResponseCode::Ok, row->toVarMap())
-                   : reply(ResponseCode::NotFound, {}, QStringLiteral("Project not found"));
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::createProject(const QVariantMap &fields)
-{
-    try {
-        const auto row = repository().createProject(createInput<Project>(
-            fields, {"id", "title", "genre", "theme", "pov", "writing_style",
-                     "synopsis", "ai_rules", "master_outline", "writing_status"}));
-        if (!row) {
-            const QString error = repository().error();
-            return reply(error.isEmpty() ? ResponseCode::BadRequest : ResponseCode::StorageError, {},
-                         error.isEmpty() ? QStringLiteral("Invalid project") : error);
-        }
-        emit projectsChanged();
-        emit changed();
-        return reply(ResponseCode::Ok, row->toVarMap());
-    } catch (const std::invalid_argument &error) {
-        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::updateProject(const QVariantMap &record)
-{
-    try {
-        const Project value = Project::fromVarMap(record);
-        if (value.id.isEmpty())
-            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Project id is required"));
-        if (!repository().project(value.id))
-            return reply(ResponseCode::NotFound, {}, QStringLiteral("Project not found"));
-        if (!repository().updateProject(value)) {
-            const QString error = repository().error();
-            return reply(error.isEmpty() ? ResponseCode::BadRequest : ResponseCode::StorageError, {},
-                         error.isEmpty() ? QStringLiteral("Invalid project") : error);
-        }
-        emit projectsChanged();
-        emit changed();
-        return reply(ResponseCode::Ok, repository().project(value.id)->toVarMap());
-    } catch (const std::invalid_argument &error) {
-        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
 QVariantMap ProjectController::setProjectArchived(const QString &projectId, bool archived)
 {
@@ -131,92 +86,10 @@ QVariantMap ProjectController::deleteProject(const QString &projectId)
     }
 }
 
-QVariantMap ProjectController::volumes(const QString &projectId, bool includeArchived)
-{
-    try {
-        const auto rows = repository().volumes(projectId, includeArchived);
-        QVariantList data;
-        data.reserve(rows.size());
-        for (const Volume &row : rows) data.append(row.toVarMap());
-        return reply(ResponseCode::Ok, data);
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::volume(const QString &volumeId)
-{
-    try {
-        const auto row = repository().volume(volumeId);
-        return row ? reply(ResponseCode::Ok, row->toVarMap())
-                   : reply(ResponseCode::NotFound, {}, QStringLiteral("Volume not found"));
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::createVolume(const QVariantMap &fields)
-{
-    try {
-        const auto row = repository().createVolume(createInput<Volume>(
-            fields, {"id", "project_id", "title", "outline_text"}));
-        if (!row) {
-            const QString error = repository().error();
-            return reply(error.isEmpty() ? ResponseCode::BadRequest : ResponseCode::StorageError, {},
-                         error.isEmpty() ? QStringLiteral("Invalid volume") : error);
-        }
-        emit volumesChanged(row->project_id);
-        emit changed();
-        return reply(ResponseCode::Ok, row->toVarMap());
-    } catch (const std::invalid_argument &error) {
-        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::updateVolume(const QVariantMap &record)
-{
-    try {
-        const Volume value = Volume::fromVarMap(record);
-        if (value.id.isEmpty())
-            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Volume id is required"));
-        if (!repository().volume(value.id))
-            return reply(ResponseCode::NotFound, {}, QStringLiteral("Volume not found"));
-        if (!repository().updateVolume(value)) {
-            const QString error = repository().error();
-            return reply(error.isEmpty() ? ResponseCode::BadRequest : ResponseCode::StorageError, {},
-                         error.isEmpty() ? QStringLiteral("Invalid volume") : error);
-        }
-        emit volumesChanged(value.project_id);
-        emit changed();
-        return reply(ResponseCode::Ok, repository().volume(value.id)->toVarMap());
-    } catch (const std::invalid_argument &error) {
-        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
-QVariantMap ProjectController::setVolumeArchived(const QString &volumeId, bool archived)
-{
-    try {
-        const auto old = repository().volume(volumeId);
-        if (!old) return reply(ResponseCode::NotFound, {}, QStringLiteral("Volume not found"));
-        if (!repository().setVolumeArchived(volumeId, archived))
-            return reply(ResponseCode::StorageError, {}, repository().error());
-        emit volumesChanged(old->project_id);
-        emit changed();
-        return reply(ResponseCode::Ok, repository().volume(volumeId)->toVarMap());
-    } catch (const std::exception &error) {
-        m_runtime.log().error(QString::fromUtf8(error.what()));
-        return reply(ResponseCode::StorageError, {}, QString::fromUtf8(error.what()));
-    }
-}
 
 QVariantMap ProjectController::deleteVolume(const QString &volumeId)
 {

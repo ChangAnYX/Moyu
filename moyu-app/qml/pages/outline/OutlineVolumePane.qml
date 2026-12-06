@@ -31,7 +31,7 @@ Panel {
                 Layout.fillWidth: true
                 spacing: 5
                 Repeater {
-                    model: AppController.volumes()
+                    model: UiState.volumes()
                     delegate: CompactButton {
                         required property string itemId
                         required property string title
@@ -47,11 +47,11 @@ Panel {
                     primary: true
                     iconName: "add"
                     text: qsTr("新增卷")
-                    onClicked: AppController.requestForm("volume", "")
+                    onClicked: UiState.requestForm("volume", "")
                 }
                 CompactButton {
                     text: qsTr("移除本卷")
-                    onClicked: AppController.requestConfirm("remove-volume", root.selectedVolumeId)
+                    onClicked: UiState.requestConfirm("remove-volume", root.selectedVolumeId)
                 }
             }
             Panel {
@@ -68,7 +68,7 @@ Panel {
                         label: "卷名"
                         value: root.selectedVolume.title || ""
                         onEdited: (text) => {
-                            AppController.updateVolumeField(root.selectedVolumeId, "title", text);
+                            UiState.updateVolumeField(root.selectedVolumeId, "title", text);
                             root.volumeUpdated();
                         }
                     }
@@ -77,7 +77,7 @@ Panel {
                         label: "卷大纲"
                         value: root.selectedVolume.body || ""
                         fieldHeight: 140
-                        onEdited: (text) => AppController.updateVolumeField(root.selectedVolumeId, "body", text)
+                        onEdited: (text) => UiState.updateVolumeField(root.selectedVolumeId, "body", text)
                     }
                     Text {
                         text: qsTr("章节可在章节大纲页调整；章节号全书连续。")
@@ -109,11 +109,11 @@ Panel {
                     iconName: "add"
                     text: qsTr("新建章节大纲")
                     primary: true
-                    onClicked: AppController.requestForm("chapter", root.selectedVolumeId)
+                    onClicked: UiState.requestForm("chapter", root.selectedVolumeId)
                 }
             }
             Repeater {
-                model: AppController.chapters()
+                model: UiState.chapters()
                 delegate: Panel {
                     id: chapterCard
                     required property string itemId
@@ -156,7 +156,7 @@ Panel {
                         CompactButton {
                             text: qsTr("编辑")
                             onClicked: {
-                                AppController.selectedChapterId = chapterCard.itemId;
+                                UiState.selectedChapterId = chapterCard.itemId;
                                 root.chapterEditRequested();
                             }
                         }

@@ -228,14 +228,7 @@ CREATE TABLE IF NOT EXISTS scene_pov_personas (
     created_at_ms INTEGER NOT NULL,
     -- @comment scene_pov_personas.updated_at_ms 视角名单记录最后修改时间
     updated_at_ms INTEGER NOT NULL,
-    -- @comment scene_pov_personas.is_archive 是否归档；true 为已归档，false 为正常使用
-    -- @cpp_type scene_pov_personas.is_archive bool
-    is_archive INTEGER NOT NULL DEFAULT 0 CHECK (is_archive IN (0, 1)),
-    -- @comment scene_pov_personas.archived_at_ms 最近一次归档时间；未归档时为空
-    archived_at_ms INTEGER,
-    PRIMARY KEY (scene_id, persona_id),
-    CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
-        OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
+    PRIMARY KEY (scene_id, persona_id)
 );
 
 -- @comment scene_beats 场景节拍
@@ -344,14 +337,7 @@ CREATE TABLE IF NOT EXISTS scene_interaction_relations (
     created_at_ms INTEGER NOT NULL,
     -- @comment scene_interaction_relations.updated_at_ms 关联最后修改时间
     updated_at_ms INTEGER NOT NULL,
-    -- @comment scene_interaction_relations.is_archive 是否归档；true 为已归档，false 为正常使用
-    -- @cpp_type scene_interaction_relations.is_archive bool
-    is_archive INTEGER NOT NULL DEFAULT 0 CHECK (is_archive IN (0, 1)),
-    -- @comment scene_interaction_relations.archived_at_ms 最近一次归档时间；未归档时为空
-    archived_at_ms INTEGER,
-    PRIMARY KEY (interaction_id, relation_id),
-    CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
-        OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
+    PRIMARY KEY (interaction_id, relation_id)
 );
 
 -- @comment chapter_cast 章节登场名单
@@ -368,14 +354,7 @@ CREATE TABLE IF NOT EXISTS chapter_cast (
     created_at_ms INTEGER NOT NULL,
     -- @comment chapter_cast.updated_at_ms 名单记录最后修改时间
     updated_at_ms INTEGER NOT NULL,
-    -- @comment chapter_cast.is_archive 是否归档；true 为已归档，false 为正常使用
-    -- @cpp_type chapter_cast.is_archive bool
-    is_archive INTEGER NOT NULL DEFAULT 0 CHECK (is_archive IN (0, 1)),
-    -- @comment chapter_cast.archived_at_ms 最近一次归档时间；未归档时为空
-    archived_at_ms INTEGER,
-    PRIMARY KEY (chapter_id, persona_id),
-    CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
-        OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
+    PRIMARY KEY (chapter_id, persona_id)
 );
 
 -- @comment scene_cast 场景登场名单
@@ -394,14 +373,7 @@ CREATE TABLE IF NOT EXISTS scene_cast (
     created_at_ms INTEGER NOT NULL,
     -- @comment scene_cast.updated_at_ms 名单记录最后修改时间
     updated_at_ms INTEGER NOT NULL,
-    -- @comment scene_cast.is_archive 是否归档；true 为已归档，false 为正常使用
-    -- @cpp_type scene_cast.is_archive bool
-    is_archive INTEGER NOT NULL DEFAULT 0 CHECK (is_archive IN (0, 1)),
-    -- @comment scene_cast.archived_at_ms 最近一次归档时间；未归档时为空
-    archived_at_ms INTEGER,
-    PRIMARY KEY (scene_id, persona_id),
-    CHECK ((is_archive = 0 AND archived_at_ms IS NULL)
-        OR (is_archive = 1 AND archived_at_ms IS NOT NULL))
+    PRIMARY KEY (scene_id, persona_id)
 );
 
 -- @comment lore_entries 设定
@@ -603,7 +575,7 @@ CREATE TABLE IF NOT EXISTS idea_usages (
     -- @comment idea_usages.created_at_ms 采用记录创建时间
     created_at_ms INTEGER NOT NULL,
     -- @comment idea_usages.updated_at_ms 采用记录最后修改时间
-    updated_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_volumes_project_order
@@ -640,7 +612,5 @@ CREATE INDEX IF NOT EXISTS idx_versions_chapter_created
     ON chapter_versions(chapter_id, created_at_ms);
 CREATE INDEX IF NOT EXISTS idx_ideas_project_created
     ON ideas(project_id, created_at_ms);
-CREATE INDEX IF NOT EXISTS idx_idea_tags_order
-    ON idea_tags(idea_id, sort_order);
 CREATE INDEX IF NOT EXISTS idx_idea_usages_idea_used
     ON idea_usages(idea_id, used_at_ms);

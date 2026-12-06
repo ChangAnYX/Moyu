@@ -33,19 +33,19 @@ Item {
 
     Component.onCompleted: reloadIdeas()
     Connections {
-        target: IdeaController
+        target: UiIdea
         function onChanged() { root.reloadIdeas() }
     }
 
     function reloadIdeas() {
-        const response = IdeaController.ideas("", false)
+        const response = UiIdea.ideas("", false)
         if (response.code !== 200) {
             errorMessage = response.message || qsTr("加载灵感失败")
             return
         }
         const result = []
         for (const row of response.data || []) {
-            const tagResponse = IdeaController.tags(row.id, false)
+            const tagResponse = UiIdea.tags(row.id, false)
             if (tagResponse.code !== 200) {
                 errorMessage = tagResponse.message || qsTr("加载标签失败")
                 return
@@ -89,14 +89,14 @@ Item {
         }
         let response
         if (editingId) {
-            const current = IdeaController.idea(editingId)
+            const current = UiIdea.idea(editingId)
             if (current.code !== 200) response = current
             else {
                 const record = Object.assign({}, current.data, fields)
-                response = IdeaController.updateIdeaWithTags(record, tags)
+                response = UiIdea.updateIdeaWithTags(record, tags)
             }
         } else {
-            response = IdeaController.createIdeaWithTags(fields, tags)
+            response = UiIdea.createIdeaWithTags(fields, tags)
         }
         if (response.code !== 200) {
             errorMessage = response.message || qsTr("保存灵感失败")
@@ -428,7 +428,7 @@ Item {
                 DK.Button {
                     text: qsTr("删除"); primary: true
                     onClicked: {
-                        const response = IdeaController.deleteIdea(root.deletingId)
+                        const response = UiIdea.deleteIdea(root.deletingId)
                         if (response.code === 200) {
                             if (root.editingId === root.deletingId) root.resetCapture()
                             deletePopup.close()

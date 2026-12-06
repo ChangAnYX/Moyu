@@ -82,7 +82,7 @@ Rectangle {
                     font.letterSpacing: 1
                 }
                 Text {
-                    text: AppController.aiObjectLabel
+                    text: UiState.aiObjectLabel
                     color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
@@ -125,7 +125,7 @@ Rectangle {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 8
                 Text {
-                    text: AppController.aiReferenceSummary
+                    text: UiState.aiReferenceSummary
                     color: AppTheme.muted
                     font.pixelSize: 10
                     elide: Text.ElideRight
@@ -143,7 +143,7 @@ Rectangle {
             iconName: "add"
             text: qsTr("选择参考资料")
             Layout.fillWidth: true
-            onClicked: AppController.requestReferenceDialog()
+            onClicked: UiState.requestReferenceDialog()
         }
         FieldMultiLine {
             Layout.fillWidth: true
@@ -159,7 +159,7 @@ Rectangle {
             text: qsTr("生成候选")
             primary: true
             Layout.fillWidth: true
-            onClicked: AppController.generateCandidate(root.promptText)
+            onClicked: UiState.generateCandidate(root.promptText)
         }
         Text {
             text: qsTr("候选结果 · 可编辑")
@@ -171,7 +171,7 @@ Rectangle {
             id: candidateView
             Layout.fillWidth: true
             Layout.fillHeight: true
-            text: AppController.candidate
+            text: UiState.candidate
             color: AppTheme.muted
             font.pixelSize: 11
             wrapMode: TextEdit.Wrap
@@ -193,19 +193,19 @@ Rectangle {
                     candidateView.selectAll();
                     candidateView.copy();
                     candidateView.deselect();
-                    AppController.notifyUser("候选已复制");
+                    UiState.notifyUser("候选已复制");
                 }
             }
             Item {
                 Layout.fillWidth: true
             }
             CompactButton {
-                visible: AppController.module === "chapter"
+                visible: UiState.module === "chapter"
                 text: qsTr("确认追加到正文")
                 primary: true
-                enabled: AppController.candidate.length > 0
+                enabled: UiState.candidate.length > 0
                          && candidateView.text.trim().length > 0
-                onClicked: AppController.applyCandidate(candidateView.text)
+                onClicked: UiState.applyCandidate(candidateView.text)
             }
         }
         Text {

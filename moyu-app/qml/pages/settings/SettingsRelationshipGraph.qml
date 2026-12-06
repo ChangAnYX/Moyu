@@ -6,17 +6,17 @@ Item {
     id: root
     enum EditorView { EditorCollapsed, EditorExpanded }
     objectName: "relationshipGraphPane"
-    readonly property int revision: AppController.storyRevision
+    readonly property int revision: UiState.storyRevision
     Layout.fillWidth: true
     Layout.fillHeight: true
     property string focusKey: ""
     signal characterRequested(string id)
     signal loreRequested(string id)
-    readonly property var nodes: revision >= 0 ? AppController.storyNodes().map(node => node.type === "character"
-        ? Object.assign({}, node, { title: AppController.characterState(node.id, point).displayName || node.title })
+    readonly property var nodes: revision >= 0 ? UiState.storyNodes().map(node => node.type === "character"
+        ? Object.assign({}, node, { title: UiState.characterState(node.id, point).displayName || node.title })
         : node) : []
-    readonly property var relations: revision >= 0 ? AppController.relationTypes() : []
-    readonly property var events: revision >= 0 ? AppController.storyEvents("relation", "") : []
+    readonly property var relations: revision >= 0 ? UiState.relationTypes() : []
+    readonly property var events: revision >= 0 ? UiState.storyEvents("relation", "") : []
     property string selectedEventId: ""
     property string timelineAnchor: "latest"
     property string side: "after"
@@ -29,7 +29,7 @@ Item {
             beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: side }
         : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
     readonly property var relationSnapshots: relations.map(relation => ({
-        relation: relation, state: AppController.relationState(relation.id, point)
+        relation: relation, state: UiState.relationState(relation.id, point)
     }))
     readonly property var activeEdges: relationSnapshots.filter(entry => entry.state.active)
         .map(entry => entry.relation)
@@ -38,7 +38,7 @@ Item {
     readonly property var selectedNode: nodes.find(node => node.key === selectedNodeKey) || null
     readonly property var selectedState: relationSnapshots.find(entry => entry.relation.id === selectedRelationId)?.state || ({})
     readonly property var relationEvents: revision >= 0 && selectedRelation
-        ? AppController.storyEvents("relation", selectedRelation.id) : []
+        ? UiState.storyEvents("relation", selectedRelation.id) : []
     readonly property var catalogEntries: relationSnapshots.map(entry => {
         const state = entry.state
         return Object.assign({}, entry.relation, { status: state.active ? "生效" : state.lastNode ? "已结束" : "尚未建立" })
@@ -48,7 +48,7 @@ Item {
     function selectNode(key) { selectedNodeKey = key; selectedRelationId = "" }
     function sourceLabel(source) {
         if (!source || !source.chapterId) return "故事起点"
-        return "第 " + (AppController.chapterById(source.chapterId).number || "?") + " 章 · " + source.title
+        return "第 " + (UiState.chapterById(source.chapterId).number || "?") + " 章 · " + source.title
     }
     onFocusKeyChanged: if (focusKey) selectNode(focusKey)
 
@@ -176,13 +176,13 @@ Item {
                     selectedState: root.selectedState
                     relationEvents: root.relationEvents
                     sourceLabel: root.selectedSourceLabel
-                    onSourceRequested: (chapterId, eventId) => AppController.openEventSource(chapterId, eventId)
+                    onSourceRequested: (chapterId, eventId) => UiState.openEventSource(chapterId, eventId)
                     onEventSelected: id => { root.selectedEventId = id; root.side = "after" }
                     onNodeOpenRequested: (type, id) => {
                         if (type === "character") root.characterRequested(id)
                         else root.loreRequested(id)
                     }
-                    onRelationFieldEdited: (relationId, field, value) => AppController.updateRelationField(relationId, field, value)
+                    onRelationFieldEdited: (relationId, field, value) => UiState.updateRelationField(relationId, field, value)
                 }
                 RelationTypeEditor {
                     id: typeEditor
@@ -193,7 +193,7 @@ Item {
                                        ? SettingsRelationshipGraph.EditorExpanded
                                        : SettingsRelationshipGraph.EditorCollapsed
                     onCreateRequested: draft => {
-                        const id = AppController.createRelationType(draft)
+                        const id = UiState.createRelationType(draft)
                         if (id) {
                             root.selectRelation(id)
                             typeEditor.resetForm()

@@ -48,7 +48,7 @@ RowLayout {
                     iconName: "addBold"
                     text: root.width < 1000 ? qsTr("新建") : qsTr("新建章节大纲")
                     primary: true
-                    onClicked: AppController.requestForm("chapter", root.selectedVolumeId)
+                    onClicked: UiState.requestForm("chapter", root.selectedVolumeId)
                 }
             }
             DK.SearchField {
@@ -58,7 +58,7 @@ RowLayout {
                 Layout.preferredHeight: 34
                 placeholderText: qsTr("搜索章节标题、内容或章节号")
                 font.pixelSize: 11
-                onTextChanged: AppController.setChapterSearch(text)
+                onTextChanged: UiState.setChapterSearch(text)
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -67,9 +67,9 @@ RowLayout {
                     id: volumePicker
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
-                    model: AppController.volumeTitles
-                    currentIndex: AppController.chapterVolumeFilterIndex
-                    onActivated: AppController.setChapterVolumeFilter(currentText)
+                    model: UiState.volumeTitles
+                    currentIndex: UiState.chapterVolumeFilterIndex
+                    onActivated: UiState.setChapterVolumeFilter(currentText)
                     borderWidth: 1
                 }
                 CompactButton {
@@ -77,7 +77,7 @@ RowLayout {
                     Layout.preferredHeight: 32
                     onClicked: {
                         chapterSearch.clear();
-                        const row = AppController.revealSelectedChapterInOutline();
+                        const row = UiState.revealSelectedChapterInOutline();
                         if (row >= 0)
                             Qt.callLater(() => chapterList.positionViewAtIndex(row, ListView.Center));
                     }
@@ -89,7 +89,7 @@ RowLayout {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 0
-                model: AppController.outlineRows()
+                model: UiState.outlineRows()
                 delegate: Item {
                     id: chapterRow
                     required property string itemId
@@ -133,8 +133,8 @@ RowLayout {
                             anchors.topMargin: 3
                             anchors.bottomMargin: 3
                             radius: AppTheme.panelRadius
-                            color: AppController.selectedChapterId === chapterRow.itemId ? AppTheme.selection : chapterMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelRaised
-                            border.color: AppController.selectedChapterId === chapterRow.itemId ? AppTheme.selectionBorder : AppTheme.borderStrong
+                            color: UiState.selectedChapterId === chapterRow.itemId ? AppTheme.selection : chapterMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelRaised
+                            border.color: UiState.selectedChapterId === chapterRow.itemId ? AppTheme.selectionBorder : AppTheme.borderStrong
                         }
                         RowLayout {
                             visible: chapterRow.isSection
@@ -215,9 +215,9 @@ RowLayout {
                             onClicked: {
                                 if (chapterRow.isSection) {
                                     const volumeId = chapterRow.itemId;
-                                    Qt.callLater(() => AppController.toggleVolumeCollapsed(volumeId));
+                                    Qt.callLater(() => UiState.toggleVolumeCollapsed(volumeId));
                                 } else {
-                                    AppController.selectedChapterId = chapterRow.itemId;
+                                    UiState.selectedChapterId = chapterRow.itemId;
                                 }
                             }
                         }
@@ -237,7 +237,7 @@ RowLayout {
                                 const after = chapterRow.isSection || !chapterRow.dropBefore;
                                 chapterRow.dropActive = false;
                                 drop.acceptProposedAction();
-                                Qt.callLater(() => AppController.moveChapter(sourceId, volumeId, anchorId, after));
+                                Qt.callLater(() => UiState.moveChapter(sourceId, volumeId, anchorId, after));
                             }
                         }
                         Item {
@@ -324,7 +324,7 @@ RowLayout {
                         color: "transparent"
                         border.color: parent.activeFocus ? AppTheme.blue : "transparent"
                     }
-                    onEditingFinished: AppController.updateChapterField("title", text)
+                    onEditingFinished: UiState.updateChapterField("title", text)
                 }
             }
             Rectangle {
@@ -335,7 +335,7 @@ RowLayout {
                 border.color: AppTheme.selectionBorder
                 Text {
                     anchors.centerIn: parent
-                    text: AppController.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
+                    text: UiState.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
                     color: AppTheme.blue
                     font.pixelSize: 10
                 }
@@ -410,7 +410,7 @@ RowLayout {
                     label: "章节内容"
                     value: root.selectedChapter.summary || ""
                     fieldHeight: 60
-                    onEdited: (text) => AppController.updateChapterField("summary", text)
+                    onEdited: (text) => UiState.updateChapterField("summary", text)
                 }
                 Text {
                     text: qsTr("登场人物")
@@ -434,7 +434,7 @@ RowLayout {
                     Layout.preferredHeight: 32
                     Layout.fillWidth: true
                     enabled: !!root.selectedChapter.id
-                    onClicked: AppController.requestCastDialog(root.selectedChapter.id)
+                    onClicked: UiState.requestCastDialog(root.selectedChapter.id)
                 }
             }
         }
@@ -471,7 +471,7 @@ RowLayout {
     }
 
     Connections {
-        target: AppController
+        target: UiState
         function onOutlineRevealReady(row: int): void {
             if (row >= 0)
                 chapterList.positionViewAtIndex(row, ListView.Center);

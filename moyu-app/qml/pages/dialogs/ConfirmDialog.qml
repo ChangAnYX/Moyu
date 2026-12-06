@@ -30,7 +30,7 @@ DK.Popup {
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
     function openFor(kind: string, id: string): void {
-        const definition = AppController.confirmDefinition(kind, id);
+        const definition = UiState.confirmDefinition(kind, id);
         if (!definition.heading)
             return;
         actionKind = kind;

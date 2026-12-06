@@ -15,37 +15,18 @@
 #include <optional>
 
 class SqliteConnection;
+class WritingController;
 
 class WritingRepository final
 {
 public:
     WritingRepository();
-    QVector<moyu_generated::Chapter> chapters(const QString &project_id, bool include_archived = false);
-    std::optional<moyu_generated::Chapter> chapter(const QString &chapter_id);
-    std::optional<moyu_generated::Chapter> createChapter(moyu_generated::Chapter value);
-    bool updateChapter(const moyu_generated::Chapter &value);
-    bool setChapterArchived(const QString &chapter_id, bool archived);
     bool deleteChapter(const QString &chapter_id);
 
-    QVector<moyu_generated::Scene> scenes(const QString &chapter_id, bool include_archived = false);
-    std::optional<moyu_generated::Scene> scene(const QString &scene_id);
-    std::optional<moyu_generated::Scene> createScene(moyu_generated::Scene value);
-    bool updateScene(const moyu_generated::Scene &value);
-    bool setSceneArchived(const QString &scene_id, bool archived);
     bool deleteScene(const QString &scene_id);
 
-    QVector<moyu_generated::SceneBeat> beats(const QString &scene_id, bool include_archived = false);
-    std::optional<moyu_generated::SceneBeat> beat(const QString &beat_id);
-    std::optional<moyu_generated::SceneBeat> createBeat(moyu_generated::SceneBeat value);
-    bool updateBeat(const moyu_generated::SceneBeat &value);
-    bool setBeatArchived(const QString &beat_id, bool archived);
     bool deleteBeat(const QString &beat_id);
 
-    QVector<moyu_generated::SceneInteraction> interactions(const QString &scene_id, bool include_archived = false);
-    std::optional<moyu_generated::SceneInteraction> interaction(const QString &interaction_id);
-    std::optional<moyu_generated::SceneInteraction> createInteraction(moyu_generated::SceneInteraction value);
-    bool updateInteraction(const moyu_generated::SceneInteraction &value);
-    bool setInteractionArchived(const QString &interaction_id, bool archived);
     bool deleteInteraction(const QString &interaction_id);
 
     QVector<moyu_generated::ChapterCast> chapterCast(const QString &chapter_id);
@@ -74,5 +55,14 @@ public:
     bool setInteractionRelations(const QString &interaction_id, const QStringList &relation_ids);
 
 private:
+    friend class WritingController;
+    QVector<moyu_generated::Chapter> chapters(const QString &project_id, bool include_archived = false);
+    std::optional<moyu_generated::Chapter> chapter(const QString &chapter_id);
+    QVector<moyu_generated::Scene> scenes(const QString &chapter_id, bool include_archived = false);
+    std::optional<moyu_generated::Scene> scene(const QString &scene_id);
+    QVector<moyu_generated::SceneBeat> beats(const QString &scene_id, bool include_archived = false);
+    std::optional<moyu_generated::SceneBeat> beat(const QString &beat_id);
+    QVector<moyu_generated::SceneInteraction> interactions(const QString &scene_id, bool include_archived = false);
+    std::optional<moyu_generated::SceneInteraction> interaction(const QString &interaction_id);
     SqliteConnection &m_connection;
 };

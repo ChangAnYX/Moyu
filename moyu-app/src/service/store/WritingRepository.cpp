@@ -139,53 +139,8 @@ std::optional<Chapter> WritingRepository::chapter(const QString &chapter_id)
     return rows.first();
 }
 
-std::optional<Chapter> WritingRepository::createChapter(Chapter value)
-{
-    if (value.volume_id.isEmpty() || value.title.trimmed().isEmpty()
-        || (value.target_word_count && *value.target_word_count < 0)) return std::nullopt;
-    auto parent = m_connection.query(QStringLiteral("SELECT project_id FROM volumes WHERE id=? LIMIT 1"),
-                                     {value.volume_id});
-    if (!parent.next()) return std::nullopt;
-    value.project_id = parent.value(0).toString();
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO chapters (id,project_id,volume_id,title,summary,body,target_word_count,"
-        "beats_text,emotion,dialogue,focus,status_code,sort_order,created_at_ms,updated_at_ms)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.volume_id, value.title, value.summary, value.body,
-         value.target_word_count ? QVariant(*value.target_word_count) : QVariant{},
-         value.beats_text, value.emotion, value.dialogue, value.focus, value.status_code,
-         value.sort_order, value.created_at_ms, value.updated_at_ms})) return std::nullopt;
-    return chapter(value.id);
-}
 
-bool WritingRepository::updateChapter(const Chapter &value)
-{
-    if (!chapter(value.id) || value.title.trimmed().isEmpty()
-        || (value.target_word_count && *value.target_word_count < 0)) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE chapters SET title=?,summary=?,body=?,target_word_count=?,beats_text=?,"
-        "emotion=?,dialogue=?,focus=?,status_code=?,sort_order=?,updated_at_ms=? WHERE id=?"),
-        {value.title, value.summary, value.body,
-         value.target_word_count ? QVariant(*value.target_word_count) : QVariant{},
-         value.beats_text, value.emotion, value.dialogue, value.focus, value.status_code,
-         value.sort_order, QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool WritingRepository::setChapterArchived(const QString &chapter_id, bool archived)
-{
-    const auto old = chapter(chapter_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE chapters SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, chapter_id});
-}
 
 QVector<Scene> WritingRepository::scenes(const QString &chapter_id, bool include_archived)
 {
@@ -204,49 +159,8 @@ std::optional<Scene> WritingRepository::scene(const QString &scene_id)
     return rows.first();
 }
 
-std::optional<Scene> WritingRepository::createScene(Scene value)
-{
-    if (value.chapter_id.isEmpty() || value.title.trimmed().isEmpty()) return std::nullopt;
-    const auto parent = chapter(value.chapter_id);
-    if (!parent) return std::nullopt;
-    value.project_id = parent->project_id;
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO scenes (id,project_id,chapter_id,title,summary,goal,conflict,outcome,"
-        "author_notes,emotion,dialogue,focus,sort_order,created_at_ms,updated_at_ms)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.chapter_id, value.title, value.summary, value.goal,
-         value.conflict, value.outcome, value.author_notes, value.emotion, value.dialogue,
-         value.focus, value.sort_order, value.created_at_ms, value.updated_at_ms}))
-        return std::nullopt;
-    return scene(value.id);
-}
 
-bool WritingRepository::updateScene(const Scene &value)
-{
-    if (!scene(value.id) || value.title.trimmed().isEmpty()) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE scenes SET title=?,summary=?,goal=?,conflict=?,outcome=?,author_notes=?,"
-        "emotion=?,dialogue=?,focus=?,sort_order=?,updated_at_ms=? WHERE id=?"),
-        {value.title, value.summary, value.goal, value.conflict, value.outcome,
-         value.author_notes, value.emotion, value.dialogue, value.focus, value.sort_order,
-         QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool WritingRepository::setSceneArchived(const QString &scene_id, bool archived)
-{
-    const auto old = scene(scene_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE scenes SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, scene_id});
-}
 
 QVector<SceneBeat> WritingRepository::beats(const QString &scene_id, bool include_archived)
 {
@@ -265,52 +179,8 @@ std::optional<SceneBeat> WritingRepository::beat(const QString &beat_id)
     return rows.first();
 }
 
-std::optional<SceneBeat> WritingRepository::createBeat(SceneBeat value)
-{
-    const auto parent = scene(value.scene_id);
-    if (!parent) return std::nullopt;
-    value.project_id = parent->project_id;
-    value.chapter_id = parent->chapter_id;
-    if (value.pov_persona_id && !value.pov_persona_id->isEmpty()
-        && !membersInProject(m_connection, QStringLiteral("personas"), value.project_id,
-                             {*value.pov_persona_id})) return std::nullopt;
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO scene_beats (id,project_id,chapter_id,scene_id,text,pov_persona_id,"
-        "sort_order,created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.chapter_id, value.scene_id, value.text,
-         value.pov_persona_id ? QVariant(*value.pov_persona_id) : QVariant{},
-         value.sort_order, value.created_at_ms, value.updated_at_ms})) return std::nullopt;
-    return beat(value.id);
-}
 
-bool WritingRepository::updateBeat(const SceneBeat &value)
-{
-    const auto old = beat(value.id);
-    if (!old) return false;
-    if (value.pov_persona_id && !value.pov_persona_id->isEmpty()
-        && !membersInProject(m_connection, QStringLiteral("personas"), old->project_id,
-                             {*value.pov_persona_id})) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE scene_beats SET text=?,pov_persona_id=?,sort_order=?,updated_at_ms=? WHERE id=?"),
-        {value.text, value.pov_persona_id ? QVariant(*value.pov_persona_id) : QVariant{},
-         value.sort_order, QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool WritingRepository::setBeatArchived(const QString &beat_id, bool archived)
-{
-    const auto old = beat(beat_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE scene_beats SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, beat_id});
-}
 
 QVector<SceneInteraction> WritingRepository::interactions(const QString &scene_id, bool include_archived)
 {
@@ -329,43 +199,8 @@ std::optional<SceneInteraction> WritingRepository::interaction(const QString &in
     return rows.first();
 }
 
-std::optional<SceneInteraction> WritingRepository::createInteraction(SceneInteraction value)
-{
-    const auto parent = scene(value.scene_id);
-    if (!parent) return std::nullopt;
-    value.project_id = parent->project_id;
-    value.chapter_id = parent->chapter_id;
-    value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
-    value.updated_at_ms = value.created_at_ms;
-    value.is_archive = false;
-    value.archived_at_ms.reset();
-    if (!m_connection.execute(QStringLiteral(
-        "INSERT INTO scene_interactions (id,project_id,chapter_id,scene_id,summary,"
-        "sort_order,created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?)"),
-        {value.id, value.project_id, value.chapter_id, value.scene_id, value.summary,
-         value.sort_order, value.created_at_ms, value.updated_at_ms})) return std::nullopt;
-    return interaction(value.id);
-}
 
-bool WritingRepository::updateInteraction(const SceneInteraction &value)
-{
-    if (!interaction(value.id)) return false;
-    return m_connection.execute(QStringLiteral(
-        "UPDATE scene_interactions SET summary=?,sort_order=?,updated_at_ms=? WHERE id=?"),
-        {value.summary, value.sort_order, QDateTime::currentMSecsSinceEpoch(), value.id});
-}
 
-bool WritingRepository::setInteractionArchived(const QString &interaction_id, bool archived)
-{
-    const auto old = interaction(interaction_id);
-    if (!old) return false;
-    if (old->is_archive == archived) return true;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
-        "UPDATE scene_interactions SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
-        {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, interaction_id});
-}
 
 QVector<ChapterCast> WritingRepository::chapterCast(const QString &chapter_id)
 {

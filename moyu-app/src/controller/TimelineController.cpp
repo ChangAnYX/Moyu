@@ -1,10 +1,31 @@
 #include "TimelineController.h"
 
+#include "EntityRegistration.h"
 #include "service/store/TimelineRepository.h"
 
 using moyu_generated::ChangeProposal;
 using moyu_generated::EventEffect;
 using moyu_generated::StoryEvent;
+
+void TimelineController::registerEntity(GenericRepository &repo)
+{
+    EntityConfigBuilder("change_proposals", "project_id", true, true)
+        .fields({"id", "project_id", "scene_id", "beat_id",
+                 "is_archive", "archived_at_ms", "created_at_ms", "updated_at_ms"},
+                false, false, true)
+        .fields({"chapter_id"}, true, false, true)
+        .fields({"title", "note", "effects_json"}, true, true, true)
+        .label("title", "候选标题")
+        .registerAs(repo, "change_proposals");
+
+    EntityConfigBuilder("story_events", "project_id")
+        .fields({"id", "project_id", "chapter_id", "scene_id", "beat_id",
+                 "event_order", "is_archive", "archived_at_ms", "created_at_ms",
+                 "updated_at_ms"}, false, false, true)
+        .fields({"title", "note"}, false, true, true)
+        .label("title", "事件标题")
+        .registerAs(repo, "story_events");
+}
 
 TimelineController::TimelineController(ApplicationRuntime &runtime, QObject *parent)
     : IController(runtime, parent) {}
@@ -27,39 +48,7 @@ QVector<EventEffect> TimelineController::effectInput(const QVariantList &values)
     return result;
 }
 
-QVariantMap TimelineController::proposals(const QString &chapterId, bool includeArchived)
-{ return readList(repository(), &TimelineRepository::proposals, chapterId, includeArchived); }
-QVariantMap TimelineController::proposal(const QString &proposalId)
-{ return readOne(repository(), &TimelineRepository::proposal, proposalId); }
-QVariantMap TimelineController::createProposal(const QVariantMap &fields)
-{
-    QVariantMap input = fields;
-    if (!input.contains(QStringLiteral("effects_json")))
-        input.insert(QStringLiteral("effects_json"), QStringLiteral("[]"));
-    return createOne(repository(), &TimelineRepository::createProposal, input,
-                     {"id", "project_id", "chapter_id", "title", "note", "effects_json"});
-}
-QVariantMap TimelineController::updateProposal(const QVariantMap &record)
-{ return updateOne(repository(), &TimelineRepository::proposal,
-                   &TimelineRepository::updateProposal, record); }
-QVariantMap TimelineController::setProposalArchived(const QString &proposalId, bool archived)
-{ return execute(repository(), &TimelineRepository::setProposalArchived,
-                 &TimelineRepository::proposal, proposalId, proposalId, archived); }
-QVariantMap TimelineController::deleteProposal(const QString &proposalId)
-{ return execute(repository(), &TimelineRepository::deleteProposal,
-                 &TimelineRepository::proposal, proposalId, proposalId); }
 
-QVariantMap TimelineController::events(const QString &chapterId, bool includeArchived)
-{ return readList(repository(), &TimelineRepository::events, chapterId, includeArchived); }
-QVariantMap TimelineController::event(const QString &eventId)
-{ return readOne(repository(), &TimelineRepository::event, eventId); }
-QVariantMap TimelineController::createEvent(const QVariantMap &fields)
-{
-    return createOne(repository(), &TimelineRepository::createEvent, fields,
-                     {"id", "project_id", "chapter_id", "title", "note"});
-}
-QVariantMap TimelineController::updateEvent(const QVariantMap &record)
-{ return updateOne(repository(), &TimelineRepository::event, &TimelineRepository::updateEvent, record); }
 QVariantMap TimelineController::setEventArchived(const QString &eventId, bool archived)
 { return execute(repository(), &TimelineRepository::setEventArchived,
                  &TimelineRepository::event, eventId, eventId, archived); }

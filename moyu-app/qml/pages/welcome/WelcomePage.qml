@@ -62,7 +62,7 @@ Item {
                     text: qsTr("继续写作")
                     primary: true
                     enabled: projectList.count > 0
-                    onClicked: root.projectOpened(AppController.currentProjectId)
+                    onClicked: root.projectOpened(UiState.currentProjectId)
                 }
                 DK.Button {
                     objectName: "welcomeNewProject"
@@ -110,7 +110,7 @@ Item {
                     objectName: "welcomeProjectList"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    model: AppController.projects()
+                    model: UiState.projects()
                     clip: true
                     spacing: 4
                     delegate: Rectangle {

@@ -10,6 +10,7 @@ struct Idea {
     QString id; // 灵感唯一 ID
     std::optional<QString> project_id; // 关联项目；为空时仍是当前的全局灵感
     QString title; // 一句话标题
+    QString category; // 分类／类型，如脑洞、人物、场景、关系
     QString content; // 灵感内容
     QString type_code; // 类型：情节、人物、世界设定、场景、对白、主题、资料、其他
     QString status_code; // 整理状态：待整理、已采用、暂存
@@ -24,6 +25,7 @@ struct Idea {
         result.id = mapping::mapRequired<QString>(map, QStringLiteral("id"), "ideas.id");
         result.project_id = mapping::mapNullable<QString>(map, QStringLiteral("project_id"), "ideas.project_id");
         result.title = mapping::mapRequired<QString>(map, QStringLiteral("title"), "ideas.title");
+        result.category = mapping::mapRequired<QString>(map, QStringLiteral("category"), "ideas.category");
         result.content = mapping::mapRequired<QString>(map, QStringLiteral("content"), "ideas.content");
         result.type_code = mapping::mapRequired<QString>(map, QStringLiteral("type_code"), "ideas.type_code");
         result.status_code = mapping::mapRequired<QString>(map, QStringLiteral("status_code"), "ideas.status_code");
@@ -40,6 +42,7 @@ struct Idea {
         map.insert(QStringLiteral("id"), mapping::mapOutput(id));
         map.insert(QStringLiteral("project_id"), project_id ? mapping::mapOutput(*project_id) : QVariant{});
         map.insert(QStringLiteral("title"), mapping::mapOutput(title));
+        map.insert(QStringLiteral("category"), mapping::mapOutput(category));
         map.insert(QStringLiteral("content"), mapping::mapOutput(content));
         map.insert(QStringLiteral("type_code"), mapping::mapOutput(type_code));
         map.insert(QStringLiteral("status_code"), mapping::mapOutput(status_code));
@@ -58,6 +61,7 @@ inline Idea ideaFromRecord(const QSqlRecord& record)
     result.id = required<QString>(record, QStringLiteral("id"), "ideas.id");
     result.project_id = nullable<QString>(record, QStringLiteral("project_id"), "ideas.project_id");
     result.title = required<QString>(record, QStringLiteral("title"), "ideas.title");
+    result.category = required<QString>(record, QStringLiteral("category"), "ideas.category");
     result.content = required<QString>(record, QStringLiteral("content"), "ideas.content");
     result.type_code = required<QString>(record, QStringLiteral("type_code"), "ideas.type_code");
     result.status_code = required<QString>(record, QStringLiteral("status_code"), "ideas.status_code");
