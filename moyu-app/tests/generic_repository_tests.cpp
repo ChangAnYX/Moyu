@@ -115,17 +115,8 @@ void testRepository(GenericRepository &repo)
     ProjectRepository projectRepository;
     moyu_generated::Project projectInput;
     projectInput.title = QStringLiteral("New novel");
-    projectInput.genre = QStringLiteral("");
-    projectInput.theme = QStringLiteral("");
-    projectInput.pov = QStringLiteral("");
-    projectInput.writing_style = QStringLiteral("");
-    projectInput.synopsis = QStringLiteral("");
-    projectInput.ai_rules = QStringLiteral("");
-    projectInput.master_outline = QStringLiteral("");
-    projectInput.writing_status = QStringLiteral("");
     moyu_generated::Volume volumeInput;
     volumeInput.title = QStringLiteral("First volume");
-    volumeInput.outline_text = QStringLiteral("");
     moyu_generated::Project createdProject;
     moyu_generated::Volume createdVolume;
     check(projectRepository.createProjectWithFirstVolume(projectInput, volumeInput,
@@ -134,8 +125,11 @@ void testRepository(GenericRepository &repo)
     const QVariantMap createdScope = {{QStringLiteral("project_id"), createdProject.id}};
     check(repo.list(QStringLiteral("volumes"),
                     GenericRepository::ListQuery{.scope = createdScope}).total == 1
-              && createdVolume.project_id == createdProject.id,
-          "First volume has the wrong project");
+              && createdVolume.project_id == createdProject.id
+              && createdVolume.outline_text.isEmpty()
+              && createdProject.genre.isEmpty()
+              && createdProject.theme.isEmpty(),
+          "Minimal project and first volume were not created correctly");
     check(projectRepository.markProjectOpened(createdProject.id)
               && !repo.get(QStringLiteral("projects"), createdProject.id)
                       ->value(QStringLiteral("last_opened_at_ms")).isNull(),
@@ -328,6 +322,45 @@ void testRepository(GenericRepository &repo)
                         "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?)"),
          {QStringLiteral("persona-b"), projectB, QStringLiteral("character"),
           QStringLiteral("Bob"), now, now});
+    seed(QStringLiteral("INSERT INTO personas (id,project_id,profile_kind,name,"
+                        "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?)"),
+         {QStringLiteral("persona-c"), projectA, QStringLiteral("character"),
+          QStringLiteral("Carol"), now, now});
+    seed(QStringLiteral("INSERT INTO story_relations"
+                        " (id,project_id,from_kind,from_id,to_kind,to_id,"
+                        "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?)"),
+         {QStringLiteral("relation-a"), projectA, QStringLiteral("character"),
+          QStringLiteral("persona-a"), QStringLiteral("character"),
+          QStringLiteral("persona-c"), now, now});
+    check(writing.projectChapterCast(projectA).isEmpty()
+              && writing.projectSceneCast(projectA).isEmpty()
+              && writing.projectInteractionRelations(projectA).isEmpty(),
+          "Empty project links could not be loaded");
+    check(!writing.setChapterCast(createdChapter->id, {QStringLiteral("persona-b")}),
+          "Cross-project cast was accepted");
+    check(writing.setChapterCast(createdChapter->id,
+                                 {QStringLiteral("persona-a"), QStringLiteral("persona-c")})
+              && writing.setSceneCast(createdScene->id, {QStringLiteral("persona-a")})
+              && writing.setScenePovPersonas(createdScene->id, {QStringLiteral("persona-a")})
+              && writing.setInteractionRelations(createdInteraction->id,
+                                                 {QStringLiteral("relation-a")}),
+          "Writing links could not be saved");
+    check(writing.chapterCast(createdChapter->id).size() == 2
+              && writing.sceneCast(createdScene->id).size() == 1
+              && writing.scenePovPersonas(createdScene->id).size() == 1
+              && writing.interactionRelations(createdInteraction->id).size() == 1
+              && writing.projectChapterCast(projectA).size() == 2
+              && writing.projectSceneCast(projectA).size() == 1
+              && writing.projectInteractionRelations(projectA).size() == 1,
+          "Saved writing links could not be loaded");
+    check(writing.setChapterCast(createdChapter->id,
+                                 {QStringLiteral("persona-c"), QStringLiteral("persona-a")})
+              && writing.chapterCast(createdChapter->id).first().persona_id
+                     == QLatin1String("persona-c"),
+          "Writing link order could not be updated");
+    check(writing.setInteractionRelations(createdInteraction->id, {})
+              && writing.interactionRelations(createdInteraction->id).isEmpty(),
+          "Writing links could not be removed");
     TimelineRepository timeline;
     moyu_generated::ChangeProposal proposal;
     proposal.chapter_id = createdChapter->id;

@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
 import "../../presentation/WorkspaceProjection.js" as Projection
+import "../../api/Utils.js" as ApiUtils
 
 DK.ScrollView {
     id: root
@@ -13,13 +14,18 @@ DK.ScrollView {
     signal personProgressionRequested(string id)
     clip: true
     contentWidth: availableWidth
-    readonly property int revision: UiState.writing.revision + UiState.story.revision
-                                    + UiState.timeline.revision
-    readonly property var board: revision >= 0 ? Projection.dashboardData(
-        UiState.story.personaRows, UiState.writing.orderedChapters(),
-        UiState.timeline.eventRows, UiState.story.relationRows,
-        UiState.writing.chapterCastRows, UiState.writing.sceneRows,
-        UiState.writing.volumeRows) : ({})
+    property var projectRow: ({})
+    property var personaRows: []
+    property var chapterRows: []
+    property var eventRows: []
+    property var relationRows: []
+    property var chapterCastRows: []
+    property var sceneRows: []
+    property var volumeRows: []
+    property string loadError: ""
+    readonly property var board: Projection.dashboardData(
+        personaRows, orderedChapters(), eventRows, relationRows,
+        chapterCastRows, sceneRows, volumeRows)
     readonly property var chapters: board.chapters || []
     readonly property var people: board.people || []
     property string selectedPersonId: ""
@@ -47,6 +53,59 @@ DK.ScrollView {
         { label: "复合事件", key: "compound", tone: "#70505e", text: qsTr("#ffd2e1") }
     ]
 
+    function orderedChapters() {
+        const ranks = new Map(volumeRows.map((row, index) => [row.id, index]))
+        return chapterRows.slice().sort((a, b) =>
+            (ranks.get(a.volume_id) ?? 999999) - (ranks.get(b.volume_id) ?? 999999)
+            || a.sort_order - b.sort_order || a.id.localeCompare(b.id))
+    }
+
+    function reload() {
+        if (!UiState.currentProjectId) return
+        const scope = { project_id: UiState.currentProjectId }
+        const active = [{ field: "is_archive", op: "eq", value: false }]
+        try {
+            const project = EntityAPI.get("projects", UiState.currentProjectId)
+            const people = EntityAPI.listAll("personas", { scope: scope, filters: active,
+                fields: ["id", "name", "role", "profile_kind", "color"] }).rows
+            const volumes = EntityAPI.listAll("volumes", { scope: scope, filters: active,
+                fields: ["id", "title", "sort_order"], sort: [{ field: "sort_order", order: "asc" }] }).rows
+            const chapters = EntityAPI.listAll("chapters", { scope: scope, filters: active,
+                fields: ["id", "title", "volume_id", "sort_order"] }).rows
+            const scenes = EntityAPI.listAll("scenes", { scope: scope, filters: active,
+                fields: ["id", "chapter_id"] }).rows
+            const relations = EntityAPI.listAll("story_relations", { scope: scope, filters: active }).rows
+            const events = TimelineAPI.eventsWithEffects(UiState.currentProjectId)
+            const links = WritingAPI.projectLinks(UiState.currentProjectId)
+            projectRow = project
+            personaRows = people
+            volumeRows = volumes
+            chapterRows = chapters
+            sceneRows = scenes
+            relationRows = relations
+            eventRows = events
+            chapterCastRows = links.chapterCast || []
+            loadError = ""
+        } catch (error) {
+            loadError = ApiUtils.userMessage(error, qsTr("加载看板失败"))
+        }
+    }
+
+    Component.onCompleted: reload()
+    Connections {
+        target: DataChanges
+        function onChanged(entityKey, scope) {
+            if (["projects", "personas", "volumes", "chapters", "scenes",
+                 "story_relations", "story_events"].includes(entityKey)
+                    && (!scope?.project_id || scope.project_id === UiState.currentProjectId))
+                root.reload()
+        }
+    }
+    Connections {
+        target: UiState
+        function onCurrentProjectIdChanged() { root.reload() }
+    }
+
     function chapterCountFor(fact, personId) {
         let count = 0
         for (const event of fact.events || [])
@@ -69,6 +128,13 @@ DK.ScrollView {
         anchors.right: parent.right
         anchors.top: parent.top
         spacing: 14
+
+        RowLayout {
+            visible: root.loadError !== ""
+            Layout.fillWidth: true
+            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.dangerText; wrapMode: Text.Wrap }
+            DK.Button { text: qsTr("重试"); onClicked: root.reload() }
+        }
 
         RowLayout {
             Layout.fillWidth: true
@@ -176,7 +242,7 @@ DK.ScrollView {
                         contentWidth: availableWidth
                         Text {
                             width: parent.width
-                            text: UiState.project.masterOutline || "尚未填写全文主线。"
+                            text: root.projectRow.master_outline || "尚未填写全文主线。"
                             color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.Wrap
                         }
                     }

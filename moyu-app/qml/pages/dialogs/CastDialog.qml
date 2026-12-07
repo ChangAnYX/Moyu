@@ -3,6 +3,8 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../api/Utils.js" as ApiUtils
+import "../../presentation/StoryLists.js" as StoryLists
 DK.Popup {
     modalScrimColor: AppTheme.scrim
     modelessScrimColor: AppTheme.scrimModeless
@@ -10,15 +12,48 @@ DK.Popup {
     objectName: "castDialog"
     property Item returnFocusItem
     property var dialog: ({ active: false, selectedIds: [], filter: "all", search: "" })
+    property var chapter: ({})
+    property var personaRows: []
+    property var chapterCastRows: []
+    property string loadError: ""
+    property string saveError: ""
+
+    function reloadData(chapterId) {
+        if (!chapterId || !UiState.currentProjectId) return false
+        try {
+            const selectedChapter = EntityAPI.get("chapters", chapterId,
+                { project_id: UiState.currentProjectId })
+            const people = EntityAPI.listAll("personas", {
+                scope: { project_id: UiState.currentProjectId },
+                filters: [{ field: "is_archive", op: "eq", value: false }]
+            }).rows
+            const links = WritingAPI.projectLinks(UiState.currentProjectId)
+            chapter = selectedChapter
+            personaRows = people
+            chapterCastRows = links.chapterCast || []
+            loadError = ""
+            return true
+        } catch (error) {
+            loadError = ApiUtils.userMessage(error, qsTr("加载登场人物失败"))
+            return false
+        }
+    }
+    function characterById(id) { return StoryLists.characterRecord(personaRows, id) }
 
     function openFor(chapterId) {
-        const chapter = UiState.writing.chapterById(chapterId)
-        if (!chapter.id) return false
-        const selected = UiState.writing.chapterCastRows
+        saveError = ""
+        if (!reloadData(chapterId)) {
+            dialog = { active: true, chapterId: chapterId, chapterLabel: "",
+                selectedIds: [], selectedCount: 0, visibleCount: 0,
+                filter: "all", search: "" }
+            open()
+            return false
+        }
+        const selected = chapterCastRows
             .filter(row => row.chapter_id === chapterId).map(row => row.persona_id)
         dialog = { active: true, chapterId: chapterId, chapterLabel: chapter.title,
             selectedIds: selected, selectedCount: selected.length,
-            visibleCount: UiState.story.personaRows.length,
+            visibleCount: personaRows.length,
             filter: "all", search: "" }
         open()
         return true
@@ -26,7 +61,7 @@ DK.Popup {
 
     function visiblePeople(state) {
         const needle = (state.search || "").toLocaleLowerCase()
-        return UiState.story.personaRows.filter(row => (state.filter === "all"
+        return personaRows.filter(row => (state.filter === "all"
             || (state.filter === "npc" ? row.profile_kind === "npc"
                                           : row.profile_kind !== "npc"))
             && (!needle || (row.name + " " + row.role + " " + row.tags_text
@@ -41,6 +76,7 @@ DK.Popup {
     }
 
     function castChoices() {
+        if (loadError !== "") return []
         return visiblePeople(dialog).map(row => ({ record: {
             id: row.id, title: row.name, subtitle: row.role || row.summary_text,
             color: row.color, selected: dialog.selectedIds.includes(row.id),
@@ -49,19 +85,19 @@ DK.Popup {
     }
 
     function toggleCastChoice(id, checked) {
-        if (!UiState.story.personaRows.some(row => row.id === id)) return
+        if (!personaRows.some(row => row.id === id)) return
         const selected = dialog.selectedIds.filter(item => item !== id)
         if (checked) selected.push(id)
         updateDialog({ selectedIds: selected })
     }
 
     function previewCastChoice(id) {
-        const person = UiState.story.characterById(id)
+        const person = characterById(id)
         if (!person.id) return ({})
         updateDialog({ previewId: id, preview: person,
             previewKind: person.type === "npc" ? "npc" : "profile",
             profileText: person.summary || person.background || "",
-            usage: UiState.writing.chapterCastRows.filter(row => row.persona_id === id).length })
+            usage: chapterCastRows.filter(row => row.persona_id === id).length })
         return person
     }
 
@@ -80,18 +116,33 @@ DK.Popup {
     function setCastSearch(text) { updateDialog({ search: text || "" }) }
 
     function addNpc() {
-        const id = dialog.chapterId ? UiState.story.createNpc(dialog.preview || {}) : ""
-        if (!id) return false
-        updateDialog({ selectedIds: dialog.selectedIds.concat([id]),
-            previewId: id, preview: UiState.story.characterById(id), previewKind: "npc" })
-        return true
+        if (!dialog.chapterId || loadError !== "") return false
+        const draft = dialog.preview || ({})
+        const name = (draft.title || "").trim()
+        if (!name) { saveError = qsTr("人物名称不能为空"); return false }
+        try {
+            const row = EntityAPI.create("personas", { profile_kind: "npc", name: name,
+                role: draft.role || "", intro: draft.intro || "",
+                appearance: draft.appearance || "" }, { project_id: UiState.currentProjectId })
+            reloadData(dialog.chapterId)
+            updateDialog({ selectedIds: dialog.selectedIds.concat([row.id]),
+                previewId: row.id, preview: characterById(row.id), previewKind: "npc" })
+            saveError = ""
+            return true
+        } catch (error) { saveError = ApiUtils.userMessage(error, qsTr("新建临时角色失败")); return false }
     }
 
     function promoteNpc() {
         const id = dialog.previewId
-        if (!UiState.story.promoteNpc(id)) return false
-        updateDialog({ preview: UiState.story.characterById(id), previewKind: "profile" })
-        return true
+        if (!id) return false
+        try {
+            EntityAPI.update("personas", id, { profile_kind: "character" },
+                { project_id: UiState.currentProjectId })
+            reloadData(dialog.chapterId)
+            updateDialog({ preview: characterById(id), previewKind: "profile" })
+            saveError = ""
+            return true
+        } catch (error) { saveError = ApiUtils.userMessage(error, qsTr("升级人物卡失败")); return false }
     }
 
     function removeCastChoiceFromChapter() {
@@ -99,8 +150,21 @@ DK.Popup {
     }
 
     function confirmCastDialog() {
-        return dialog.chapterId
-            && UiState.writing.setChapterCast(dialog.chapterId, dialog.selectedIds)
+        if (!dialog.chapterId || loadError !== "") return false
+        try {
+            WritingAPI.setChapterCast(dialog.chapterId, dialog.selectedIds)
+            saveError = ""
+            return true
+        } catch (error) { saveError = ApiUtils.userMessage(error, qsTr("保存登场人物失败")); return false }
+    }
+    Connections {
+        target: DataChanges
+        function onChanged(entityKey, scope) {
+            if (root.visible && ["personas", "chapters"].includes(entityKey)
+                    && (!scope?.project_id || scope.project_id === UiState.currentProjectId))
+                root.loadError ? root.openFor(root.dialog.chapterId)
+                               : root.reloadData(root.dialog.chapterId)
+        }
     }
 
     parent: QQC.Overlay.overlay
@@ -115,6 +179,8 @@ DK.Popup {
     onOpened: castSearch.forceActiveFocus()
     onClosed: {
         dialog = { active: false, selectedIds: [], filter: "all", search: "" };
+        loadError = "";
+        saveError = "";
         if (returnFocusItem && returnFocusItem.visible)
             returnFocusItem.forceActiveFocus();
         returnFocusItem = null;
@@ -122,6 +188,23 @@ DK.Popup {
 
     contentItem: ColumnLayout {
         spacing: 0
+        RowLayout {
+            visible: root.loadError !== "" || root.saveError !== ""
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Text {
+                Layout.fillWidth: true
+                text: root.saveError || root.loadError
+                color: AppTheme.dangerText
+                wrapMode: Text.Wrap
+            }
+            CompactButton {
+                visible: root.loadError !== ""
+                text: qsTr("重试")
+                onClicked: root.openFor(root.dialog.chapterId)
+            }
+        }
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 70
@@ -276,6 +359,7 @@ DK.Popup {
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                     CompactButton {
                         objectName: "newNpcButton"
+                        enabled: root.loadError === ""
                         Layout.margins: 9
                         iconName: "add"
                         text: qsTr("新建临时角色")
@@ -426,6 +510,7 @@ DK.Popup {
             CompactButton { text: qsTr("取消"); onClicked: root.close() }
             CompactButton {
                 objectName: "confirmCast"
+                enabled: root.loadError === ""
                 text: qsTr("确认登场名单")
                 primary: true
                 onClicked: { if (root.confirmCastDialog()) root.close() }

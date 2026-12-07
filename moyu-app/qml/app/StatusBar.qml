@@ -7,6 +7,7 @@ import DesignKit as DK
 
 Rectangle {
     id: root
+    required property var catalog
     objectName: "statusBar"
     implicitHeight: 30
     color: AppTheme.topbar
@@ -52,7 +53,7 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            text: UiState.project.projectTitle + "  ·  " + UiState.moduleTitle
+            text: root.catalog.projectTitle + "  ·  " + UiState.moduleTitle
             color: AppTheme.muted
             font.pixelSize: 11
             elide: Text.ElideRight

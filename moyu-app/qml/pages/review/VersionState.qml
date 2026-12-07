@@ -1,6 +1,6 @@
 import QtQuick
 import "../../api/Utils.js" as ApiUtils
-import "../../presentation/VersionProjection.js" as VersionProjection
+import "VersionProjection.js" as VersionProjection
 
 QtObject {
     id: root
@@ -62,7 +62,6 @@ QtObject {
             versionSaveError = ""
             return true
         } catch (error) {
-            versionRows = []
             versionLoadError = versionError(error, qsTr("加载版本失败"))
             return false
         }
@@ -151,8 +150,8 @@ QtObject {
             return { ok: false, message: qsTr("版本不存在") }
         try {
             VersionAPI.restoreVersion(id)
-            if (!app.writing.reloadWriting() || !reloadVersions())
-                return { ok: false, message: versionLoadError || app.writing.writingLoadError }
+            if (!reloadVersions())
+                return { ok: false, message: versionLoadError }
             versionSaveError = ""
             return { ok: true, message: "" }
         } catch (error) {

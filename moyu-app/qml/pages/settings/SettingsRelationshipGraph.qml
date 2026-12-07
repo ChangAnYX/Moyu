@@ -4,19 +4,19 @@ import MoyuApp
 import DesignKit as DK
 Item {
     id: root
+    required property var pageModel
     enum EditorView { EditorCollapsed, EditorExpanded }
     objectName: "relationshipGraphPane"
-    readonly property int revision: UiState.story.revision + UiState.timeline.revision
     Layout.fillWidth: true
     Layout.fillHeight: true
     property string focusKey: ""
     signal characterRequested(string id)
     signal loreRequested(string id)
-    readonly property var nodes: revision >= 0 ? UiState.story.storyNodes().map(node => node.type === "character"
-        ? Object.assign({}, node, { title: UiState.story.characterState(node.id, point).displayName || node.title })
-        : node) : []
-    readonly property var relations: revision >= 0 ? UiState.story.relationTypes() : []
-    readonly property var events: revision >= 0 ? UiState.timeline.storyEvents("relation", "") : []
+    readonly property var nodes: root.pageModel.storyNodes().map(node => node.type === "character"
+        ? Object.assign({}, node, { title: root.pageModel.characterState(node.id, point).displayName || node.title })
+        : node)
+    readonly property var relations: root.pageModel.relationTypes()
+    readonly property var events: root.pageModel.storyEvents("relation", "")
     property string selectedEventId: ""
     property string timelineAnchor: "latest"
     property string side: "after"
@@ -29,7 +29,7 @@ Item {
             beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: side }
         : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
     readonly property var relationSnapshots: relations.map(relation => ({
-        relation: relation, state: UiState.story.relationState(relation.id, point)
+        relation: relation, state: root.pageModel.relationState(relation.id, point)
     }))
     readonly property var activeEdges: relationSnapshots.filter(entry => entry.state.active)
         .map(entry => entry.relation)
@@ -37,8 +37,8 @@ Item {
     readonly property var selectedRelation: relations.find(relation => relation.id === selectedRelationId) || null
     readonly property var selectedNode: nodes.find(node => node.key === selectedNodeKey) || null
     readonly property var selectedState: relationSnapshots.find(entry => entry.relation.id === selectedRelationId)?.state || ({})
-    readonly property var relationEvents: revision >= 0 && selectedRelation
-        ? UiState.timeline.storyEvents("relation", selectedRelation.id) : []
+    readonly property var relationEvents: selectedRelation
+        ? root.pageModel.storyEvents("relation", selectedRelation.id) : []
     readonly property var catalogEntries: relationSnapshots.map(entry => {
         const state = entry.state
         return Object.assign({}, entry.relation, { status: state.active ? "生效" : state.lastNode ? "已结束" : "尚未建立" })
@@ -48,7 +48,7 @@ Item {
     function selectNode(key) { selectedNodeKey = key; selectedRelationId = "" }
     function sourceLabel(source) {
         if (!source || !source.chapterId) return "故事起点"
-        return "第 " + (UiState.writing.chapterById(source.chapterId).number || "?") + " 章 · " + source.title
+        return "第 " + (root.pageModel.chapterById(source.chapterId).number || "?") + " 章 · " + source.title
     }
     onFocusKeyChanged: if (focusKey) selectNode(focusKey)
 
@@ -182,7 +182,7 @@ Item {
                         if (type === "character") root.characterRequested(id)
                         else root.loreRequested(id)
                     }
-                    onRelationFieldEdited: (relationId, field, value) => UiState.story.updateRelationField(relationId, field, value)
+                    onRelationFieldEdited: (relationId, field, value) => root.pageModel.updateRelationField(relationId, field, value)
                 }
                 RelationTypeEditor {
                     id: typeEditor
@@ -193,7 +193,7 @@ Item {
                                        ? SettingsRelationshipGraph.EditorExpanded
                                        : SettingsRelationshipGraph.EditorCollapsed
                     onCreateRequested: draft => {
-                        const id = UiState.story.createRelationType(draft)
+                        const id = root.pageModel.createRelationType(draft)
                         if (id) {
                             root.selectRelation(id)
                             typeEditor.resetForm()

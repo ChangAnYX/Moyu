@@ -70,13 +70,13 @@ foreach(qml_file IN LISTS MOYU_QML_FILES)
     set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_alias}")
 endforeach()
 set_source_files_properties(qml/api/Utils.js PROPERTIES QT_RESOURCE_ALIAS "api/Utils.js")
-set_source_files_properties(qml/presentation/FormSpecs.js PROPERTIES QT_RESOURCE_ALIAS "presentation/FormSpecs.js")
+set_source_files_properties(qml/pages/dialogs/FormSpecs.js PROPERTIES QT_RESOURCE_ALIAS "pages/dialogs/FormSpecs.js")
 set_source_files_properties(qml/presentation/WorkspaceProjection.js PROPERTIES QT_RESOURCE_ALIAS "presentation/WorkspaceProjection.js")
 set_source_files_properties(qml/presentation/WritingProjection.js PROPERTIES QT_RESOURCE_ALIAS "presentation/WritingProjection.js")
 set_source_files_properties(qml/presentation/StoryLists.js PROPERTIES QT_RESOURCE_ALIAS "presentation/StoryLists.js")
-set_source_files_properties(qml/presentation/VersionProjection.js PROPERTIES QT_RESOURCE_ALIAS "presentation/VersionProjection.js")
+set_source_files_properties(qml/pages/review/VersionProjection.js PROPERTIES QT_RESOURCE_ALIAS "pages/review/VersionProjection.js")
 set_source_files_properties(qml/AppTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-set_source_files_properties(qml/UiState.qml qml/UiCommands.qml
+set_source_files_properties(qml/UiState.qml qml/UiCommands.qml qml/app/DataChanges.qml
     qml/api/EntityAPI.qml qml/api/IdeaAPI.qml qml/api/ProjectAPI.qml
     qml/api/WritingAPI.qml qml/api/StoryAPI.qml qml/api/TimelineAPI.qml
     qml/api/VersionAPI.qml
@@ -89,11 +89,11 @@ qt_add_qml_module(Moyu
     QML_FILES ${MOYU_QML_FILES}
     qml/components/ArchiveDelButton.qml
     qml/api/Utils.js
-    qml/presentation/FormSpecs.js
+    qml/pages/dialogs/FormSpecs.js
     qml/presentation/WorkspaceProjection.js
     qml/presentation/WritingProjection.js
     qml/presentation/StoryLists.js
-    qml/presentation/VersionProjection.js
+    qml/pages/review/VersionProjection.js
     SOURCES src/controller/ThemeController.h src/controller/ThemeController.cpp
     src/controller/ChatController.h src/controller/ChatController.cpp
     src/controller/IController.cpp

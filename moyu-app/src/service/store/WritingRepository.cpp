@@ -19,7 +19,6 @@ namespace {
 struct LinkState {
     QString member;
     qint64 sort_order{};
-    bool archived{};
 };
 
 bool sameIds(const QVector<QString> &existing, const QStringList &ids)
@@ -58,8 +57,7 @@ bool replaceLinks(SqliteConnection &db, const QString &table, const QString &own
     while (query.next()) {
         const QSqlRecord row = query.record();
         existing.append({row.value(memberColumn).toString(),
-                         ordered ? row.value(QStringLiteral("sort_order")).toLongLong() : 0,
-                         row.value(QStringLiteral("is_archive")).toBool()});
+                         ordered ? row.value(QStringLiteral("sort_order")).toLongLong() : 0});
     }
     if (query.lastError().isValid() || !db.begin()) return false;
     for (const LinkState &row : existing) {
@@ -77,19 +75,11 @@ bool replaceLinks(SqliteConnection &db, const QString &table, const QString &own
         for (const LinkState &row : existing)
             if (row.member == member) { old = &row; break; }
         if (old) {
-            if (ordered && (old->sort_order != i || old->archived)) {
+            if (ordered && old->sort_order != i) {
                 if (!db.execute(QStringLiteral(
-                        "UPDATE %1 SET sort_order=?,is_archive=0,archived_at_ms=NULL,"
-                        "updated_at_ms=? WHERE %2=? AND %3=?").arg(table, ownerColumn, memberColumn),
+                        "UPDATE %1 SET sort_order=?,updated_at_ms=? WHERE %2=? AND %3=?")
+                        .arg(table, ownerColumn, memberColumn),
                         {i, now, ownerId, member})) {
-                    db.rollback();
-                    return false;
-                }
-            } else if (old->archived) {
-                if (!db.execute(QStringLiteral(
-                        "UPDATE %1 SET is_archive=0,archived_at_ms=NULL,updated_at_ms=? "
-                        "WHERE %2=? AND %3=?").arg(table, ownerColumn, memberColumn),
-                        {now, ownerId, member})) {
                     db.rollback();
                     return false;
                 }
@@ -282,7 +272,7 @@ std::optional<SceneInteraction> WritingRepository::interaction(const QString &in
 QVector<ChapterCast> WritingRepository::chapterCast(const QString &chapter_id)
 {
     auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM chapter_cast WHERE chapter_id=? AND is_archive=0 ORDER BY sort_order"),
+        "SELECT * FROM chapter_cast WHERE chapter_id=? ORDER BY sort_order"),
         {chapter_id});
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::chapterCastFromRecord);
 }
@@ -290,7 +280,7 @@ QVector<ChapterCast> WritingRepository::chapterCast(const QString &chapter_id)
 QVector<ChapterCast> WritingRepository::projectChapterCast(const QString &project_id)
 {
     auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM chapter_cast WHERE project_id=? AND is_archive=0 ORDER BY sort_order"),
+        "SELECT * FROM chapter_cast WHERE project_id=? ORDER BY sort_order"),
         {project_id});
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::chapterCastFromRecord);
 }
@@ -298,14 +288,14 @@ QVector<ChapterCast> WritingRepository::projectChapterCast(const QString &projec
 QVector<SceneCast> WritingRepository::sceneCast(const QString &scene_id)
 {
     auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scene_cast WHERE scene_id=? AND is_archive=0 ORDER BY sort_order"), {scene_id});
+        "SELECT * FROM scene_cast WHERE scene_id=? ORDER BY sort_order"), {scene_id});
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneCastFromRecord);
 }
 
 QVector<SceneCast> WritingRepository::projectSceneCast(const QString &project_id)
 {
     auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scene_cast WHERE project_id=? AND is_archive=0 ORDER BY sort_order"),
+        "SELECT * FROM scene_cast WHERE project_id=? ORDER BY sort_order"),
         {project_id});
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneCastFromRecord);
 }
@@ -313,7 +303,7 @@ QVector<SceneCast> WritingRepository::projectSceneCast(const QString &project_id
 QVector<ScenePovPersona> WritingRepository::scenePovPersonas(const QString &scene_id)
 {
     auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scene_pov_personas WHERE scene_id=? AND is_archive=0 ORDER BY sort_order"),
+        "SELECT * FROM scene_pov_personas WHERE scene_id=? ORDER BY sort_order"),
         {scene_id});
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::scenePovPersonaFromRecord);
 }
@@ -322,7 +312,7 @@ QVector<SceneInteractionRelation> WritingRepository::interactionRelations(const 
 {
     auto query = m_connection.query(QStringLiteral(
         "SELECT * FROM scene_interaction_relations WHERE interaction_id=? "
-        "AND is_archive=0 ORDER BY created_at_ms"), {interaction_id});
+        "ORDER BY created_at_ms"), {interaction_id});
     return moyu_generated::mapping::mapAll(
         query, moyu_generated::mapping::sceneInteractionRelationFromRecord);
 }
@@ -330,7 +320,7 @@ QVector<SceneInteractionRelation> WritingRepository::interactionRelations(const 
 QVector<SceneInteractionRelation> WritingRepository::projectInteractionRelations(const QString &project_id)
 {
     auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scene_interaction_relations WHERE project_id=? AND is_archive=0 "
+        "SELECT * FROM scene_interaction_relations WHERE project_id=? "
         "ORDER BY created_at_ms"), {project_id});
     return moyu_generated::mapping::mapAll(
         query, moyu_generated::mapping::sceneInteractionRelationFromRecord);

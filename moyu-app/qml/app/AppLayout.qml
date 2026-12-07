@@ -5,6 +5,7 @@ import DesignKit as DK
 Item {
     id: root
     objectName: "appLayout"
+    required property var catalog
     signal appearanceRequested()
     property bool startupWelcome: true
     property bool settingsPrewarmEnabled: true
@@ -13,6 +14,8 @@ Item {
     readonly property bool inProject: !welcomeVisible
     property bool workspacePagesReady: false
     property bool workspacePagesSuspended: true
+    property bool projectMutationInProgress: false
+    property string projectMutationModule: "project"
     property string pendingProjectId: ""
     onInProjectChanged: {
         if (!workspacePagesReady) return
@@ -22,8 +25,6 @@ Item {
             pagePrewarmTimer.stop()
         }
     }
-    property bool awaitingNewProject: false
-    property string projectBeforeCreation: ""
     property real sidebarWidth: UiState.railVisible
                                 ? (width < 1320 ? 190 : 218) : 64
     property real preferredDockWidth: width < 1320 ? 290 : 320
@@ -59,7 +60,6 @@ Item {
     }
 
     function openProject(id: string): void {
-        awaitingNewProject = false;
         pendingProjectId = "";
         pendingProjectOpenTimer.stop();
         const switchingProject = id !== UiState.currentProjectId;
@@ -70,9 +70,16 @@ Item {
             return;
         }
         if (switchingProject) {
-            if (!UiState.project.selectProject(id))
-                return;
+            if (chapterLoader.item && chapterLoader.item.flushPendingEdits
+                    && !chapterLoader.item.flushPendingEdits()) return;
+            try {
+                ProjectAPI.markOpened(id)
+            } catch (error) {
+                UiState.notifyUser(qsTr("无法打开项目"))
+                return
+            }
             suspendWorkspacePages();
+            UiState.currentProjectId = id
         }
         UiState.module = "project";
         if (switchingProject || !wasInProject)
@@ -80,6 +87,28 @@ Item {
         welcomeVisible = false;
         if (wasInProject && switchingProject)
             activateWorkspacePages();
+    }
+
+    function flushPendingEdits(): bool {
+        return !chapterLoader.item || !chapterLoader.item.flushPendingEdits
+               || chapterLoader.item.flushPendingEdits()
+    }
+
+    function beginCurrentProjectMutation(): bool {
+        if (!flushPendingEdits()) return false
+        pendingProjectId = ""
+        pendingProjectOpenTimer.stop()
+        projectMutationModule = UiState.module
+        projectMutationInProgress = true
+        suspendWorkspacePages()
+        return true
+    }
+
+    function finishCurrentProjectMutation(success: bool): void {
+        if (!projectMutationInProgress) return
+        projectMutationInProgress = false
+        UiState.module = success ? "project" : projectMutationModule
+        if (inProject) activateWorkspacePages()
     }
 
     function showWelcome(): void {
@@ -99,8 +128,6 @@ Item {
     }
 
     function startNewProject(): void {
-        projectBeforeCreation = UiState.currentProjectId;
-        awaitingNewProject = true;
         UiState.requestForm("project", "");
     }
 
@@ -368,7 +395,7 @@ Item {
             root.pendingEventSource = { chapterId: chapterId, eventId: eventId }
             root.revealPendingEventSource()
         }
-        function onProjectContextChanged(): void {
+        function onCurrentProjectIdChanged(): void {
             const projectId = UiState.currentProjectId
             if (projectId !== root.settingsCacheProjectId) {
                 root.settingsCacheProjectId = projectId
@@ -378,9 +405,6 @@ Item {
                 settingsPrewarmTimer.stop()
                 Qt.callLater(root.resetSettingsCacheIfHidden)
             }
-            if (root.awaitingNewProject
-                    && UiState.currentProjectId !== root.projectBeforeCreation)
-                root.openProject(UiState.currentProjectId);
         }
     }
 
@@ -388,6 +412,7 @@ Item {
         anchors.fill: parent
         spacing: 0
         TitleBar {
+            catalog: root.catalog
             Layout.fillWidth: true
             Layout.preferredHeight: 42
             welcomeVisible: root.welcomeVisible
@@ -402,6 +427,7 @@ Item {
 
         WelcomePage {
             id: welcomePage
+            catalog: root.catalog
             visible: root.welcomeVisible
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -415,6 +441,7 @@ Item {
             Layout.fillHeight: true
             spacing: 0
             LeftSideBar {
+                catalog: root.catalog
                 activeIndex: UiState.moduleIndex
                 compact: !UiState.railVisible
                 Layout.preferredWidth: root.sidebarWidth
@@ -609,6 +636,7 @@ Item {
             }
         }
         StatusBar {
+            catalog: root.catalog
             visible: root.inProject
             Layout.fillWidth: true
             Layout.preferredHeight: 30
@@ -626,5 +654,5 @@ Item {
     Component { id: chapterComponent; ChapterPage {  } }
     Component { id: reviewComponent; ReviewPage {  } }
     Component { id: ideasComponent; IdeasPage {  } }
-    Component { id: aiDockComponent; AiDock {  } }
+    Component { id: aiDockComponent; AiDock { editorPage: chapterLoader.item } }
 }

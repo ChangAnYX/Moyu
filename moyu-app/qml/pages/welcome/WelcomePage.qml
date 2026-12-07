@@ -7,6 +7,7 @@ import DesignKit as DK
 
 Item {
     id: root
+    required property var catalog
     objectName: "welcomePage"
     signal projectOpened(string id)
     signal createRequested()
@@ -35,6 +36,18 @@ Item {
             model: [qsTr("作品"), qsTr("灵感收件箱")]
             currentIndex: root.viewIndex
             onActivated: index => root.viewIndex = index
+        }
+
+        RowLayout {
+            visible: root.catalog.loadError !== ""
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: root.catalog.loadError
+                color: AppTheme.dangerText
+                wrapMode: Text.Wrap
+            }
+            DK.Button { text: qsTr("重试"); onClicked: root.catalog.reload() }
         }
 
         RowLayout {
@@ -110,7 +123,7 @@ Item {
                     objectName: "welcomeProjectList"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    model: UiState.project.projects()
+                    model: root.catalog.projects()
                     clip: true
                     spacing: 4
                     delegate: Rectangle {
@@ -170,25 +183,25 @@ Item {
                     }
                 }
                 Text {
-                    visible: projectList.count === 0 && UiState.project.projectsLoadError === ""
+                    visible: projectList.count === 0 && root.catalog.loadError === ""
                     text: qsTr("还没有作品")
                     color: AppTheme.muted
                     font.pixelSize: 12
                     Layout.alignment: Qt.AlignHCenter
                 }
                 RowLayout {
-                    visible: UiState.project.projectsLoadError !== ""
+                    visible: root.catalog.loadError !== ""
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
-                        text: UiState.project.projectsLoadError
+                        text: root.catalog.loadError
                         color: AppTheme.dangerText
                         font.pixelSize: 12
                         wrapMode: Text.Wrap
                     }
                     DK.Button {
                         text: qsTr("重试")
-                        onClicked: UiState.project.reloadProjects()
+                        onClicked: root.catalog.reload()
                     }
                 }
             }

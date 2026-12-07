@@ -6,23 +6,22 @@ import DesignKit as DK
 
 Item {
     id: root
+    required property var pageModel
     enum DiffView { DiffCollapsed, DiffExpanded }
     objectName: "outlineChangesPane"
-    readonly property int revision: UiState.writing.revision + UiState.story.revision
-                                    + UiState.timeline.revision
     property string chapterId: ""
     property var draft: ({ title: "", note: "", sceneId: "", beatId: "", effects: [] })
     property var reviewResult: ({})
     property string selectedEventId: ""
-    readonly property var scenes: revision >= 0 ? UiState.writing.scenesForChapter(chapterId) : []
-    readonly property var storyNodes: revision >= 0 ? UiState.story.storyNodes() : []
+    readonly property var scenes: root.pageModel.scenesForChapter(chapterId)
+    readonly property var storyNodes: root.pageModel.storyNodes()
     readonly property var characters: storyNodes.filter(node => node.type === "character")
     readonly property var lore: storyNodes.filter(node => node.type === "lore")
-    readonly property var relations: revision >= 0 ? UiState.story.relationTypes() : []
-    readonly property var items: revision >= 0 ? UiState.story.importantItems() : []
-    readonly property var proposals: revision >= 0 ? UiState.timeline.changeProposals(chapterId) : []
+    readonly property var relations: root.pageModel.relationTypes()
+    readonly property var items: root.pageModel.importantItems()
+    readonly property var proposals: root.pageModel.changeProposals(chapterId)
     readonly property var events: {
-        return revision >= 0 ? UiState.timeline.storyEvents().filter(event => event.chapterId === chapterId) : []
+        return root.pageModel.storyEvents().filter(event => event.chapterId === chapterId)
     }
     readonly property var sceneOptions: [{ id: "", title: qsTr("章末 / 未指定场景") }].concat(scenes.map(scene => ({ id: scene.id, title: scene.title })))
     readonly property var beatOptions: {
@@ -68,7 +67,7 @@ Item {
         else if (type === "relation") effect = { type, relationId: relations[0]?.id || "", operation: "change", state: "" }
         else if (type === "lore") effect = { type, loreId: lore[0]?.id || "", field: "state", value: "" }
         else if (type === "item") effect = { type, itemId: items[0]?.id || "", operation: "gain", toCharId: characters[0]?.id || "" }
-        else if (type === "capability") effect = { type, charId: characters[0]?.id || "", capabilityId: UiState.story.characterById(characters[0]?.id || "").capabilityCatalog?.[0]?.id || "", operation: "unlock" }
+        else if (type === "capability") effect = { type, charId: characters[0]?.id || "", capabilityId: root.pageModel.characterById(characters[0]?.id || "").capabilityCatalog?.[0]?.id || "", operation: "unlock" }
         draft = Object.assign({}, draft, { effects: draft.effects.concat([effect]) })
         reviewResult = ({})
     }
@@ -149,14 +148,14 @@ Item {
                 Layout.fillWidth: true
                 label: "事件名称"
                 value: root.draft.title || ""
-                onEdited: root.updateDraft("title", text)
+                onEdited: text => root.updateDraft("title", text)
             }
             FieldMultiLine {
                 Layout.fillWidth: true
                 label: "事件缘由 / 说明"
                 value: root.draft.note || ""
                 fieldHeight: 65
-                onEdited: root.updateDraft("note", text)
+                onEdited: text => root.updateDraft("note", text)
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -348,7 +347,7 @@ Item {
                         Layout.fillWidth: true
                         DK.ComboBox {
                             Layout.fillWidth: true
-                            readonly property var capabilities: UiState.story.characterById(effectRow.modelData.charId).capabilityCatalog || []
+                            readonly property var capabilities: root.pageModel.characterById(effectRow.modelData.charId).capabilityCatalog || []
                             model: capabilities; textRole: "name"
                             currentIndex: Math.max(0, capabilities.findIndex(item => item.id === effectRow.modelData.capabilityId))
                             onActivated: index => root.updateEffect(effectRow.index, "capabilityId", capabilities[index].id)
@@ -369,7 +368,7 @@ Item {
                     objectName: "changeSaveProposal"
                     text: root.draft.proposalId ? qsTr("更新候选") : qsTr("存为待确认")
                     onClicked: {
-                        const id = UiState.timeline.saveChangeProposal(root.chapterId, root.draft)
+                        const id = root.pageModel.saveChangeProposal(root.chapterId, root.draft)
                         if (id) root.resetDraft()
                     }
                 }
@@ -378,7 +377,7 @@ Item {
                     objectName: "changePreview"
                     iconName: "chevronRight"; iconOnRight: true; text: qsTr("预览并确认事件"); primary: true
                     onClicked: {
-                        root.reviewResult = UiState.timeline.previewChange(root.chapterId, root.draft)
+                        root.reviewResult = root.pageModel.previewChange(root.chapterId, root.draft)
                         if (!root.reviewResult.valid) UiState.notifyUser(root.reviewResult.error || "无法预览")
                     }
                 }
@@ -402,7 +401,7 @@ Item {
                 CompactButton {
                     objectName: "changeConfirm"
                     text: qsTr("确认此剧情事件"); primary: true;
-                    onClicked: if (UiState.timeline.confirmChange(root.chapterId, root.draft)) root.resetDraft()
+                    onClicked: if (root.pageModel.confirmChange(root.chapterId, root.draft)) root.resetDraft()
                 }
             }
                 }
@@ -436,7 +435,7 @@ Item {
                             root.reviewResult = ({})
                         }
                     }
-                    CompactButton { text: qsTr("丢弃"); onClicked: UiState.timeline.discardProposal(root.chapterId, modelData.id) }
+                    CompactButton { text: qsTr("丢弃"); onClicked: root.pageModel.discardProposal(root.chapterId, modelData.id) }
                 }
             }
                 }
@@ -522,7 +521,7 @@ Item {
                             spacing: 5
                             Repeater {
                                 model: eventRow.diffView === OutlineChangesPane.DiffExpanded
-                                    ? UiState.timeline.eventChanges(root.chapterId, eventRow.modelData.id) : []
+                                    ? root.pageModel.eventChanges(root.chapterId, eventRow.modelData.id) : []
                                 delegate: RowLayout {
                                     required property var modelData
                                     Layout.fillWidth: true
@@ -550,9 +549,9 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             Item { Layout.fillWidth: true }
-                            CompactButton { iconName: "up"; onClicked: UiState.timeline.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
-                            CompactButton { iconName: "down"; onClicked: UiState.timeline.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
-                            CompactButton { text: qsTr("撤销确认"); onClicked: UiState.timeline.revokeEvent(root.chapterId, eventRow.modelData.id) }
+                            CompactButton { iconName: "up"; onClicked: root.pageModel.moveEvent(root.chapterId, eventRow.modelData.id, -1) }
+                            CompactButton { iconName: "down"; onClicked: root.pageModel.moveEvent(root.chapterId, eventRow.modelData.id, 1) }
+                            CompactButton { text: qsTr("撤销确认"); onClicked: root.pageModel.revokeEvent(root.chapterId, eventRow.modelData.id) }
                         }
                     }
                 }

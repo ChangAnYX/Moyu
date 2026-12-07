@@ -111,7 +111,7 @@ Rectangle {
                 FieldSingleLine {
                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                     label: "关系类型"; value: root.selectedRelation ? root.selectedRelation.label || "" : ""
-                    onEdited: if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "label", text)
+                    onEdited: text => { if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "label", text) }
                 }
                 DK.ComboBox {
                     Layout.fillWidth: true
@@ -123,7 +123,7 @@ Rectangle {
                 FieldMultiLine {
                     Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 58
                     label: "关系背景"; value: root.selectedRelation ? root.selectedRelation.note || "" : ""
-                    onEdited: if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "note", text)
+                    onEdited: text => { if (root.selectedRelation) root.relationFieldEdited(root.selectedRelation.id, "note", text) }
                 }
             }
         }

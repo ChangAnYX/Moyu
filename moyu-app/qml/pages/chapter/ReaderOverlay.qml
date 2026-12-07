@@ -3,12 +3,17 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../api/Utils.js" as ApiUtils
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
     modelessScrimColor: AppTheme.scrimModeless
     id: root
-    property var chapter: UiState.writing.chapterById(UiState.readerChapterId)
+    required property var catalog
+    property var chapter: ({})
+    property var volumeRows: []
+    property var chapterRows: []
+    property string loadError: ""
     property int readingFontSize: 18
 
     parent: QQC.Overlay.overlay
@@ -24,12 +29,63 @@ DK.Popup {
 
     function openFor(): void {
         readingFontSize = 18;
+        reload()
         open();
         readingScroll.contentItem.contentY = 0;
     }
+    function reload() {
+        if (!UiState.currentProjectId) return
+        const scope = { project_id: UiState.currentProjectId }
+        const active = [{ field: "is_archive", op: "eq", value: false }]
+        try {
+            const volumes = EntityAPI.listAll("volumes", { scope: scope, filters: active,
+                fields: ["id", "sort_order"], sort: [{ field: "sort_order", order: "asc" }] }).rows
+            const chapters = EntityAPI.listAll("chapters", { scope: scope, filters: active,
+                fields: ["id", "volume_id", "sort_order"] }).rows
+            volumeRows = volumes
+            chapterRows = chapters
+            reloadChapter()
+        } catch (error) { loadError = ApiUtils.userMessage(error, qsTr("加载阅读内容失败")) }
+    }
+    function orderedChapters() {
+        const ranks = new Map(volumeRows.map((row, index) => [row.id, index]))
+        return chapterRows.slice().sort((a, b) =>
+            (ranks.get(a.volume_id) ?? 999999) - (ranks.get(b.volume_id) ?? 999999)
+            || a.sort_order - b.sort_order || a.id.localeCompare(b.id))
+    }
+    function reloadChapter() {
+        if (!UiState.readerChapterId) { chapter = ({}); return }
+        try {
+            const row = EntityAPI.get("chapters", UiState.readerChapterId,
+                { project_id: UiState.currentProjectId })
+            chapter = Object.assign({}, row, {
+                number: orderedChapters().findIndex(item => item.id === row.id) + 1
+            })
+            loadError = ""
+        } catch (error) { loadError = ApiUtils.userMessage(error, qsTr("加载阅读内容失败")) }
+    }
+    function stepReader(direction) {
+        const order = orderedChapters()
+        const index = order.findIndex(row => row.id === UiState.readerChapterId)
+        const next = order[index + direction]
+        if (!next) return false
+        UiState.readerChapterId = next.id
+        return true
+    }
     Connections {
         target: UiState
-        function onReaderChapterChanged(): void { readingScroll.contentItem.contentY = 0 }
+        function onReaderChapterIdChanged(): void {
+            root.reloadChapter()
+            readingScroll.contentItem.contentY = 0
+        }
+    }
+    Connections {
+        target: DataChanges
+        function onChanged(entityKey, scope) {
+            if (root.visible && ["chapters", "volumes"].includes(entityKey)
+                    && (!scope?.project_id || scope.project_id === UiState.currentProjectId))
+                root.reload()
+        }
     }
 
     contentItem: ColumnLayout {
@@ -41,7 +97,7 @@ DK.Popup {
             Layout.rightMargin: 24
             spacing: 10
             Text {
-                text: UiState.project.projectTitle + " · 沉浸阅读"
+                text: root.catalog.projectTitle + " · 沉浸阅读"
                 color: AppTheme.text
                 font.pixelSize: 14
                 font.bold: true
@@ -52,6 +108,12 @@ DK.Popup {
             CompactButton { text: qsTr("退出阅读"); onClicked: root.close() }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        RowLayout {
+            visible: root.loadError !== ""
+            Layout.fillWidth: true
+            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.dangerText; wrapMode: Text.Wrap }
+            DK.Button { text: qsTr("重试"); onClicked: root.reload() }
+        }
         DK.ScrollView {
             id: readingScroll
             Layout.fillWidth: true
@@ -88,11 +150,11 @@ DK.Popup {
             Layout.preferredHeight: 64
             Layout.leftMargin: 24
             Layout.rightMargin: 24
-            CompactButton { iconName: "chevronLeft"; text: qsTr("上一章"); onClicked: UiState.stepReader(-1) }
+            CompactButton { iconName: "chevronLeft"; text: qsTr("上一章"); onClicked: root.stepReader(-1) }
             Item { Layout.fillWidth: true }
             Text { text: String(root.readingFontSize) + " px"; color: AppTheme.dim; font.pixelSize: 11 }
             Item { Layout.fillWidth: true }
-            CompactButton { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); onClicked: UiState.stepReader(1) }
+            CompactButton { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); onClicked: root.stepReader(1) }
         }
     }
 }

@@ -2,14 +2,78 @@ import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../api/Utils.js" as ApiUtils
 Item {
     id: root
+    property var volumeRows: []
+    property var chapterRows: []
+    property string chapterLoadError: ""
+    property string chapterSaveError: ""
+    readonly property int chapterCount: chapterRows.length
+    readonly property int draftCount: chapterRows.filter(row => row.status_code === qsTr("草稿")).length
+    readonly property int reviewCount: chapterRows.filter(row => row.status_code === qsTr("待审阅")).length
+    readonly property int finalCount: chapterRows.filter(row => row.status_code === qsTr("已定稿")).length
+    readonly property var currentChapter: chapterRows.find(row => row.id === UiState.selectedChapterId) || ({})
+    readonly property string chapterTitle: currentChapter.title || ""
+    readonly property string chapterStatus: currentChapter.status_code || ""
+    readonly property int currentChapterNumber: orderedChapters().findIndex(row =>
+        row.id === UiState.selectedChapterId) + 1
+    function orderedChapters() {
+        const ranks = new Map(volumeRows.map((row, index) => [row.id, index]))
+        return chapterRows.slice().sort((a, b) =>
+            (ranks.get(a.volume_id) ?? 999999) - (ranks.get(b.volume_id) ?? 999999)
+            || a.sort_order - b.sort_order || a.id.localeCompare(b.id))
+    }
+    function chapters() {
+        const volumeTitles = new Map(volumeRows.map(row => [row.id, row.title]))
+        return orderedChapters().map((row, index) => ({ itemId: row.id,
+            title: row.title, subtitle: volumeTitles.get(row.volume_id) || "",
+            number: index + 1, status: row.status_code || qsTr("草稿") }))
+    }
+    function reloadChapters() {
+        if (!UiState.currentProjectId) return
+        const scope = { project_id: UiState.currentProjectId }
+        const active = [{ field: "is_archive", op: "eq", value: false }]
+        try {
+            const volumes = EntityAPI.listAll("volumes", { scope: scope, filters: active,
+                fields: ["id", "title", "sort_order"], sort: [{ field: "sort_order", order: "asc" }] }).rows
+            const chapters = EntityAPI.listAll("chapters", { scope: scope, filters: active,
+                fields: ["id", "title", "volume_id", "sort_order", "status_code"] }).rows
+            volumeRows = volumes
+            chapterRows = chapters
+            if (!chapters.some(row => row.id === UiState.selectedChapterId))
+                UiState.selectedChapterId = orderedChapters()[0]?.id || ""
+            chapterLoadError = ""
+        } catch (error) {
+            chapterLoadError = ApiUtils.userMessage(error, qsTr("加载章节失败"))
+        }
+    }
+    function setChapterStatus(status) {
+        if (!UiState.selectedChapterId) return false
+        try {
+            EntityAPI.update("chapters", UiState.selectedChapterId, { status_code: status },
+                { project_id: UiState.currentProjectId })
+            chapterSaveError = ""
+            return true
+        } catch (error) {
+            chapterSaveError = ApiUtils.userMessage(error, qsTr("保存章节状态失败"))
+            return false
+        }
+    }
     VersionState { id: versionState; app: UiState }
-    Component.onCompleted: versionState.reloadVersions()
+    Component.onCompleted: { reloadChapters(); versionState.reloadVersions() }
     Connections {
         target: UiState
-        function onSelectedChapterChanged() { versionState.reloadVersions() }
-        function onCurrentProjectIdChanged() { versionState.reloadVersions() }
+        function onSelectedChapterIdChanged() { versionState.reloadVersions() }
+        function onCurrentProjectIdChanged() { root.reloadChapters(); versionState.reloadVersions() }
+    }
+    Connections {
+        target: DataChanges
+        function onChanged(entityKey, scope) {
+            if (scope?.project_id && scope.project_id !== UiState.currentProjectId) return
+            if (["chapters", "volumes"].includes(entityKey)) root.reloadChapters()
+            if (entityKey === "chapter_versions") versionState.reloadVersions()
+        }
     }
     FormDialog {
         id: versionForm
@@ -36,6 +100,18 @@ Item {
         anchors.fill: parent
         anchors.margins: AppTheme.pageMargin
         spacing: AppTheme.pageSpacing
+        RowLayout {
+            visible: root.chapterLoadError !== "" || root.chapterSaveError !== ""
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: root.chapterSaveError || root.chapterLoadError
+                color: AppTheme.dangerText
+                wrapMode: Text.Wrap
+            }
+            DK.Button { visible: root.chapterLoadError !== "";
+                text: qsTr("重试"); onClicked: root.reloadChapters() }
+        }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: AppTheme.pageHeaderHeight
@@ -72,17 +148,17 @@ Item {
                 model: [
                     {
                         title: "草稿",
-                        count: UiState.writing.draftCount,
+                        count: root.draftCount,
                         color: AppTheme.blue
                     },
                     {
                         title: "待审阅",
-                        count: UiState.writing.reviewCount,
+                        count: root.reviewCount,
                         color: AppTheme.amber
                     },
                     {
                         title: "已定稿",
-                        count: UiState.writing.finalCount,
+                        count: root.finalCount,
                         color: AppTheme.mint
                     },
                     {
@@ -136,7 +212,7 @@ Item {
                             Layout.fillWidth: true
                         }
                         Text {
-                            text: UiState.writing.chapterCount + " 章"
+                            text: root.chapterCount + " 章"
                             color: AppTheme.dim
                             font.pixelSize: 10
                         }
@@ -145,7 +221,7 @@ Item {
                         id: reviewChapters
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        model: UiState.writing.chapters()
+                        model: root.chapters()
                         clip: true
                         spacing: 5
                         delegate: Rectangle {
@@ -214,7 +290,7 @@ Item {
                         ColumnLayout {
                             spacing: 3
                             Text {
-                                text: qsTr("第 ") + (UiState.writing.currentChapterNumber || "—") + " 章 · " + UiState.writing.chapterTitle
+                                text: qsTr("第 ") + (root.currentChapterNumber || "—") + " 章 · " + root.chapterTitle
                                 color: AppTheme.text
                                 font.pixelSize: 14
                                 font.bold: true
@@ -231,8 +307,8 @@ Item {
                         DK.ComboBox {
                             id: reviewStatus
                             model: ["草稿", "待审阅", "已定稿"]
-                            currentIndex: Math.max(0, model.indexOf(UiState.writing.chapterStatus))
-                            onActivated: UiState.writing.setChapterStatus(currentText)
+                            currentIndex: Math.max(0, model.indexOf(root.chapterStatus))
+                            onActivated: root.setChapterStatus(currentText)
                             implicitWidth: 112
                             implicitHeight: 32
                         }
@@ -352,6 +428,11 @@ Item {
                         font.pixelSize: 11
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
+                    }
+                    CompactButton {
+                        visible: !!versionState.versionLoadError
+                        text: qsTr("重试")
+                        onClicked: versionState.reloadVersions()
                     }
                     VersionCompare {
                         reviewState: versionState

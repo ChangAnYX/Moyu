@@ -6,38 +6,30 @@ import "../../presentation/StoryLists.js" as StoryLists
 
 Item {
     id: root
+    required property var pageModel
     objectName: "settingsCharacterPane"
     property string characterSearchText: ""
     Connections {
         target: UiState
-        function onProjectContextChanged() {
+        function onCurrentProjectIdChanged() {
             characterSearch.clear()
             root.characterSearchText = ""
         }
     }
     enum View { Initial, Progression }
-    readonly property var selectedCharacter: UiState.story.revision >= 0
-        ? UiState.story.characterById(UiState.selectedCharacterId) : ({})
+    readonly property var selectedCharacter: root.pageModel.characterById(UiState.selectedCharacterId)
     property int viewIndex: SettingsCharacterPane.Initial
-    property var progressionRequest: ({ characterId: "", revision: -1 })
+    readonly property var progressionRequest: ({ characterId: UiState.selectedCharacterId,
+        people: root.pageModel.personaRows, events: root.pageModel.eventRows,
+        relations: root.pageModel.relationRows })
     signal viewRequested(int view)
-    function refreshProgression(): void {
-        if (viewIndex !== SettingsCharacterPane.Progression) return
-        const characterId = UiState.selectedCharacterId
-        const revision = UiState.story.revision + UiState.timeline.revision
-        if (progressionRequest.characterId === characterId && progressionRequest.revision === revision)
-            return
-        progressionRequest = { characterId: characterId, revision: revision }
-    }
     onViewIndexChanged: {
         if (viewIndex === SettingsCharacterPane.Progression) {
-            refreshProgression()
             progressionLoader.active = true
         }
     }
     Component.onCompleted: {
         if (viewIndex === SettingsCharacterPane.Progression) {
-            refreshProgression()
             progressionLoader.active = true
         }
     }
@@ -45,13 +37,7 @@ Item {
     Layout.fillWidth: true
     Layout.fillHeight: true
 
-    readonly property int pendingCount: {
-        const revision = UiState.story.revision + UiState.timeline.revision
-        let count = 0
-        for (let index = 0; index < UiState.writing.chapterCount; ++index)
-            count += UiState.timeline.changeProposals(UiState.writing.chapterAt(index).id).length
-        return count
-    }
+    readonly property int pendingCount: root.pageModel.proposalRows.length
 
     RowLayout {
         anchors.fill: parent
@@ -79,6 +65,7 @@ Item {
                         iconName: "add"
                         text: qsTr("新建人物")
                         primary: true
+                        onClicked: UiState.requestForm("character", "")
                     }
                 }
 
@@ -96,7 +83,7 @@ Item {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 4
-                    model: StoryLists.filteredCharacters(UiState.story.personaRows,
+                    model: StoryLists.filteredCharacters(root.pageModel.personaRows,
                         root.characterSearchText)
                     delegate: Rectangle {
                         id: characterRow
@@ -250,6 +237,7 @@ Item {
                         active: false
                         sourceComponent: Component {
                             CharacterProgressionPane {
+                                pageModel: root.pageModel
                                 request: root.progressionRequest
                                 scrollBarEdgeItem: characterDetailsCard
                                 onRelationshipRequested: id => root.relationshipRequested(id)
@@ -316,22 +304,22 @@ Item {
                                 FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "姓名"; value: root.selectedCharacter.title || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "name", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "name", text)
                                 }
                                 FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "角色类型"; value: root.selectedCharacter.role || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "role", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "role", text)
                                 }
                                 FieldSingleLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 34
                                     label: "人物标签"; value: root.selectedCharacter.tags || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "tags", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "tags", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "实际身份"; value: root.selectedCharacter.identity || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "identity", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "identity", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
@@ -345,27 +333,27 @@ Item {
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "容貌"; value: root.selectedCharacter.appearance || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "appearance", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "appearance", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "身材 / 体态"; value: root.selectedCharacter.physique || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "physique", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "physique", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "性格"; value: root.selectedCharacter.personality || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "personality", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "personality", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "习惯 / 行为"; value: root.selectedCharacter.habits || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "habits", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "habits", text)
                                 }
                                 FieldMultiLine {
                                     Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "语言风格"; value: root.selectedCharacter.speech || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "speech", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "speech", text)
                                 }
                             }
                             Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
@@ -379,12 +367,12 @@ Item {
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "背景经历"; value: root.selectedCharacter.background || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "background", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "background", text)
                                 }
                                 FieldMultiLine {
                                     Layout.fillWidth: true; dense: true; fieldHeight: 68
                                     label: "能力 / 特长"; value: root.selectedCharacter.ability || ""
-                                    onEdited: UiState.story.updateCharacterField(UiState.selectedCharacterId, "ability", text)
+                                    onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "ability", text)
                                 }
                             }
                         }
@@ -392,19 +380,5 @@ Item {
                 }
             }
         }
-    }
-    Connections {
-        target: UiState
-        function onSelectedCharacterChanged(): void {
-            root.refreshProgression()
-        }
-    }
-    Connections {
-        target: UiState.story
-        function onRevisionChanged(): void { root.refreshProgression() }
-    }
-    Connections {
-        target: UiState.timeline
-        function onRevisionChanged(): void { root.refreshProgression() }
     }
 }

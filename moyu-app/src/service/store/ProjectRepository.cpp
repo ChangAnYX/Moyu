@@ -42,6 +42,11 @@ std::optional<Project> ProjectRepository::createProject(Project value)
     value.updated_at_ms = value.created_at_ms;
     value.is_archive = false;
     value.archived_at_ms.reset();
+    for (QString *field : {&value.genre, &value.theme, &value.pov, &value.writing_style,
+                           &value.synopsis, &value.ai_rules, &value.master_outline,
+                           &value.writing_status}) {
+        if (field->isNull()) *field = QStringLiteral("");
+    }
     if (!m_connection.execute(QStringLiteral(
             "INSERT INTO projects (id,title,genre,theme,pov,writing_style,synopsis,"
             "ai_rules,master_outline,target_word_count,writing_status,sort_order,"
@@ -107,6 +112,7 @@ std::optional<Volume> ProjectRepository::createVolume(Volume value)
     value.updated_at_ms = value.created_at_ms;
     value.is_archive = false;
     value.archived_at_ms.reset();
+    if (value.outline_text.isNull()) value.outline_text = QStringLiteral("");
     if (!m_connection.execute(QStringLiteral(
             "INSERT INTO volumes (id,project_id,title,outline_text,sort_order,"
             "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?)"),

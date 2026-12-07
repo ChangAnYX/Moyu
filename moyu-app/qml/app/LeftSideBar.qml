@@ -7,6 +7,7 @@ import DesignKit as DK
 
 DK.LeftSideBar {
     id: root
+    required property var catalog
     objectName: "leftSideBar"
 
     surfaceColor: AppTheme.sidebar
@@ -44,7 +45,7 @@ DK.LeftSideBar {
                 Text {
                     anchors.fill: parent
                     visible: !root.compact
-                    text: UiState.project.projectTitle
+                    text: root.catalog.projectTitle
                     color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
@@ -54,7 +55,7 @@ DK.LeftSideBar {
                 Text {
                     anchors.centerIn: parent
                     visible: root.compact
-                    text: UiState.project.projectTitle.length > 0 ? UiState.project.projectTitle.charAt(0) : "墨"
+                    text: root.catalog.projectTitle.length > 0 ? root.catalog.projectTitle.charAt(0) : "墨"
                     color: AppTheme.blue
                     font.pixelSize: 16
                     font.bold: true

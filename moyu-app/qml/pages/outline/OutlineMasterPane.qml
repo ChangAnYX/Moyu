@@ -7,6 +7,7 @@ import DesignKit as DK
 
 Panel {
     id: root
+    required property var pageModel
     Layout.fillWidth: true
     Layout.fillHeight: true
     DK.ScrollView {
@@ -24,9 +25,9 @@ Panel {
             FieldMultiLine {
                 Layout.fillWidth: true
                 label: "全文大纲 · 故事主线"
-                value: UiState.project.masterOutline
+                value: root.pageModel.masterOutline
                 fieldHeight: 140
-                onEdited: (text) => UiState.project.setProjectField("master_outline", text)
+                onEdited: (text) => root.pageModel.setProjectField("master_outline", text)
             }
             Text {
                 text: qsTr("全文大纲定义故事整体方向；具体写作拆解放到卷与章节。")
@@ -61,7 +62,7 @@ Panel {
                 }
             }
             Repeater {
-                model: UiState.writing.volumes()
+                model: root.pageModel.volumes()
                 delegate: Panel {
                     id: volumeCard
                     required property string itemId
@@ -112,7 +113,7 @@ Panel {
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
                             onTextChanged: if (activeFocus)
-                                UiState.writing.updateVolumeField(volumeCard.itemId, "body", text)
+                                root.pageModel.updateVolumeField(volumeCard.itemId, "body", text)
                             background: Rectangle {
                                 radius: AppTheme.panelRadius
                                 color: AppTheme.sidebar

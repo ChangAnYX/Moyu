@@ -54,8 +54,11 @@ QVariantMap ProjectController::createVolume(const QString &projectId, const QStr
         input.project_id = projectId;
         input.title = title;
         const auto created = repository().createVolume(input);
-        if (!created)
-            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid project or volume title"));
+        if (!created) {
+            const QString error = repository().error();
+            return reply(error.isEmpty() ? ResponseCode::BadRequest : ResponseCode::StorageError, {},
+                         error.isEmpty() ? QStringLiteral("Invalid project or volume title") : error);
+        }
         emit volumesChanged(projectId);
         emit changed();
         return reply(ResponseCode::Ok, created->toVarMap());

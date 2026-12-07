@@ -6,21 +6,20 @@ import DesignKit as DK
 
 Item {
     id: root
+    required property var pageModel
     enum ReferenceView { ReferencesCollapsed, ReferencesExpanded }
     objectName: "outlineScenePane"
-    readonly property int revision: UiState.writing.revision + UiState.story.revision
-                                    + UiState.timeline.revision
     property string chapterId: ""
     signal recordChange(string sceneId, string beatId)
     signal openChange(string eventId)
-    property var scenes: revision >= 0 ? UiState.writing.scenesForChapter(chapterId) : []
+    property var scenes: root.pageModel.scenesForChapter(chapterId)
     property string selectedSceneId: ""
     readonly property var scene: scenes.find(item => item.id === selectedSceneId) || null
-    readonly property var characters: revision >= 0 && scene
-        ? UiState.writing.sceneCastChoices(chapterId, selectedSceneId) : []
-    readonly property var relations: revision >= 0 ? UiState.story.relationTypes() : []
-    readonly property var chapterEvents: revision >= 0 && chapterId
-        ? UiState.timeline.storyEvents().filter(event => event.chapterId === chapterId) : []
+    readonly property var characters: scene
+        ? root.pageModel.sceneCastChoices(chapterId, selectedSceneId) : []
+    readonly property var relations: root.pageModel.relationTypes()
+    readonly property var chapterEvents: chapterId
+        ? root.pageModel.storyEvents().filter(event => event.chapterId === chapterId) : []
     readonly property var sceneEvents: scene
         ? chapterEvents.filter(event => event.sceneId === selectedSceneId) : []
     readonly property var sceneEventCounts: {
@@ -29,9 +28,12 @@ Item {
             counts[event.sceneId] = (counts[event.sceneId] || 0) + 1
         return counts
     }
-    onChapterIdChanged: selectedSceneId = scenes.length ? scenes[0].id : ""
-    onScenesChanged: if (selectedSceneId && !scenes.some(item => item.id === selectedSceneId))
-        selectedSceneId = scenes.length ? scenes[0].id : ""
+    function ensureSceneSelection() {
+        if (!scenes.some(item => item.id === selectedSceneId))
+            selectedSceneId = scenes.length ? scenes[0].id : ""
+    }
+    onChapterIdChanged: Qt.callLater(root.ensureSceneSelection)
+    onScenesChanged: Qt.callLater(root.ensureSceneSelection)
 
     ColumnLayout {
         anchors.fill: parent
@@ -110,7 +112,7 @@ Item {
                 enabled: !!root.chapterId
                 implicitHeight: 30
                 Layout.leftMargin: 20
-                onClicked: root.selectedSceneId = UiState.writing.addScene(root.chapterId)
+                onClicked: root.selectedSceneId = root.pageModel.addScene(root.chapterId)
             }
         }
         DK.ScrollView {
@@ -145,7 +147,7 @@ Item {
                     CompactButton {
                         visible: !!root.scene
                         text: qsTr("移除");
-                        onClicked: UiState.writing.removeScene(root.chapterId, root.selectedSceneId)
+                        onClicked: root.pageModel.removeScene(root.chapterId, root.selectedSceneId)
                     }
                 }
                 FieldSingleLine {
@@ -154,7 +156,7 @@ Item {
                     label: "场景标题 / 地点 / 时间"
                     value: root.scene ? root.scene.title || "" : ""
                     dense: true; fieldHeight: 36
-                    onEdited: UiState.writing.updateSceneField(root.chapterId, root.selectedSceneId, "title", text)
+                    onEdited: text => root.pageModel.updateSceneField(root.chapterId, root.selectedSceneId, "title", text)
                 }
                 FieldMultiLine {
                     visible: !!root.scene
@@ -162,7 +164,7 @@ Item {
                     label: "本场内容"
                     value: root.scene ? root.scene.summary || "" : ""
                     dense: true; fieldHeight: 72
-                    onEdited: UiState.writing.updateSceneField(root.chapterId, root.selectedSceneId, "summary", text)
+                    onEdited: text => root.pageModel.updateSceneField(root.chapterId, root.selectedSceneId, "summary", text)
                 }
                 Text { visible: !!root.scene; text: qsTr("本场登场人物"); color: AppTheme.muted; font.pixelSize: 11; font.bold: true }
                 Flow {
@@ -182,7 +184,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: parent.modelData.title + (parent.modelData.type === "npc" ? " · 临时" : "")
                                 checked: !!root.scene && (root.scene.castIds || []).includes(parent.modelData.id)
-                                onToggled: UiState.writing.toggleSceneCast(root.chapterId, root.selectedSceneId, parent.modelData.id, checked)
+                                onToggled: root.pageModel.toggleSceneCast(root.chapterId, root.selectedSceneId, parent.modelData.id, checked)
                             }
                         }
                     }
@@ -210,15 +212,15 @@ Item {
                         QQC.TextField {
                             Layout.fillWidth: true
                             text: modelData.text || ""
-                            onTextEdited: UiState.writing.updateBeat(root.chapterId, root.selectedSceneId, modelData.id, text)
+                            onTextEdited: root.pageModel.updateBeat(root.chapterId, root.selectedSceneId, modelData.id, text)
                         }
                         CompactButton { text: qsTr("记变化"); onClicked: root.recordChange(root.selectedSceneId, modelData.id) }
-                        CompactButton { iconName: "up"; Layout.preferredWidth: 28; enabled: index > 0; onClicked: UiState.writing.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
-                        CompactButton { iconName: "down"; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: UiState.writing.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
-                        CompactButton { iconName: "cancel"; onClicked: UiState.writing.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
+                        CompactButton { iconName: "up"; Layout.preferredWidth: 28; enabled: index > 0; onClicked: root.pageModel.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, -1) }
+                        CompactButton { iconName: "down"; Layout.preferredWidth: 28; enabled: index < (root.scene.beats || []).length - 1; onClicked: root.pageModel.requestMoveBeat(root.chapterId, root.selectedSceneId, modelData.id, 1) }
+                        CompactButton { iconName: "cancel"; onClicked: root.pageModel.removeBeat(root.chapterId, root.selectedSceneId, modelData.id) }
                     }
                 }
-                CompactButton { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); onClicked: UiState.writing.addBeat(root.chapterId, root.selectedSceneId) }
+                CompactButton { visible: !!root.scene; iconName: "add"; text: qsTr("添加节拍"); onClicked: root.pageModel.addBeat(root.chapterId, root.selectedSceneId) }
                 Rectangle { visible: !!root.scene; Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                 ColumnLayout {
                     visible: !!root.scene
@@ -253,13 +255,13 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text { Layout.fillWidth: true; text: qsTr("互动 ") + (interactionRow.index + 1); color: AppTheme.text; font.pixelSize: 10; font.bold: true }
-                                CompactButton { text: qsTr("移除"); onClicked: UiState.writing.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
+                                CompactButton { text: qsTr("移除"); onClicked: root.pageModel.removeInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id) }
                             }
                             QQC.TextField {
                                 Layout.fillWidth: true
                                 text: interactionRow.modelData.summary || ""
                                 placeholderText: qsTr("这次互动如何推进情节或呈现关系？")
-                                onTextEdited: UiState.writing.updateInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id, text)
+                                onTextEdited: root.pageModel.updateInteraction(root.chapterId, root.selectedSceneId, interactionRow.modelData.id, text)
                             }
                             RowLayout {
                                 DK.Icon {
@@ -295,7 +297,7 @@ Item {
                                             required property var modelData
                                             text: (modelData.fromName || "?") + " · " + (modelData.toName || "?") + " · " + (modelData.label || "关系")
                                             checked: (interactionRow.modelData.relationIds || []).includes(modelData.id)
-                                            onToggled: UiState.writing.toggleInteractionRelation(root.chapterId, root.selectedSceneId,
+                                            onToggled: root.pageModel.toggleInteractionRelation(root.chapterId, root.selectedSceneId,
                                                                                                   interactionRow.modelData.id, modelData.id, checked)
                                         }
                                     }
@@ -307,7 +309,7 @@ Item {
                 CompactButton {
                     visible: !!root.scene
                     iconName: "add"; text: qsTr("添加互动");
-                    onClicked: UiState.writing.addInteraction(root.chapterId, root.selectedSceneId)
+                    onClicked: root.pageModel.addInteraction(root.chapterId, root.selectedSceneId)
                 }
                 Text {
                     visible: !!root.scene
@@ -322,21 +324,21 @@ Item {
                     Layout.fillWidth: true; label: "情绪方向"
                     value: root.scene ? root.scene.emotion || "" : ""
                     fieldHeight: 65
-                    onEdited: UiState.writing.updateSceneField(root.chapterId, root.selectedSceneId, "emotion", text)
+                    onEdited: text => root.pageModel.updateSceneField(root.chapterId, root.selectedSceneId, "emotion", text)
                 }
                 FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "对话方向"
                     value: root.scene ? root.scene.dialogue || "" : ""
                     fieldHeight: 65
-                    onEdited: UiState.writing.updateSceneField(root.chapterId, root.selectedSceneId, "dialogue", text)
+                    onEdited: text => root.pageModel.updateSceneField(root.chapterId, root.selectedSceneId, "dialogue", text)
                 }
                 FieldMultiLine {
                     visible: !!root.scene
                     Layout.fillWidth: true; label: "写作重点"
                     value: root.scene ? root.scene.focus || "" : ""
                     fieldHeight: 65
-                    onEdited: UiState.writing.updateSceneField(root.chapterId, root.selectedSceneId, "focus", text)
+                    onEdited: text => root.pageModel.updateSceneField(root.chapterId, root.selectedSceneId, "focus", text)
                 }
                 RowLayout {
                     visible: !!root.scene

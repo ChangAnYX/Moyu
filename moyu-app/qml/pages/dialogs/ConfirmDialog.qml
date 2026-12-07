@@ -3,7 +3,7 @@ import QtQuick.Templates as T
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
-import "../../presentation/FormSpecs.js" as FormSpecs
+import "FormSpecs.js" as FormSpecs
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim

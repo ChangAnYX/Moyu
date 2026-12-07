@@ -7,6 +7,7 @@ import DesignKit as DK
 
 Rectangle {
     id: root
+    required property var catalog
     objectName: "windowTitleBar"
     signal appearanceRequested()
     signal welcomeRequested()
@@ -174,7 +175,7 @@ Rectangle {
                 placeholderText: root.inboxVisible ? qsTr("灵感收件箱  ·  搜索命令")
                                  : root.welcomeVisible ? qsTr("欢迎页  ·  搜索命令")
                                  : UiState.module === "ideas" ? "全局收件箱  ·  灵感"
-                                 : UiState.project.projectTitle + "  ·  " + UiState.moduleTitle
+                                 : root.catalog.projectTitle + "  ·  " + UiState.moduleTitle
                 font.pixelSize: 12
                 selectByMouse: true
                 background: Item {}
@@ -266,7 +267,7 @@ Rectangle {
         DK.MenuSeparator { }
         DK.MenuItem { text: qsTr("切换作品"); enabled: false }
         Repeater {
-            model: UiState.project.projects()
+            model: root.catalog.projects()
             delegate: DK.MenuItem {
                 required property string itemId
                 required property string title

@@ -39,6 +39,13 @@ qt_add_resources(api_utils_tests "api_utils_resources"
 )
 add_test(NAME api_utils COMMAND api_utils_tests)
 
+qt_add_executable(entity_api_tests entity_api_tests.cpp)
+target_link_libraries(entity_api_tests PRIVATE Qt6::Core Qt6::Qml)
+target_compile_definitions(entity_api_tests PRIVATE
+    ENTITY_API_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../qml/api/EntityAPI.qml"
+    DATA_CHANGES_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../qml/app/DataChanges.qml")
+add_test(NAME entity_api COMMAND entity_api_tests)
+
 qt_add_executable(ui_commands_tests ui_commands_tests.cpp)
 target_link_libraries(ui_commands_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
 target_compile_definitions(ui_commands_tests PRIVATE

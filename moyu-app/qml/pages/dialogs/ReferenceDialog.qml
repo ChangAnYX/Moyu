@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
 import "../../presentation/WorkspaceProjection.js" as Projection
+import "../../api/Utils.js" as ApiUtils
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
@@ -12,16 +13,52 @@ DK.Popup {
     objectName: "referenceDialog"
     property Item returnFocusItem
     property var dialog: ({ active: false, choices: [], scopes: [], selectedIds: [] })
+    property var projectRow: ({})
+    property var volumeRows: []
+    property var chapterRows: []
+    property var sceneRows: []
+    property var personaRows: []
+    property var loreRows: []
+    property string loadError: ""
     signal selectionConfirmed(var ids)
+
+    function reloadData() {
+        if (!UiState.currentProjectId) return false
+        const scope = { project_id: UiState.currentProjectId }
+        const active = [{ field: "is_archive", op: "eq", value: false }]
+        try {
+            const project = EntityAPI.get("projects", UiState.currentProjectId)
+            const volumes = EntityAPI.listAll("volumes", { scope: scope, filters: active,
+                fields: ["id", "title", "outline_text"] }).rows
+            const chapters = EntityAPI.listAll("chapters", { scope: scope, filters: active,
+                fields: ["id", "title", "summary", "body", "volume_id"] }).rows
+            const scenes = EntityAPI.listAll("scenes", { scope: scope, filters: active,
+                fields: ["id", "title", "summary", "chapter_id"] }).rows
+            const people = EntityAPI.listAll("personas", { scope: scope, filters: active,
+                fields: ["id", "name", "summary_text", "identity_text", "background"] }).rows
+            const lore = EntityAPI.listAll("lore_entries", { scope: scope, filters: active,
+                fields: ["id", "name", "description", "rule_text", "limits_text"] }).rows
+            projectRow = project
+            volumeRows = volumes
+            chapterRows = chapters
+            sceneRows = scenes
+            personaRows = people
+            loreRows = lore
+            loadError = ""
+            return true
+        } catch (error) {
+            loadError = ApiUtils.userMessage(error, qsTr("加载参考资料失败"))
+            return false
+        }
+    }
 
     function currentObject() {
         return Projection.currentObjectReference({ module: UiState.module,
             outlineTier: UiState.outlineTier, volumeId: UiState.outlineVolumeId,
             chapterId: UiState.selectedChapterId, settingTab: UiState.settingTab,
             loreId: UiState.settingLoreId, characterId: UiState.selectedCharacterId },
-            { project: UiState.project.currentProjectRecord,
-              volumes: UiState.writing.volumeRows, chapters: UiState.writing.chapterRows,
-              personas: UiState.story.personaRows, lore: UiState.story.loreRows })
+            { project: projectRow, volumes: volumeRows, chapters: chapterRows,
+              personas: personaRows, lore: loreRows })
     }
 
     function visibleRecords(state) {
@@ -43,7 +80,7 @@ DK.Popup {
             || row.chapterId === UiState.selectedChapterId)
         next.visibleCount = visibleRecords(next).length
         next.selectedCount = next.selectedIds.length
-        next.wordCount = Projection.referenceWordCount(UiState.project.projectRules,
+        next.wordCount = Projection.referenceWordCount(projectRow.ai_rules || "",
             next.choices, next.selectedIds)
         next.filters = [{ id: "all", label: qsTr("全部"), count: inScope.length },
             { id: "selected", label: qsTr("已选"), count: next.selectedCount }]
@@ -58,13 +95,17 @@ DK.Popup {
 
     function openFor() {
         if (!UiState.currentProjectId) return false
+        if (!reloadData()) {
+            dialog = { active: true, choices: [], scopes: [], selectedIds: [],
+                visibleCount: 0, selectedCount: 0, filters: [] }
+            open()
+            return false
+        }
         const scopes = [{ id: "project", label: qsTr("本项目") }]
         if (UiState.selectedChapterId)
             scopes.push({ id: "chapter", label: qsTr("当前章节") })
-        const project = UiState.project.currentProjectRecord
-        const choices = Projection.referenceCatalog(project, UiState.writing.volumeRows,
-            UiState.writing.chapterRows, UiState.writing.sceneRows,
-            UiState.story.personaRows, UiState.story.loreRows)
+        const choices = Projection.referenceCatalog(projectRow, volumeRows,
+            chapterRows, sceneRows, personaRows, loreRows)
         updateDialog({ active: true, choices: choices, scopes: scopes, scopeIndex: 0,
             selectedIds: UiState.aiReferenceIds, filter: "all", selectedOnly: false,
             search: "", bodyMode: "full", objectLabel: currentObject().title,
@@ -104,7 +145,7 @@ DK.Popup {
     function previewReferenceChoice(id) {
         let record
         if (id === "fixed:rules") record = { title: qsTr("项目创作规则"),
-            text: UiState.project.projectRules || "" }
+            text: projectRow.ai_rules || "" }
         else if (id === "fixed:object") record = currentObject()
         else record = dialog.choices.find(row => row.id === id)
         if (!record) return
@@ -119,8 +160,21 @@ DK.Popup {
         if (dialog.previewId) previewReferenceChoice(dialog.previewId)
     }
     function confirmReferenceDialog() {
+        if (loadError !== "") return
         selectionConfirmed(dialog.selectedIds)
         close()
+    }
+    Connections {
+        target: DataChanges
+        function onChanged(entityKey, scope) {
+            if (!root.visible || !["projects", "volumes", "chapters", "scenes",
+                                  "personas", "lore_entries"].includes(entityKey)) return
+            if (scope?.project_id && scope.project_id !== UiState.currentProjectId) return
+            if (root.loadError !== "") { root.openFor(); return }
+            if (root.reloadData()) root.updateDialog({ choices: Projection.referenceCatalog(
+                root.projectRow, root.volumeRows, root.chapterRows, root.sceneRows,
+                root.personaRows, root.loreRows) })
+        }
     }
 
     parent: QQC.Overlay.overlay
@@ -135,6 +189,7 @@ DK.Popup {
     onOpened: referenceSearch.forceActiveFocus()
     onClosed: {
         dialog = { active: false, choices: [], scopes: [], selectedIds: [] };
+        loadError = "";
         if (returnFocusItem && returnFocusItem.visible)
             returnFocusItem.forceActiveFocus();
         returnFocusItem = null;
@@ -142,6 +197,19 @@ DK.Popup {
 
     contentItem: ColumnLayout {
         spacing: 0
+        RowLayout {
+            visible: root.loadError !== ""
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Text {
+                Layout.fillWidth: true
+                text: root.loadError
+                color: AppTheme.dangerText
+                wrapMode: Text.Wrap
+            }
+            CompactButton { text: qsTr("重试"); onClicked: root.openFor() }
+        }
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 70
@@ -411,6 +479,7 @@ DK.Popup {
             CompactButton { text: qsTr("取消"); onClicked: root.close() }
             CompactButton {
                 objectName: "confirmReferences"
+                enabled: root.loadError === ""
                 text: qsTr("确认资料")
                 primary: true
                 onClicked: root.confirmReferenceDialog()

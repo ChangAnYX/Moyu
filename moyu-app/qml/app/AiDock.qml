@@ -3,25 +3,62 @@ import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
 import "../presentation/WorkspaceProjection.js" as Projection
+import "../api/Utils.js" as ApiUtils
 
 Rectangle {
     id: root
+    property var editorPage: null
     property string promptText: ""
     property string candidate: ""
+    property var projectRow: ({})
+    property var volumeRows: []
+    property var chapterRows: []
+    property var sceneRows: []
+    property var personaRows: []
+    property var loreRows: []
+    property string loadError: ""
+    property string saveError: ""
     readonly property var currentObject: Projection.currentObjectReference({
         module: UiState.module, outlineTier: UiState.outlineTier,
         volumeId: UiState.outlineVolumeId, chapterId: UiState.selectedChapterId,
         settingTab: UiState.settingTab, loreId: UiState.settingLoreId,
         characterId: UiState.selectedCharacterId }, {
-        project: UiState.project.currentProjectRecord,
-        volumes: UiState.writing.volumeRows, chapters: UiState.writing.chapterRows,
-        personas: UiState.story.personaRows, lore: UiState.story.loreRows })
+        project: projectRow, volumes: volumeRows, chapters: chapterRows,
+        personas: personaRows, lore: loreRows })
     readonly property int referenceWordCount: Projection.referenceWordCount(
-        UiState.project.projectRules,
-        Projection.referenceCatalog(UiState.project.currentProjectRecord,
-            UiState.writing.volumeRows, UiState.writing.chapterRows,
-            UiState.writing.sceneRows, UiState.story.personaRows,
-            UiState.story.loreRows), UiState.aiReferenceIds)
+        projectRow.ai_rules || "",
+        Projection.referenceCatalog(projectRow, volumeRows, chapterRows,
+            sceneRows, personaRows, loreRows), UiState.aiReferenceIds)
+
+    function reload() {
+        if (!UiState.currentProjectId) return
+        const scope = { project_id: UiState.currentProjectId }
+        const active = [{ field: "is_archive", op: "eq", value: false }]
+        try {
+            const project = EntityAPI.get("projects", UiState.currentProjectId)
+            const volumes = EntityAPI.listAll("volumes", { scope: scope, filters: active }).rows
+            const chapters = EntityAPI.listAll("chapters", { scope: scope, filters: active }).rows
+            const scenes = EntityAPI.listAll("scenes", { scope: scope, filters: active }).rows
+            const people = EntityAPI.listAll("personas", { scope: scope, filters: active }).rows
+            const lore = EntityAPI.listAll("lore_entries", { scope: scope, filters: active }).rows
+            projectRow = project
+            volumeRows = volumes
+            chapterRows = chapters
+            sceneRows = scenes
+            personaRows = people
+            loreRows = lore
+            loadError = ""
+        } catch (error) { loadError = ApiUtils.userMessage(error, qsTr("加载 AI 参考资料失败")) }
+    }
+    Component.onCompleted: reload()
+    Connections {
+        target: DataChanges
+        function onChanged(entityKey, scope) {
+            if (["projects", "volumes", "chapters", "scenes", "personas", "lore_entries"].includes(entityKey)
+                    && (!scope?.project_id || scope.project_id === UiState.currentProjectId))
+                root.reload()
+        }
+    }
 
     function generateCandidate() {
         UiState.notifyUser(qsTr("尚未接入 AI 生成服务"))
@@ -30,16 +67,25 @@ Rectangle {
     function applyCandidate(text) {
         if (!candidate || !UiState.selectedChapterId || !String(text || "").trim())
             return false
-        const body = UiState.writing.chapterBody
-            + (UiState.writing.chapterBody ? "\n\n" : "") + String(text).trim()
-        if (!UiState.writing.updateChapterBody(body)) return false
-        candidate = ""
-        return true
+        if (editorPage && !editorPage.flushPendingEdits()) return false
+        try {
+            const chapter = EntityAPI.get("chapters", UiState.selectedChapterId,
+                { project_id: UiState.currentProjectId })
+            const body = (chapter.body || "") + (chapter.body ? "\n\n" : "") + String(text).trim()
+            EntityAPI.update("chapters", chapter.id, { body: body },
+                { project_id: UiState.currentProjectId })
+            saveError = ""
+            candidate = ""
+            return true
+        } catch (error) {
+            saveError = ApiUtils.userMessage(error, qsTr("写入候选失败"))
+            return false
+        }
     }
 
     Connections {
         target: UiState
-        function onCurrentProjectIdChanged() { root.candidate = "" }
+        function onCurrentProjectIdChanged() { root.candidate = ""; root.reload() }
         function onSelectedChapterIdChanged() { root.candidate = "" }
     }
     color: AppTheme.sidebar
@@ -58,6 +104,13 @@ Rectangle {
         anchors.topMargin: 15
         anchors.bottomMargin: 12
         spacing: 10
+        RowLayout {
+            visible: root.loadError !== "" || root.saveError !== ""
+            Layout.fillWidth: true
+            Text { Layout.fillWidth: true; text: root.saveError || root.loadError;
+                color: AppTheme.dangerText; wrapMode: Text.Wrap }
+            DK.Button { text: qsTr("重试"); onClicked: root.reload() }
+        }
         RowLayout {
             Layout.fillWidth: true
             Rectangle {

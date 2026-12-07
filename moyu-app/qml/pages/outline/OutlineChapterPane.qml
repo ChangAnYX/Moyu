@@ -9,6 +9,7 @@ import "../../presentation/WritingProjection.js" as WritingProjection
 
 RowLayout {
     id: root
+    required property var pageModel
     objectName: "outlineChapterPane"
     enum WorkspaceView { Overview, Scenes, Changes }
     enum IndexView { Expanded, Collapsed }
@@ -18,12 +19,12 @@ RowLayout {
     property int chapterVolumeFilterIndex: 0
     property var collapsedVolumes: ({})
     readonly property var volumeTitles: [qsTr("全部")].concat(
-        UiState.writing.volumeRows.map(row => row.title))
+        root.pageModel.volumeRows.map(row => row.title))
     readonly property var outlineRows: WritingProjection.outlineRows(
-        UiState.writing.volumeRows, UiState.writing.chapters().map(row => row.record),
+        root.pageModel.volumeRows, root.pageModel.chapters().map(row => row.record),
         chapterSearchText, chapterVolumeFilterIndex, collapsedVolumes)
     function revealSelectedChapter() {
-        const chapter = UiState.writing.chapterById(UiState.selectedChapterId)
+        const chapter = root.pageModel.chapterById(UiState.selectedChapterId)
         if (!chapter.id) return -1
         chapterSearchText = ""
         chapterVolumeFilterIndex = 0
@@ -32,7 +33,7 @@ RowLayout {
     }
     Connections {
         target: UiState
-        function onProjectContextChanged() {
+        function onCurrentProjectIdChanged() {
             chapterSearch.clear()
             root.chapterSearchText = ""
             root.chapterVolumeFilterIndex = 0
@@ -269,7 +270,7 @@ RowLayout {
                                 const after = chapterRow.isSection || !chapterRow.dropBefore;
                                 chapterRow.dropActive = false;
                                 drop.acceptProposedAction();
-                                Qt.callLater(() => UiState.writing.moveChapter(sourceId, volumeId, anchorId, after));
+                                Qt.callLater(() => root.pageModel.moveChapter(sourceId, volumeId, anchorId, after));
                             }
                         }
                         Item {
@@ -356,7 +357,7 @@ RowLayout {
                         color: "transparent"
                         border.color: parent.activeFocus ? AppTheme.blue : "transparent"
                     }
-                    onEditingFinished: UiState.writing.updateChapterField("title", text)
+                    onEditingFinished: root.pageModel.updateChapterField("title", text)
                 }
             }
             Rectangle {
@@ -367,7 +368,7 @@ RowLayout {
                 border.color: AppTheme.selectionBorder
                 Text {
                     anchors.centerIn: parent
-                    text: UiState.writing.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
+                    text: root.pageModel.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
                     color: AppTheme.blue
                     font.pixelSize: 10
                 }
@@ -442,7 +443,7 @@ RowLayout {
                     label: "章节内容"
                     value: root.selectedChapter.summary || ""
                     fieldHeight: 60
-                    onEdited: (text) => UiState.writing.updateChapterField("summary", text)
+                    onEdited: (text) => root.pageModel.updateChapterField("summary", text)
                 }
                 Text {
                     text: qsTr("登场人物")
@@ -472,6 +473,7 @@ RowLayout {
         }
         OutlineScenePane {
             id: scenePane
+            pageModel: root.pageModel
             visible: root.workspaceTab === OutlineChapterPane.Scenes
             anchors.left: parent.left
             anchors.right: parent.right
@@ -491,6 +493,7 @@ RowLayout {
         }
         OutlineChangesPane {
             id: changesPane
+            pageModel: root.pageModel
             visible: root.workspaceTab === OutlineChapterPane.Changes
             anchors.left: parent.left
             anchors.right: parent.right
@@ -504,10 +507,6 @@ RowLayout {
 
     Connections {
         target: UiState
-        function onOutlineRevealReady(row: int): void {
-            if (row >= 0)
-                chapterList.positionViewAtIndex(row, ListView.Center);
-        }
         function onSourceRequested(chapterId: string, eventId: string): void {
             if (chapterId === root.selectedChapter.id) {
                 root.workspaceTab = OutlineChapterPane.Changes
