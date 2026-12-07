@@ -416,19 +416,12 @@ Item {
         anchors.margins: AppTheme.pageMargin
         spacing: AppTheme.pageSpacing
 
-        RowLayout {
+        PageHeader {
+            Layout.alignment: Qt.AlignTop
+            eyebrow: "WORKFLOW / 03"
+            title: "大纲"
+            description: "全文定方向，卷承接阶段，章节大纲驱动正文创建与排序。"
             Layout.fillWidth: true
-            Layout.preferredHeight: AppTheme.pageHeaderHeight
-            PageHeader {
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignTop
-                eyebrow: "WORKFLOW / 03"
-                title: "大纲"
-                description: "全文定方向，卷承接阶段，章节大纲驱动正文创建与排序。"
-            }
-            Item {
-                Layout.fillWidth: true
-            }
         }
 
         DK.SegmentedControl {

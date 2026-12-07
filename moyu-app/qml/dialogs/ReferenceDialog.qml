@@ -3,8 +3,8 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
-import "../../presentation/WorkspaceProjection.js" as Projection
-import "../../api/Utils.js" as ApiUtils
+import "../presentation/WorkspaceProjection.js" as Projection
+import "../api/Utils.js" as ApiUtils
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim

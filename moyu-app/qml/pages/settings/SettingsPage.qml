@@ -272,18 +272,12 @@ Item {
         anchors.fill: parent
         anchors.margins: AppTheme.pageMargin
 
-        RowLayout {
+        PageHeader {
+            Layout.alignment: Qt.AlignTop
+            eyebrow: qsTr("WORKFLOW / 02")
+            title: qsTr("设定")
+            description: qsTr("人物与世界保留起点资料；确认事件驱动进程，关系历史在网络中查看。")
             Layout.fillWidth: true
-            Layout.preferredHeight: AppTheme.pageHeaderHeight
-            spacing: AppTheme.pageSpacing
-            PageHeader {
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignTop
-                eyebrow: qsTr("WORKFLOW / 02")
-                title: qsTr("设定")
-                description: qsTr("人物与世界保留起点资料；确认事件驱动进程，关系历史在网络中查看。")
-            }
-            Item { Layout.fillWidth: true }
         }
 
         RowLayout {

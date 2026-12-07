@@ -31,11 +31,6 @@ qt_add_executable(Moyu
     src/controller/VersionController.cpp
     src/ui/diagnostics/fpsmonitor.h
     src/ui/diagnostics/fpsmonitor.cpp
-    # src/ui/diagnostics/perftrace.h
-    # src/ui/models/listmodel.h
-    # src/ui/models/listmodel.cpp
-    # src/ui/models/filteredlistmodel.h
-    # src/ui/models/filteredlistmodel.cpp
     src/ui/platform/windowframe.h
     src/ui/platform/windowframe.cpp
     src/service/store/conn/SqliteConnection.h
@@ -70,7 +65,7 @@ foreach(qml_file IN LISTS MOYU_QML_FILES)
     set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_alias}")
 endforeach()
 set_source_files_properties(qml/api/Utils.js PROPERTIES QT_RESOURCE_ALIAS "api/Utils.js")
-set_source_files_properties(qml/pages/dialogs/FormSpecs.js PROPERTIES QT_RESOURCE_ALIAS "pages/dialogs/FormSpecs.js")
+set_source_files_properties(qml/dialogs/FormSpecs.js PROPERTIES QT_RESOURCE_ALIAS "dialogs/FormSpecs.js")
 set_source_files_properties(qml/presentation/WorkspaceProjection.js PROPERTIES QT_RESOURCE_ALIAS "presentation/WorkspaceProjection.js")
 set_source_files_properties(qml/presentation/WritingProjection.js PROPERTIES QT_RESOURCE_ALIAS "presentation/WritingProjection.js")
 set_source_files_properties(qml/presentation/StoryLists.js PROPERTIES QT_RESOURCE_ALIAS "presentation/StoryLists.js")
@@ -89,7 +84,7 @@ qt_add_qml_module(Moyu
     QML_FILES ${MOYU_QML_FILES}
     qml/components/ArchiveDelButton.qml
     qml/api/Utils.js
-    qml/pages/dialogs/FormSpecs.js
+    qml/dialogs/FormSpecs.js
     qml/presentation/WorkspaceProjection.js
     qml/presentation/WritingProjection.js
     qml/presentation/StoryLists.js

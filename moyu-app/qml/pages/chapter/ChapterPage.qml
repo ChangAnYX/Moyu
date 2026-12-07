@@ -169,19 +169,13 @@ Item {
             } }
         }
 
-        RowLayout {
+        PageHeader {
+            Layout.alignment: Qt.AlignTop
+            eyebrow: qsTr("WORKFLOW / 04")
+            title: qsTr("章节")
+            description: qsTr("正文与章节大纲绑定；章节创建与排序在大纲中完成。")
             Layout.fillWidth: true
-            Layout.preferredHeight: AppTheme.pageHeaderHeight
-            PageHeader {
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignTop
-                eyebrow: qsTr("WORKFLOW / 04")
-                title: qsTr("章节")
-                description: qsTr("正文与章节大纲绑定；章节创建与排序在大纲中完成。")
-            }
-            Item {
-                Layout.fillWidth: true
-            }
+
             DK.Button {
                 objectName: "outlineDrawerToggle"
                 iconName: UiState.outlineDrawerState === UiState.drawerOpen
@@ -201,6 +195,7 @@ Item {
                 Layout.alignment: Qt.AlignBottom | Qt.AlignRight
             }
         }
+
         Item {
             id: editorArea
             Layout.fillWidth: true

@@ -3,8 +3,9 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
-import "../../api/Utils.js" as ApiUtils
-import "../../presentation/StoryLists.js" as StoryLists
+import "../api/Utils.js" as ApiUtils
+import "../presentation/StoryLists.js" as StoryLists
+
 DK.Popup {
     modalScrimColor: AppTheme.scrim
     modelessScrimColor: AppTheme.scrimModeless

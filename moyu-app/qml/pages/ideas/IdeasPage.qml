@@ -119,25 +119,16 @@ Item {
         anchors.margins: root.embedded ? 0 : AppTheme.pageMargin
         spacing: AppTheme.pageSpacing
 
-        RowLayout {
-            visible: !root.embedded
+        PageHeader {
             Layout.fillWidth: true
-            Layout.preferredHeight: AppTheme.pageHeaderHeight
-            PageHeader {
-                Layout.fillWidth: true
-                eyebrow: qsTr("WORKSPACE / INBOX")
-                title: qsTr("灵感收件箱")
-                description: qsTr("所有灵感统一保存在这里，与当前项目无关。先记下想法，之后再整理。")
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
+            eyebrow: qsTr("WORKSPACE / INBOX")
+            title: qsTr("灵感收件箱")
+            description: qsTr("所有灵感统一保存在这里，与当前项目无关。先记下想法，之后再整理。")
 
             Rectangle {
                 Layout.preferredWidth: ideaCountLabel.implicitWidth + 18
                 Layout.preferredHeight: 25
-                Layout.alignment: Qt.AlignBottom
+                Layout.alignment: Qt.AlignBottom | Qt.AlignRight
                 radius: Math.min(AppTheme.controlRadius, height / 2)
                 color: AppTheme.panelRaised
                 border.color: AppTheme.borderStrong

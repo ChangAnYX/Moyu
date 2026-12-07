@@ -77,12 +77,6 @@ Item {
         }
     }
 
-    function continueWriting() {
-        if (!chapterRows.some(row => row.id === UiState.selectedChapterId))
-            UiState.selectedChapterId = chapterRows[0]?.id || ""
-        UiState.module = UiState.selectedChapterId ? "chapter" : "outline"
-    }
-
     Component.onCompleted: reload()
     Connections {
         target: UiState
@@ -102,45 +96,13 @@ Item {
         anchors.margins: AppTheme.pageMargin
         spacing: AppTheme.pageSpacing
 
-        RowLayout {
+        PageHeader {
+            Layout.alignment: Qt.AlignTop
+            eyebrow: "WORKFLOW / 01"
             Layout.fillWidth: true
-            Layout.preferredHeight: AppTheme.pageHeaderHeight
-            PageHeader {
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignTop
-                eyebrow: "WORKFLOW / 01"
-                title: "项目"
-                description: root.viewIndex === ProjectPage.Overview ? qsTr("作品信息与创作进展都在这里。")
-                             : qsTr("%1 · 看板直接读取已有创作数据，无需另建情节线。").arg(root.projectTitle)
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-
-            DK.Button {
-                visible: root.viewIndex === ProjectPage.Overview
-                Layout.alignment: Qt.AlignBottom
-                iconName: "add"
-                text: qsTr("新建项目")
-                onClicked: UiState.requestForm("project", "")
-            }
-            DK.Button {
-                visible: root.viewIndex === ProjectPage.Overview
-                Layout.alignment: Qt.AlignBottom | Qt.AlignRight
-                iconName: "chevronRight"
-                iconOnRight: true
-                text: qsTr("继续写作")
-                primary: true
-                onClicked: root.continueWriting()
-            }
-            DK.Button {
-                visible: root.viewIndex === ProjectPage.Dashboard
-                Layout.alignment: Qt.AlignBottom | Qt.AlignRight
-                iconName: "chevronRight"
-                iconOnRight: true
-                text: qsTr("查看大纲")
-                onClicked: UiState.module = "outline"
-            }
+            title: "项目"
+            description: root.viewIndex === ProjectPage.Overview ? qsTr("作品信息与创作进展都在这里。")
+                         : qsTr("%1 · 看板直接读取已有创作数据，无需另建情节线。").arg(root.projectTitle)
         }
         DK.UnderlineTabBar {
             Layout.fillWidth: true
@@ -346,19 +308,11 @@ Item {
                     spacing: AppTheme.sectionSpacing
                     RowLayout {
                         Layout.fillWidth: true
-                        ColumnLayout {
-                            spacing: 3
-                            Text {
-                                text: qsTr("作品基础信息")
-                                color: AppTheme.text
-                                font.pixelSize: 14
-                                font.bold: true
-                            }
-                            Text {
-                                text: qsTr("字段修改后会立即保存。")
-                                color: AppTheme.dim
-                                font.pixelSize: 10
-                            }
+                        Text {
+                            text: qsTr("作品基础信息")
+                            color: AppTheme.text
+                            font.pixelSize: 14
+                            font.bold: true
                         }
                         Item {
                             Layout.fillWidth: true

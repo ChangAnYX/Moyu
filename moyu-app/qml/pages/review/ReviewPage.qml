@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
 import "../../api/Utils.js" as ApiUtils
+
 Item {
     id: root
     property var volumeRows: []
@@ -112,25 +113,13 @@ Item {
             DK.Button { visible: root.chapterLoadError !== "";
                 text: qsTr("重试"); onClicked: root.reloadChapters() }
         }
-        RowLayout {
+        PageHeader {
+            Layout.alignment: Qt.AlignTop
+            eyebrow: qsTr("WORKFLOW / 05")
+            title: qsTr("审阅")
+            description: qsTr("章节状态、重要版本与正文对比。")
             Layout.fillWidth: true
-            Layout.preferredHeight: AppTheme.pageHeaderHeight
-            PageHeader {
-                Layout.fillHeight: true
-                Layout.alignment: Qt.AlignTop
-                eyebrow: qsTr("WORKFLOW / 05")
-                title: qsTr("审阅")
-                description: qsTr("章节状态、重要版本与正文对比。")
-            }
-            Item {
-                Layout.fillWidth: true
-            }
-            DK.Button {
-                iconName: "readingMode"
-                text: qsTr("阅读当前章")
-                onClicked: UiState.requestReader(UiState.selectedChapterId)
-                Layout.alignment: Qt.AlignBottom
-            }
+
             DK.Button {
                 objectName: "compareLatestVersions"
                 text: qsTr("⇄ 比较最近版本")
@@ -138,7 +127,7 @@ Item {
                 enabled: versionState.selectedVersionCount >= 2
                 opacity: enabled ? 1 : 0.5
                 onClicked: versionState.compareLatestVersions()
-                Layout.alignment: Qt.AlignBottom
+                Layout.alignment: Qt.AlignVCenter
             }
         }
         RowLayout {
