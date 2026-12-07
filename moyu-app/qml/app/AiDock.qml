@@ -244,7 +244,7 @@ Rectangle {
             value: ""
             placeholder: "描述希望完善的内容…"
             fieldHeight: 115
-            onEdited: promptText = text
+            onEdited: function(text) { promptText = text }
         }
         DK.Button {
             iconName: "lightbulb"

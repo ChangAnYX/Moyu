@@ -8,20 +8,20 @@ function referenceCatalog(project, volumes, chapters, scenes, personas, lore) {
     add("project:outline", "outline", qsTr("全文大纲"), project.master_outline)
     for (const row of volumes)
         add("volume:" + row.id, "outline", row.title, row.outline_text)
-    for (const row of chapters) {
-        add("chapter:summary:" + row.id, "outline", row.title + qsTr(" · 大纲"),
-            row.summary, row.id)
-        add("chapter:body:" + row.id, "body", row.title + qsTr(" · 正文"),
-            row.body, row.id)
+    for (const row1 of chapters) {
+        add("chapter:summary:" + row1.id, "outline", row1.title + qsTr(" · 大纲"),
+            row1.summary, row1.id)
+        add("chapter:body:" + row1.id, "body", row1.title + qsTr(" · 正文"),
+            row1.body, row1.id)
     }
-    for (const row of scenes)
-        add("scene:" + row.id, "scene", row.title, row.summary, row.chapter_id)
-    for (const row of personas)
-        add("persona:" + row.id, "character", row.name,
-            [row.summary_text, row.identity_text, row.background].filter(Boolean).join("\n\n"))
-    for (const row of lore)
-        add("lore:" + row.id, "lore", row.name,
-            [row.description, row.rule_text, row.limits_text].filter(Boolean).join("\n\n"))
+    for (const row2 of scenes)
+        add("scene:" + row2.id, "scene", row2.title, row2.summary, row2.chapter_id)
+    for (const row3 of personas)
+        add("persona:" + row3.id, "character", row3.name,
+            [row3.summary_text, row3.identity_text, row3.background].filter(Boolean).join("\n\n"))
+    for (const row4 of lore)
+        add("lore:" + row4.id, "lore", row4.name,
+            [row4.description, row4.rule_text, row4.limits_text].filter(Boolean).join("\n\n"))
     return entries
 }
 
@@ -86,8 +86,18 @@ function dashboardData(peopleRows, orderedChapters, events, relations,
                 }
                 return Object.assign({}, event, { subjectIds: [...new Set(subjects)] })
             })
-        const changedIds = [...new Set(chapterEvents.flatMap(event => event.subjectIds))]
-        const effects = chapterEvents.flatMap(event => event.effects || [])
+        const changedIds = []
+        const seenIds = new Set()
+        const effects = []
+        for (const event of chapterEvents) {
+            for (const id of event.subjectIds) {
+                if (!seenIds.has(id)) {
+                    seenIds.add(id)
+                    changedIds.push(id)
+                }
+            }
+            for (const effect of event.effects || []) effects.push(effect)
+        }
         return {
             id: row.id, number: index + 1, title: row.title,
             castIds: chapterCast.filter(link => link.chapter_id === row.id)

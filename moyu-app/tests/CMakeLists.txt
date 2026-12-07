@@ -31,6 +31,8 @@ qt_add_executable(api_utils_tests
 )
 target_include_directories(api_utils_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
 target_link_libraries(api_utils_tests PRIVATE Qt6::Core Qt6::Qml)
+target_compile_definitions(api_utils_tests PRIVATE
+    WORKSPACE_PROJECTION_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../qml/presentation/WorkspaceProjection.js")
 set(utils_file "${CMAKE_CURRENT_SOURCE_DIR}/../qml/api/Utils.js")
 set_source_files_properties("${utils_file}" PROPERTIES QT_RESOURCE_ALIAS "api/Utils.js")
 qt_add_resources(api_utils_tests "api_utils_resources"

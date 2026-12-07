@@ -2,6 +2,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QStandardPaths>
 
 #include "application/themestore.h"
 #include "controller/ControllerFactory.h"
@@ -25,6 +26,8 @@ int main(int argc, char *argv[])
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("墨语"));
     QGuiApplication::setOrganizationName(QStringLiteral("Moyu"));
+    if (app.arguments().contains(QStringLiteral("--test-data")))
+        QStandardPaths::setTestModeEnabled(true);
 
     ApplicationRuntime runtime;
     if (!runtime.params().registerModule(QStringLiteral("store"),

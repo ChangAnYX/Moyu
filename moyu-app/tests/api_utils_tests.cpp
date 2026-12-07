@@ -55,6 +55,41 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    QFile projectionFile(QStringLiteral(WORKSPACE_PROJECTION_FILE));
+    if (!projectionFile.open(QIODevice::ReadOnly)) {
+        qCritical() << "Could not open WorkspaceProjection.js";
+        return 1;
+    }
+    const QJSValue projectionSource = engine.evaluate(
+        QString::fromUtf8(projectionFile.readAll()), QStringLiteral("WorkspaceProjection.js"));
+    if (projectionSource.isError()) {
+        qCritical() << "WorkspaceProjection.js failed to load:" << projectionSource.toString();
+        return 1;
+    }
+    const QJSValue board = engine.evaluate(QString::fromUtf8(R"JS(
+        dashboardData(
+            [{id: "p1", name: "A", profile_kind: "character"},
+             {id: "p2", name: "B", profile_kind: "character"}],
+            [{id: "c1", title: "Chapter"}],
+            [{chapter_id: "c1", effects: [
+                {type: "character", targetId: "p1"},
+                {type: "relation", targetId: "r1"}]},
+             {chapter_id: "c1", effects: [
+                {type: "knowledge", targetId: "p2"},
+                {type: "lore", targetId: "l1"}]}],
+            [{id: "r1", from_kind: "character", from_id: "p1",
+              to_kind: "character", to_id: "p2"}], [], [], [])
+    )JS"), QStringLiteral("dashboardData fixture"));
+    const QJSValue chapter = board.property(QStringLiteral("chapters")).property(0);
+    if (board.isError() || chapter.property(QStringLiteral("changedIds"))
+            .property(QStringLiteral("length")).toInt() != 2
+        || chapter.property(QStringLiteral("relations")).toInt() != 1
+        || chapter.property(QStringLiteral("lore")).toInt() != 1
+        || !chapter.property(QStringLiteral("crossing")).toBool()) {
+        qCritical() << "Dashboard projection tests failed:" << board.toString();
+        return 1;
+    }
+
     StoryTimeline timeline;
     const QVariantMap persona{{QStringLiteral("id"), QStringLiteral("p1")},
                               {QStringLiteral("name"), QStringLiteral("A")},
