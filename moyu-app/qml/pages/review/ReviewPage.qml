@@ -4,6 +4,34 @@ import MoyuApp
 import DesignKit as DK
 Item {
     id: root
+    VersionState { id: versionState; app: UiState }
+    Component.onCompleted: versionState.reloadVersions()
+    Connections {
+        target: UiState
+        function onSelectedChapterChanged() { versionState.reloadVersions() }
+        function onCurrentProjectIdChanged() { versionState.reloadVersions() }
+    }
+    FormDialog {
+        id: versionForm
+        onSubmitted: (kind, values, context) => {
+            const result = versionState.saveVersion(kind, values, context)
+            if (result.ok) {
+                versionForm.close()
+                UiState.formCompleted(kind, result.id || "")
+            } else versionForm.errorMessage = result.message
+        }
+    }
+    ConfirmDialog {
+        id: restoreConfirmation
+        onConfirmed: (kind, targetId) => {
+            const result = versionState.restoreVersion(targetId)
+            if (result.ok) restoreConfirmation.close()
+            else restoreConfirmation.errorMessage = result.message
+        }
+    }
+    function openVersionForm(kind, id) {
+        versionForm.openFor(kind, id || "", versionState.versionById(id).label || "")
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: AppTheme.pageMargin
@@ -31,9 +59,9 @@ Item {
                 objectName: "compareLatestVersions"
                 text: qsTr("⇄ 比较最近版本")
                 primary: true
-                enabled: UiState.selectedVersionCount >= 2
+                enabled: versionState.selectedVersionCount >= 2
                 opacity: enabled ? 1 : 0.5
-                onClicked: UiState.compareLatestVersions()
+                onClicked: versionState.compareLatestVersions()
                 Layout.alignment: Qt.AlignBottom
             }
         }
@@ -44,22 +72,22 @@ Item {
                 model: [
                     {
                         title: "草稿",
-                        count: UiState.draftCount,
+                        count: UiState.writing.draftCount,
                         color: AppTheme.blue
                     },
                     {
                         title: "待审阅",
-                        count: UiState.reviewCount,
+                        count: UiState.writing.reviewCount,
                         color: AppTheme.amber
                     },
                     {
                         title: "已定稿",
-                        count: UiState.finalCount,
+                        count: UiState.writing.finalCount,
                         color: AppTheme.mint
                     },
                     {
                         title: "版本记录",
-                        count: UiState.versionCount,
+                        count: versionState.versionCount,
                         color: AppTheme.violet
                     }
                 ]
@@ -108,7 +136,7 @@ Item {
                             Layout.fillWidth: true
                         }
                         Text {
-                            text: UiState.chapterCount + " 章"
+                            text: UiState.writing.chapterCount + " 章"
                             color: AppTheme.dim
                             font.pixelSize: 10
                         }
@@ -117,7 +145,7 @@ Item {
                         id: reviewChapters
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        model: UiState.chapters()
+                        model: UiState.writing.chapters()
                         clip: true
                         spacing: 5
                         delegate: Rectangle {
@@ -186,7 +214,7 @@ Item {
                         ColumnLayout {
                             spacing: 3
                             Text {
-                                text: qsTr("第 ") + (UiState.currentChapterNumber || "—") + " 章 · " + UiState.chapterTitle
+                                text: qsTr("第 ") + (UiState.writing.currentChapterNumber || "—") + " 章 · " + UiState.writing.chapterTitle
                                 color: AppTheme.text
                                 font.pixelSize: 14
                                 font.bold: true
@@ -203,8 +231,8 @@ Item {
                         DK.ComboBox {
                             id: reviewStatus
                             model: ["草稿", "待审阅", "已定稿"]
-                            currentIndex: Math.max(0, model.indexOf(UiState.chapterStatus))
-                            onActivated: UiState.setChapterStatus(currentText)
+                            currentIndex: Math.max(0, model.indexOf(UiState.writing.chapterStatus))
+                            onActivated: UiState.writing.setChapterStatus(currentText)
                             implicitWidth: 112
                             implicitHeight: 32
                         }
@@ -220,20 +248,20 @@ Item {
                         CompactButton {
                             objectName: "allVersionsFilter"
                             text: qsTr("全部版本")
-                            primary: !UiState.importantVersionsOnly
-                            onClicked: UiState.importantVersionsOnly = false
+                            primary: !versionState.importantVersionsOnly
+                            onClicked: versionState.importantVersionsOnly = false
                         }
                         CompactButton {
                             objectName: "importantVersionsFilter"
                             text: qsTr("重要版本")
-                            primary: UiState.importantVersionsOnly
-                            onClicked: UiState.importantVersionsOnly = true
+                            primary: versionState.importantVersionsOnly
+                            onClicked: versionState.importantVersionsOnly = true
                         }
                         Item { Layout.fillWidth: true }
                         CompactButton {
                             text: qsTr("☆ 标记当前版本")
                             enabled: !!UiState.selectedChapterId
-                            onClicked: UiState.requestForm("version", "")
+                            onClicked: root.openVersionForm("version", "")
                         }
                     }
                     ListView {
@@ -241,7 +269,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 190
                         Layout.minimumHeight: 100
-                        model: UiState.visibleVersions()
+                        model: versionState.visibleVersions()
                         clip: true
                         spacing: 4
                         delegate: Panel {
@@ -290,42 +318,43 @@ Item {
                                     CompactButton {
                                         objectName: "nameVersion-" + itemId
                                         text: qsTr("命名")
-                                        onClicked: UiState.requestForm("rename-version", itemId)
+                                        onClicked: root.openVersionForm("rename-version", itemId)
                                     }
                                     CompactButton {
                                         objectName: "restoreVersion-" + itemId
                                         text: qsTr("恢复")
-                                        enabled: itemId !== UiState.versionAt(0).id
+                                        enabled: itemId !== versionState.versionAt(0).id
                                         opacity: enabled ? 1 : 0.45
-                                        onClicked: UiState.requestConfirm("restore-version", itemId)
+                                        onClicked: restoreConfirmation.openFor("restore-version", itemId)
                                     }
                                     CompactButton {
                                         objectName: "selectLeftVersion-" + itemId
                                         text: qsTr("选左")
-                                        primary: UiState.comparisonLeftId === itemId
-                                        onClicked: UiState.selectVersionForComparison(itemId, true)
+                                        primary: versionState.comparisonLeftId === itemId
+                                        onClicked: versionState.selectVersionForComparison(itemId, true)
                                     }
                                     CompactButton {
                                         objectName: "selectRightVersion-" + itemId
                                         text: qsTr("选右")
-                                        primary: UiState.comparisonRightId === itemId
-                                        onClicked: UiState.selectVersionForComparison(itemId, false)
+                                        primary: versionState.comparisonRightId === itemId
+                                        onClicked: versionState.selectVersionForComparison(itemId, false)
                                     }
                                 }
                             }
                         }
                     }
                     Text {
-                        visible: versionList.count === 0
-                        text: UiState.importantVersionsOnly
-                              ? "还没有重要版本，可标记当前版本或给记录命名。"
-                              : "编辑正文后会出现版本记录。"
-                        color: AppTheme.muted
+                        visible: !!versionState.versionLoadError || versionList.count === 0
+                        text: versionState.versionLoadError || (versionState.importantVersionsOnly
+                              ? qsTr("还没有重要版本，可标记当前版本或给记录命名。")
+                              : qsTr("编辑正文后会出现版本记录。"))
+                        color: versionState.versionLoadError ? AppTheme.dangerText : AppTheme.muted
                         font.pixelSize: 11
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                     }
                     VersionCompare {
+                        reviewState: versionState
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumHeight: 120

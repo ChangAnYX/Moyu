@@ -27,6 +27,7 @@ public:
 
     Q_INVOKABLE QVariantMap createProjectWithFirstVolume(
         const QVariantMap &projectFields, const QVariantMap &volumeFields);
+    Q_INVOKABLE QVariantMap createVolume(const QString &projectId, const QString &title);
     Q_INVOKABLE QVariantMap reorderVolumes(const QString &projectId, const QStringList &volumeIds);
     Q_INVOKABLE QVariantMap markProjectOpened(const QString &projectId);
     Q_INVOKABLE QVariantMap moveChaptersAndDeleteVolume(

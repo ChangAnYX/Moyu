@@ -8,18 +8,22 @@ using moyu_generated::IdeaUsage;
 
 void IdeaController::registerEntity(GenericRepository &repo)
 {
-    EntityConfigBuilder("ideas", "", true)
+    EntityConfigBuilder("ideas")
+        .allowCreate()
         .fields({"id", "is_archive", "archived_at_ms", "created_at_ms",
                  "updated_at_ms"}, false, false, true)
-        .fields({"project_id", "title", "category", "content", "type_code",
+        .fields({"project_id"}, true, false, true)
+        .fields({"title", "category", "content", "type_code",
                  "status_code"}, true, true, true)
-        .label("title", "灵感标题")
-        .label("category", "灵感分类")
+        .label("title", tr("灵感标题"))
+        .label("category", tr("灵感分类"))
+        .sortFields({"id", "title", "created_at_ms", "updated_at_ms"})
         .registerAs(repo, "ideas");
 
     EntityConfigBuilder("idea_usages", "idea_id")
         .fields({"id", "idea_id", "project_id", "target_kind", "target_id",
                  "used_at_ms", "created_at_ms", "updated_at_ms"}, false, false, true)
+        .sortFields({"id", "used_at_ms"})
         .registerAs(repo, "idea_usages");
 }
 
@@ -63,6 +67,3 @@ QVariantMap IdeaController::deleteUsage(const QString &usageId)
         return reply(ResponseCode::Ok, QVariantMap{{QStringLiteral("id"), usageId}});
     } catch (const std::exception &error) { return failure(error); }
 }
-
-QVariantMap IdeaController::revokeUsage(const QString &usageId)
-{ return deleteUsage(usageId); }

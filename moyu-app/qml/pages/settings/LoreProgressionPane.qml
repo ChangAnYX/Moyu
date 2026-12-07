@@ -8,10 +8,10 @@ Item {
     property Item scrollBarEdgeItem: root
     readonly property var scrollFlickable: progressionScroll.contentItem
     objectName: "loreProgressionPane"
-    readonly property int revision: UiState.storyRevision
+    readonly property int revision: UiState.story.revision + UiState.timeline.revision
     property string loreId: ""
     signal relationshipRequested(string id)
-    property var events: revision >= 0 && loreId ? UiState.storyEvents("lore", loreId) : []
+    property var events: revision >= 0 && loreId ? UiState.timeline.storyEvents("lore", loreId) : []
     property string selectedEventId: ""
     property string timelineAnchor: "latest"
     property string side: "after"
@@ -24,8 +24,8 @@ Item {
         ? { chapterId: selectedEvent.chapterId, sceneId: selectedEvent.sceneId || "",
             beatId: selectedEvent.beatId || "", order: selectedEvent.order, side: "after" }
         : { chapterId: timelineAnchor === "start" ? "__start__" : "__latest__" }
-    readonly property var beforeState: revision >= 0 ? UiState.loreState(loreId, beforePoint) : ({})
-    readonly property var afterState: revision >= 0 ? UiState.loreState(loreId, afterPoint) : ({})
+    readonly property var beforeState: revision >= 0 ? UiState.story.loreState(loreId, beforePoint) : ({})
+    readonly property var afterState: revision >= 0 ? UiState.story.loreState(loreId, afterPoint) : ({})
     readonly property var shownPoint: side === "before" ? beforePoint : afterPoint
     readonly property var shownState: side === "before" ? beforeState : afterState
     readonly property var fields: [
@@ -35,7 +35,7 @@ Item {
     function display(value) { return value === undefined || value === null || value === "" ? qsTr("未设置") : String(value) }
     function sourceLabel(source) {
         if (!source || !source.chapterId) return qsTr("起点")
-        return qsTr("第 %1 章").arg(UiState.chapterById(source.chapterId).number || "?")
+        return qsTr("第 %1 章").arg(UiState.writing.chapterById(source.chapterId).number || "?")
     }
     onLoreIdChanged: selectedEventId = events.length ? events[events.length - 1].id : ""
     onEventsChanged: if (selectedEventId && !events.some(event => event.id === selectedEventId))

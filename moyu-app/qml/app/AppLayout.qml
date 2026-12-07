@@ -31,15 +31,16 @@ Item {
     property bool resizingAi: false
     property real dockWidth: UiState.aiVisible
                              ? Math.min(Math.max(260, preferredDockWidth), maxDockWidth) : 0
-    property int shownPage: UiState.ProjectModule
+    property int shownPage: UiState.projectModule
     readonly property string shownModule: moduleName(shownPage)
     property string pendingCharacterProgressionId: ""
+    property var pendingEventSource: null
     property int requestedPage: -1
     property int stagedPage: -1
     property int stagedFrames: 0
     property string settingsCacheProjectId: ""
     property bool settingsCacheResetPending: false
-    onShownPageChanged: if (shownPage === UiState.ProjectModule) scheduleSettingsPrewarm()
+    onShownPageChanged: if (shownPage === UiState.projectModule) scheduleSettingsPrewarm()
     Behavior on sidebarWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     Behavior on dockWidth {
         enabled: !root.resizingAi
@@ -48,11 +49,11 @@ Item {
 
     function moduleName(page: int): string {
         switch (page) {
-        case UiState.SettingModule: return "setting";
-        case UiState.OutlineModule: return "outline";
-        case UiState.ChapterModule: return "chapter";
-        case UiState.ReviewModule: return "review";
-        case UiState.IdeasModule: return "ideas";
+        case UiState.settingModule: return "setting";
+        case UiState.outlineModule: return "outline";
+        case UiState.chapterModule: return "chapter";
+        case UiState.reviewModule: return "review";
+        case UiState.ideasModule: return "ideas";
         default: return "project";
         }
     }
@@ -69,10 +70,13 @@ Item {
             return;
         }
         if (switchingProject) {
+            if (!UiState.project.selectProject(id))
+                return;
             suspendWorkspacePages();
-            UiState.selectProject(id);
         }
         UiState.module = "project";
+        if (switchingProject || !wasInProject)
+            UiCommands.resetNavigation();
         welcomeVisible = false;
         if (wasInProject && switchingProject)
             activateWorkspacePages();
@@ -102,22 +106,22 @@ Item {
 
     function hostFor(page: int): Rectangle {
         switch (page) {
-        case UiState.SettingModule: return settingsHost;
-        case UiState.OutlineModule: return outlineHost;
-        case UiState.ChapterModule: return chapterHost;
-        case UiState.ReviewModule: return reviewHost;
-        case UiState.IdeasModule: return ideasHost;
+        case UiState.settingModule: return settingsHost;
+        case UiState.outlineModule: return outlineHost;
+        case UiState.chapterModule: return chapterHost;
+        case UiState.reviewModule: return reviewHost;
+        case UiState.ideasModule: return ideasHost;
         default: return projectHost;
         }
     }
 
     function loaderFor(page: int): Loader {
         switch (page) {
-        case UiState.SettingModule: return settingsLoader;
-        case UiState.OutlineModule: return outlineLoader;
-        case UiState.ChapterModule: return chapterLoader;
-        case UiState.ReviewModule: return reviewLoader;
-        case UiState.IdeasModule: return ideasLoader;
+        case UiState.settingModule: return settingsLoader;
+        case UiState.outlineModule: return outlineLoader;
+        case UiState.chapterModule: return chapterLoader;
+        case UiState.reviewModule: return reviewLoader;
+        case UiState.ideasModule: return ideasLoader;
         default: return projectLoader;
         }
     }
@@ -151,7 +155,7 @@ Item {
         }
         projectHost.visible = true;
         projectHost.z = 1;
-        shownPage = UiState.ProjectModule;
+        shownPage = UiState.projectModule;
     }
 
     function activateWorkspacePages(): void {
@@ -165,15 +169,15 @@ Item {
     function scheduleSettingsPrewarm(): void {
         if (settingsPrewarmEnabled && inProject && !workspacePagesSuspended
                 && !settingsLoader.active && projectLoader.status === Loader.Ready
-                && shownPage === UiState.ProjectModule
+                && shownPage === UiState.projectModule
                 && requestedPage < 0 && stagedPage < 0)
             settingsPrewarmTimer.restart()
     }
 
     function resetSettingsCacheIfHidden(): void {
         if (!settingsCacheResetPending || settingsHost.visible
-                || requestedPage === UiState.SettingModule
-                || stagedPage === UiState.SettingModule)
+                || requestedPage === UiState.settingModule
+                || stagedPage === UiState.settingModule)
             return
         settingsLoader.active = false
         settingsCacheResetPending = false
@@ -189,6 +193,14 @@ Item {
             settingsLoader.item.showCharacterProgression(id);
             pendingCharacterProgressionId = "";
         }
+    }
+
+    function revealPendingEventSource(): void {
+        if (!pendingEventSource || outlineLoader.status !== Loader.Ready
+                || !outlineLoader.item) return
+        if (outlineLoader.item.revealEvent(pendingEventSource.chapterId,
+                                           pendingEventSource.eventId))
+            pendingEventSource = null
     }
 
     function requestPage(page: int): void {
@@ -261,6 +273,7 @@ Item {
 
     Component.onCompleted: {
         root.settingsCacheProjectId = UiState.currentProjectId
+        UiCommands.attach(UiState)
         root.workspacePagesReady = true
         if (root.inProject) root.activateWorkspacePages()
     }
@@ -296,7 +309,7 @@ Item {
         onTriggered: {
             if (root.settingsPrewarmEnabled && root.inProject
                     && !root.workspacePagesSuspended && !settingsLoader.active
-                    && root.shownPage === UiState.ProjectModule
+                    && root.shownPage === UiState.projectModule
                     && root.requestedPage < 0 && root.stagedPage < 0
                     && projectLoader.status === Loader.Ready)
                 settingsLoader.active = true
@@ -313,7 +326,7 @@ Item {
                     || projectLoader.status !== Loader.Ready || root.requestedPage >= 0)
                 return;
             if (root.settingsPrewarmEnabled && root.inProject
-                    && root.shownPage === UiState.ProjectModule) {
+                    && root.shownPage === UiState.projectModule) {
                 if (!settingsLoader.active || settingsLoader.status === Loader.Loading)
                     return;
                 if (settingsLoader.item && !settingsLoader.item.prewarmComplete
@@ -346,13 +359,20 @@ Item {
     Connections {
         target: UiState
         function onModuleChanged(): void {
-            if (root.inProject)
+            if (root.inProject) {
+                UiCommands.recordNavigation(UiState.module)
                 root.requestPage(UiState.currentModule);
+            }
         }
-        function onProjectChanged(): void {
+        function onSourceRequested(chapterId: string, eventId: string): void {
+            root.pendingEventSource = { chapterId: chapterId, eventId: eventId }
+            root.revealPendingEventSource()
+        }
+        function onProjectContextChanged(): void {
             const projectId = UiState.currentProjectId
             if (projectId !== root.settingsCacheProjectId) {
                 root.settingsCacheProjectId = projectId
+                UiCommands.resetNavigation()
                 root.settingsCacheResetPending = true
                 root.pendingCharacterProgressionId = ""
                 settingsPrewarmTimer.stop()
@@ -422,10 +442,10 @@ Item {
                         active: false
                         sourceComponent: projectComponent
                         onLoaded: {
-                            root.pageReady(UiState.ProjectModule)
+                            root.pageReady(UiState.projectModule)
                             root.scheduleSettingsPrewarm()
                         }
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ProjectModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.projectModule)
                     }
                 }
                 Rectangle {
@@ -445,9 +465,9 @@ Item {
                                 item.showCharacterProgression(root.pendingCharacterProgressionId);
                                 root.pendingCharacterProgressionId = "";
                             }
-                            root.pageReady(UiState.SettingModule);
+                            root.pageReady(UiState.settingModule);
                         }
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.SettingModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.settingModule)
                     }
                 }
                 Rectangle {
@@ -462,8 +482,11 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: outlineComponent
-                        onLoaded: root.pageReady(UiState.OutlineModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.OutlineModule)
+                        onLoaded: {
+                            root.revealPendingEventSource()
+                            root.pageReady(UiState.outlineModule)
+                        }
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.outlineModule)
                     }
                 }
                 Rectangle {
@@ -478,8 +501,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: chapterComponent
-                        onLoaded: root.pageReady(UiState.ChapterModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ChapterModule)
+                        onLoaded: root.pageReady(UiState.chapterModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.chapterModule)
                     }
                 }
                 Rectangle {
@@ -494,8 +517,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: reviewComponent
-                        onLoaded: root.pageReady(UiState.ReviewModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ReviewModule)
+                        onLoaded: root.pageReady(UiState.reviewModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.reviewModule)
                     }
                 }
                 Rectangle {
@@ -510,8 +533,8 @@ Item {
                         asynchronous: true
                         active: false
                         sourceComponent: ideasComponent
-                        onLoaded: root.pageReady(UiState.IdeasModule)
-                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.IdeasModule)
+                        onLoaded: root.pageReady(UiState.ideasModule)
+                        onStatusChanged: if (status === Loader.Error) root.pageFailed(UiState.ideasModule)
                     }
                 }
                 Text {

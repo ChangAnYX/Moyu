@@ -5,11 +5,12 @@
 
 void VersionController::registerEntity(GenericRepository &repo)
 {
-    EntityConfigBuilder("chapter_versions", "chapter_id", false, true)
+    EntityConfigBuilder("chapter_versions", "chapter_id")
         .fields({"id", "project_id", "chapter_id", "kind", "body", "word_count",
                  "created_at_ms", "updated_at_ms"}, false, false, true)
-        .fields({"label"}, false, true, true)
-        .label("label", "版本名称")
+        .fields({"label"}, false, false, true)
+        .label("label", tr("版本名称"))
+        .sortFields({"id", "created_at_ms"})
         .registerAs(repo, "chapter_versions");
 }
 
@@ -38,6 +39,19 @@ QVariantMap VersionController::createSnapshot(const QString &chapterId, const QS
             return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid chapter or version kind"));
         emit changed();
         return reply(ResponseCode::Ok, created->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap VersionController::renameVersion(const QString &versionId, const QString &label)
+{
+    try {
+        if (!repository().version(versionId))
+            return reply(ResponseCode::NotFound, {}, QStringLiteral("Version not found"));
+        const auto updated = repository().renameVersion(versionId, label);
+        if (!updated)
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid version label"));
+        emit changed();
+        return reply(ResponseCode::Ok, updated->toVarMap());
     } catch (const std::exception &error) { return failure(error); }
 }
 

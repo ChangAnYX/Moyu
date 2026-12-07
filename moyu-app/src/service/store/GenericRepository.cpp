@@ -86,8 +86,11 @@ void GenericRepository::registerEntity(const QString &name, const EntityConfig &
             "Entity id must be readable");
     for (auto it = config.fields.cbegin(); it != config.fields.cend(); ++it)
         require(it.value().readable || (!it.value().creatable && !it.value().updatable
-                                       && !it.value().filterable),
+                                       && !it.value().filterable && !it.value().sortable),
                 "Configured field permissions require readability");
+    if (!config.allowCreate)
+        for (auto it = config.fields.cbegin(); it != config.fields.cend(); ++it)
+            require(!it.value().creatable, "Non-creatable entity has creatable fields");
     if (!config.scopeField.isEmpty())
         require(entity.columns.contains(config.scopeField), "Scope field does not exist");
     if (config.allowArchive)
@@ -136,7 +139,8 @@ QVariantMap GenericRepository::describe(const QString &name) const
             {QStringLiteral("type"), column.type},
             {QStringLiteral("nullable"), column.nullable},
             {QStringLiteral("primaryKey"), column.primaryKey},
-            {QStringLiteral("requiredOnCreate"), !column.nullable && !column.hasDefault
+            {QStringLiteral("requiredOnCreate"), entity.config.allowCreate
+                && !column.nullable && !column.hasDefault
                 && field != QLatin1String("id")
                 && field != entity.config.scopeField
                 && field != QLatin1String("created_at_ms")
@@ -144,11 +148,13 @@ QVariantMap GenericRepository::describe(const QString &name) const
             {QStringLiteral("readable"), rule.readable},
             {QStringLiteral("creatable"), rule.creatable},
             {QStringLiteral("updatable"), rule.updatable},
-            {QStringLiteral("filterable"), rule.filterable}
+            {QStringLiteral("filterable"), rule.filterable},
+            {QStringLiteral("sortable"), rule.sortable}
         });
     }
     return {{QStringLiteral("name"), name}, {QStringLiteral("table"), entity.config.table},
             {QStringLiteral("scopeField"), entity.config.scopeField},
+            {QStringLiteral("allowCreate"), entity.config.allowCreate},
             {QStringLiteral("allowArchive"), entity.config.allowArchive},
             {QStringLiteral("allowDelete"), entity.config.allowDelete},
             {QStringLiteral("fields"), fields}};
@@ -192,8 +198,10 @@ GenericRepository::ListResult GenericRepository::list(const QString &name,
     const QString scoped = scopeClause(entity, request.scope, bindings);
     if (!scoped.isEmpty()) clauses.append(scoped);
 
+    bool hasArchiveFilter = false;
     for (const Filter &filter : request.filters) {
         require(entity.config.fields.value(filter.field).filterable, "Field is not filterable");
+        if (filter.field == QLatin1String("is_archive")) hasArchiveFilter = true;
         const QString field = quoted(filter.field);
         switch (filter.op) {
         case FilterOp::Equal:
@@ -242,6 +250,8 @@ GenericRepository::ListResult GenericRepository::list(const QString &name,
         }
         }
     }
+    if (entity.columns.contains(QStringLiteral("is_archive")) && !hasArchiveFilter)
+        clauses.append(QStringLiteral("\"is_archive\"=0"));
 
     const QString where = clauses.isEmpty() ? QString()
         : QStringLiteral(" WHERE ") + clauses.join(QStringLiteral(" AND "));
@@ -262,7 +272,7 @@ GenericRepository::ListResult GenericRepository::list(const QString &name,
     QStringList order;
     require(request.sort.size() <= 4, "Too many sort fields");
     for (const Sort &sort : request.sort) {
-        require(entity.config.fields.value(sort.field).readable, "Sort field is not readable");
+        require(entity.config.fields.value(sort.field).sortable, "Sort field is not sortable");
         order.append(quoted(sort.field) + (sort.order == Qt::DescendingOrder
                        ? QStringLiteral(" DESC") : QStringLiteral(" ASC")));
     }
@@ -305,6 +315,7 @@ QVariantMap GenericRepository::create(const QString &name, const QVariantMap &fi
                                       const QVariantMap &scope)
 {
     const Entity &entity = registered(name);
+    require(entity.config.allowCreate, "Creation is not allowed");
     QVariantList scopeBindings;
     scopeClause(entity, scope, scopeBindings);
     require(!fields.isEmpty(), "Creation fields are required");
@@ -368,11 +379,14 @@ std::optional<QVariantMap> GenericRepository::update(const QString &name, const 
     }
     bindings.append(id);
     const QString scoped = scopeClause(entity, scope, bindings);
-    auto query = checkedQuery(QStringLiteral("UPDATE %1 SET %2 WHERE \"id\"=?%3")
+    const QString activeOnly = entity.columns.contains(QStringLiteral("is_archive"))
+        ? QStringLiteral(" AND \"is_archive\"=0") : QString();
+    auto query = checkedQuery(QStringLiteral("UPDATE %1 SET %2 WHERE \"id\"=?%3%4")
                                   .arg(quoted(entity.config.table),
                                        assignments.join(QLatin1Char(',')),
                                        scoped.isEmpty() ? QString()
-                                                        : QStringLiteral(" AND ") + scoped), bindings);
+                                                        : QStringLiteral(" AND ") + scoped,
+                                       activeOnly), bindings);
     if (query.numRowsAffected() == 0) return std::nullopt;
     return get(name, id, scope);
 }

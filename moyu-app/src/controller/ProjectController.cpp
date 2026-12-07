@@ -15,19 +15,22 @@ void ProjectController::registerEntity(GenericRepository &repo)
         .fields({"id", "is_archive", "archived_at_ms", "last_opened_at_ms",
                  "created_at_ms", "updated_at_ms"}, false, false, true)
         .fields({"title", "genre", "theme", "pov", "writing_style", "synopsis",
-                 "ai_rules", "master_outline", "target_word_count", "writing_status",
-                 "sort_order"}, true, true, true)
-        .label("title", "书名")
-        .label("synopsis", "作品简介")
+                 "ai_rules", "master_outline", "target_word_count", "writing_status"},
+                false, true, true)
+        .fields({"sort_order"}, false, false, true)
+        .label("title", tr("书名"))
+        .label("synopsis", tr("作品简介"))
+        .sortFields({"id", "title", "sort_order", "last_opened_at_ms", "created_at_ms"})
         .registerAs(repo, "projects");
 
-    EntityConfigBuilder("volumes", "project_id", true)
+    EntityConfigBuilder("volumes", "project_id")
         .fields({"id", "project_id", "is_archive", "archived_at_ms",
                  "created_at_ms", "updated_at_ms"}, false, false, true)
-        .fields({"title", "outline_text"}, true, true, true)
-        .fields({"sort_order"}, true, false, true)
-        .label("title", "卷名")
-        .label("outline_text", "卷大纲")
+        .fields({"title", "outline_text"}, false, true, true)
+        .fields({"sort_order"}, false, false, true)
+        .label("title", tr("卷名"))
+        .label("outline_text", tr("卷大纲"))
+        .sortFields({"id", "title", "sort_order"})
         .registerAs(repo, "volumes");
 }
 
@@ -42,6 +45,21 @@ ProjectRepository &ProjectController::repository()
 {
     if (!m_repository) m_repository = std::make_unique<ProjectRepository>();
     return *m_repository;
+}
+
+QVariantMap ProjectController::createVolume(const QString &projectId, const QString &title)
+{
+    try {
+        Volume input;
+        input.project_id = projectId;
+        input.title = title;
+        const auto created = repository().createVolume(input);
+        if (!created)
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid project or volume title"));
+        emit volumesChanged(projectId);
+        emit changed();
+        return reply(ResponseCode::Ok, created->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
 }
 
 

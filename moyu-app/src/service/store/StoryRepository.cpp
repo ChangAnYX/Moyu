@@ -11,14 +11,6 @@ using moyu_generated::StoryRelation;
 
 StoryRepository::StoryRepository() : m_connection(SqliteConnection::instance()) {}
 
-QVector<Persona> StoryRepository::personas(const QString &project_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM personas WHERE project_id=? %1 ORDER BY created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {project_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::personaFromRecord);
-}
-
 std::optional<Persona> StoryRepository::persona(const QString &persona_id)
 {
     auto query = m_connection.query(QStringLiteral("SELECT * FROM personas WHERE id=? LIMIT 1"),

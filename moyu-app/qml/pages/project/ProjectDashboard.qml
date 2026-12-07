@@ -5,6 +5,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../presentation/WorkspaceProjection.js" as Projection
 
 DK.ScrollView {
     id: root
@@ -12,8 +13,13 @@ DK.ScrollView {
     signal personProgressionRequested(string id)
     clip: true
     contentWidth: availableWidth
-    readonly property int revision: UiState.storyRevision
-    readonly property var board: revision >= 0 ? UiState.dashboardData() : ({})
+    readonly property int revision: UiState.writing.revision + UiState.story.revision
+                                    + UiState.timeline.revision
+    readonly property var board: revision >= 0 ? Projection.dashboardData(
+        UiState.story.personaRows, UiState.writing.orderedChapters(),
+        UiState.timeline.eventRows, UiState.story.relationRows,
+        UiState.writing.chapterCastRows, UiState.writing.sceneRows,
+        UiState.writing.volumeRows) : ({})
     readonly property var chapters: board.chapters || []
     readonly property var people: board.people || []
     property string selectedPersonId: ""
@@ -170,7 +176,7 @@ DK.ScrollView {
                         contentWidth: availableWidth
                         Text {
                             width: parent.width
-                            text: UiState.masterOutline || "尚未填写全文主线。"
+                            text: UiState.project.masterOutline || "尚未填写全文主线。"
                             color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.Wrap
                         }
                     }

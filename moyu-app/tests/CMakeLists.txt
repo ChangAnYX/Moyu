@@ -1,0 +1,47 @@
+qt_add_executable(generic_repository_tests
+    generic_repository_tests.cpp
+    ../src/service/store/GenericRepository.cpp
+    ../src/service/store/IdeaRepository.cpp
+    ../src/service/store/ProjectRepository.cpp
+    ../src/service/store/WritingRepository.cpp
+    ../src/service/store/TimelineRepository.cpp
+    ../src/service/store/VersionRepository.cpp
+    ../src/service/store/conn/SqliteConnection.cpp
+)
+target_include_directories(generic_repository_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../src/controller"
+)
+target_link_libraries(generic_repository_tests PRIVATE Qt6::Core Qt6::Sql)
+
+set(schema_file "${CMAKE_CURRENT_SOURCE_DIR}/../res/sql/001-schema.sql")
+set_source_files_properties("${schema_file}" PROPERTIES
+    QT_RESOURCE_ALIAS "res/sql/001-schema.sql")
+qt_add_resources(generic_repository_tests "generic_repository_schema"
+    PREFIX "/"
+    FILES "${schema_file}"
+)
+
+add_test(NAME generic_repository COMMAND generic_repository_tests)
+
+qt_add_executable(api_utils_tests
+    api_utils_tests.cpp
+    ../src/domain/StoryTimeline.h
+    ../src/domain/StoryTimeline.cpp
+)
+target_include_directories(api_utils_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+target_link_libraries(api_utils_tests PRIVATE Qt6::Core Qt6::Qml)
+set(utils_file "${CMAKE_CURRENT_SOURCE_DIR}/../qml/api/Utils.js")
+set_source_files_properties("${utils_file}" PROPERTIES QT_RESOURCE_ALIAS "api/Utils.js")
+qt_add_resources(api_utils_tests "api_utils_resources"
+    PREFIX "/"
+    FILES "${utils_file}"
+)
+add_test(NAME api_utils COMMAND api_utils_tests)
+
+qt_add_executable(ui_commands_tests ui_commands_tests.cpp)
+target_link_libraries(ui_commands_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+target_compile_definitions(ui_commands_tests PRIVATE
+    UI_COMMANDS_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../qml/UiCommands.qml")
+add_test(NAME ui_commands COMMAND ui_commands_tests)
+set_tests_properties(ui_commands PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

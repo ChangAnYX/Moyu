@@ -51,8 +51,6 @@ bool IdeaRepository::deleteUsage(const QString &usage_id)
     return m_connection.execute(QStringLiteral("DELETE FROM idea_usages WHERE id=?"), {usage_id});
 }
 
-bool IdeaRepository::revokeUsage(const QString &usage_id)
-{ return deleteUsage(usage_id); }
 
 bool IdeaRepository::deleteIdea(const QString &idea_id)
 {

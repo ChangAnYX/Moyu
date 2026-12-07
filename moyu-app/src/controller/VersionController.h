@@ -17,6 +17,7 @@ public:
 
     Q_INVOKABLE QVariantMap createSnapshot(const QString &chapterId, const QString &label,
                                            const QString &kind);
+    Q_INVOKABLE QVariantMap renameVersion(const QString &versionId, const QString &label);
     Q_INVOKABLE QVariantMap compareVersions(const QString &leftId, const QString &rightId);
     Q_INVOKABLE QVariantMap restoreVersion(const QString &versionId);
 

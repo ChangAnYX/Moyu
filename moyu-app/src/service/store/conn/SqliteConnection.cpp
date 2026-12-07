@@ -30,6 +30,16 @@ SqliteConnection &SqliteConnection::instance()
 
 SqliteConnection::~SqliteConnection()
 {
+    close();
+}
+
+void SqliteConnection::shutdown()
+{
+    if (s_connectionRequested) instance().close();
+}
+
+void SqliteConnection::close()
+{
     if (!m_db.isValid()) return;
     m_db.close();
     m_db = QSqlDatabase{};

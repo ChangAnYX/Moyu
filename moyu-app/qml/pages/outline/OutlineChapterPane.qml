@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Controls as QQC
 import MoyuApp
 import DesignKit as DK
+import "../../presentation/WritingProjection.js" as WritingProjection
 
 RowLayout {
     id: root
@@ -13,7 +14,36 @@ RowLayout {
     enum IndexView { Expanded, Collapsed }
     property string selectedVolumeId: ""
     property var selectedChapter: ({})
+    property string chapterSearchText: ""
+    property int chapterVolumeFilterIndex: 0
+    property var collapsedVolumes: ({})
+    readonly property var volumeTitles: [qsTr("全部")].concat(
+        UiState.writing.volumeRows.map(row => row.title))
+    readonly property var outlineRows: WritingProjection.outlineRows(
+        UiState.writing.volumeRows, UiState.writing.chapters().map(row => row.record),
+        chapterSearchText, chapterVolumeFilterIndex, collapsedVolumes)
+    function revealSelectedChapter() {
+        const chapter = UiState.writing.chapterById(UiState.selectedChapterId)
+        if (!chapter.id) return -1
+        chapterSearchText = ""
+        chapterVolumeFilterIndex = 0
+        collapsedVolumes = Object.assign({}, collapsedVolumes, { [chapter.volume_id]: false })
+        return outlineRows.findIndex(row => row.itemId === chapter.id)
+    }
+    Connections {
+        target: UiState
+        function onProjectContextChanged() {
+            chapterSearch.clear()
+            root.chapterSearchText = ""
+            root.chapterVolumeFilterIndex = 0
+            root.collapsedVolumes = ({})
+        }
+    }
     property int workspaceTab: OutlineChapterPane.Overview
+    function revealEvent(eventId) {
+        workspaceTab = OutlineChapterPane.Changes
+        changesPane.selectEvent(eventId)
+    }
     property int indexView: OutlineChapterPane.Expanded
     property real _chapterListReveal: indexView === OutlineChapterPane.Expanded ? 1 : 0
     Behavior on _chapterListReveal {
@@ -58,7 +88,7 @@ RowLayout {
                 Layout.preferredHeight: 34
                 placeholderText: qsTr("搜索章节标题、内容或章节号")
                 font.pixelSize: 11
-                onTextChanged: UiState.setChapterSearch(text)
+                onTextChanged: root.chapterSearchText = text
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -67,9 +97,9 @@ RowLayout {
                     id: volumePicker
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
-                    model: UiState.volumeTitles
-                    currentIndex: UiState.chapterVolumeFilterIndex
-                    onActivated: UiState.setChapterVolumeFilter(currentText)
+                    model: root.volumeTitles
+                    currentIndex: root.chapterVolumeFilterIndex
+                    onActivated: root.chapterVolumeFilterIndex = index
                     borderWidth: 1
                 }
                 CompactButton {
@@ -77,7 +107,7 @@ RowLayout {
                     Layout.preferredHeight: 32
                     onClicked: {
                         chapterSearch.clear();
-                        const row = UiState.revealSelectedChapterInOutline();
+                        const row = root.revealSelectedChapter();
                         if (row >= 0)
                             Qt.callLater(() => chapterList.positionViewAtIndex(row, ListView.Center));
                     }
@@ -89,7 +119,7 @@ RowLayout {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 0
-                model: UiState.outlineRows()
+                model: root.outlineRows
                 delegate: Item {
                     id: chapterRow
                     required property string itemId
@@ -215,7 +245,9 @@ RowLayout {
                             onClicked: {
                                 if (chapterRow.isSection) {
                                     const volumeId = chapterRow.itemId;
-                                    Qt.callLater(() => UiState.toggleVolumeCollapsed(volumeId));
+                                    Qt.callLater(() => root.collapsedVolumes = Object.assign(
+                                        {}, root.collapsedVolumes,
+                                        { [volumeId]: !root.collapsedVolumes[volumeId] }));
                                 } else {
                                     UiState.selectedChapterId = chapterRow.itemId;
                                 }
@@ -237,7 +269,7 @@ RowLayout {
                                 const after = chapterRow.isSection || !chapterRow.dropBefore;
                                 chapterRow.dropActive = false;
                                 drop.acceptProposedAction();
-                                Qt.callLater(() => UiState.moveChapter(sourceId, volumeId, anchorId, after));
+                                Qt.callLater(() => UiState.writing.moveChapter(sourceId, volumeId, anchorId, after));
                             }
                         }
                         Item {
@@ -324,7 +356,7 @@ RowLayout {
                         color: "transparent"
                         border.color: parent.activeFocus ? AppTheme.blue : "transparent"
                     }
-                    onEditingFinished: UiState.updateChapterField("title", text)
+                    onEditingFinished: UiState.writing.updateChapterField("title", text)
                 }
             }
             Rectangle {
@@ -335,7 +367,7 @@ RowLayout {
                 border.color: AppTheme.selectionBorder
                 Text {
                     anchors.centerIn: parent
-                    text: UiState.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
+                    text: UiState.writing.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
                     color: AppTheme.blue
                     font.pixelSize: 10
                 }
@@ -410,7 +442,7 @@ RowLayout {
                     label: "章节内容"
                     value: root.selectedChapter.summary || ""
                     fieldHeight: 60
-                    onEdited: (text) => UiState.updateChapterField("summary", text)
+                    onEdited: (text) => UiState.writing.updateChapterField("summary", text)
                 }
                 Text {
                     text: qsTr("登场人物")

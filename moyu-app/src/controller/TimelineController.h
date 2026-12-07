@@ -16,6 +16,9 @@ public:
     explicit TimelineController(ApplicationRuntime &runtime, QObject *parent = nullptr);
     ~TimelineController() override;
 
+    Q_INVOKABLE QVariantMap createProposal(const QVariantMap &fields);
+    Q_INVOKABLE QVariantMap updateProposal(const QString &proposalId, const QVariantMap &fields);
+    Q_INVOKABLE QVariantMap deleteProposal(const QString &proposalId);
 
     Q_INVOKABLE QVariantMap setEventArchived(const QString &eventId, bool archived);
     Q_INVOKABLE QVariantMap deleteEvent(const QString &eventId);

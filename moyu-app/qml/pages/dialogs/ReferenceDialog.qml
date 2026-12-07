@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../presentation/WorkspaceProjection.js" as Projection
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
@@ -10,7 +11,117 @@ DK.Popup {
     id: root
     objectName: "referenceDialog"
     property Item returnFocusItem
-    readonly property var dialog: UiState.referenceDialog
+    property var dialog: ({ active: false, choices: [], scopes: [], selectedIds: [] })
+    signal selectionConfirmed(var ids)
+
+    function currentObject() {
+        return Projection.currentObjectReference({ module: UiState.module,
+            outlineTier: UiState.outlineTier, volumeId: UiState.outlineVolumeId,
+            chapterId: UiState.selectedChapterId, settingTab: UiState.settingTab,
+            loreId: UiState.settingLoreId, characterId: UiState.selectedCharacterId },
+            { project: UiState.project.currentProjectRecord,
+              volumes: UiState.writing.volumeRows, chapters: UiState.writing.chapterRows,
+              personas: UiState.story.personaRows, lore: UiState.story.loreRows })
+    }
+
+    function visibleRecords(state) {
+        const scope = state.scopes?.[state.scopeIndex]?.id || "project"
+        const needle = (state.search || "").toLocaleLowerCase()
+        return (state.choices || []).filter(row =>
+            (scope !== "chapter" || row.chapterId === UiState.selectedChapterId)
+            && (state.selectedOnly ? state.selectedIds.includes(row.id)
+                : state.filter === "all" || row.type === state.filter)
+            && (!needle || (row.title + " " + row.text).toLocaleLowerCase().includes(needle)))
+    }
+
+    function updateDialog(fields) {
+        const next = Object.assign({}, dialog, fields)
+        const available = new Set(next.choices.map(row => row.id))
+        next.selectedIds = [...new Set(next.selectedIds || [])].filter(id => available.has(id))
+        const scope = next.scopes?.[next.scopeIndex]?.id || "project"
+        const inScope = next.choices.filter(row => scope !== "chapter"
+            || row.chapterId === UiState.selectedChapterId)
+        next.visibleCount = visibleRecords(next).length
+        next.selectedCount = next.selectedIds.length
+        next.wordCount = Projection.referenceWordCount(UiState.project.projectRules,
+            next.choices, next.selectedIds)
+        next.filters = [{ id: "all", label: qsTr("全部"), count: inScope.length },
+            { id: "selected", label: qsTr("已选"), count: next.selectedCount }]
+            .concat(["outline", "body", "scene", "character", "lore"].map(type => ({
+                id: type,
+                label: ({ outline: qsTr("大纲"), body: qsTr("正文"),
+                    scene: qsTr("场景"), character: qsTr("人物"), lore: qsTr("设定") })[type],
+                count: inScope.filter(row => row.type === type).length
+            })))
+        dialog = next
+    }
+
+    function openFor() {
+        if (!UiState.currentProjectId) return false
+        const scopes = [{ id: "project", label: qsTr("本项目") }]
+        if (UiState.selectedChapterId)
+            scopes.push({ id: "chapter", label: qsTr("当前章节") })
+        const project = UiState.project.currentProjectRecord
+        const choices = Projection.referenceCatalog(project, UiState.writing.volumeRows,
+            UiState.writing.chapterRows, UiState.writing.sceneRows,
+            UiState.story.personaRows, UiState.story.loreRows)
+        updateDialog({ active: true, choices: choices, scopes: scopes, scopeIndex: 0,
+            selectedIds: UiState.aiReferenceIds, filter: "all", selectedOnly: false,
+            search: "", bodyMode: "full", objectLabel: currentObject().title,
+            previewId: "", previewTitle: "", previewText: "",
+            previewWordCount: 0, previewIsBody: false })
+        open()
+        return true
+    }
+
+    function referenceChoices() {
+        return visibleRecords(dialog).map(row => ({ record: Object.assign({}, row, {
+            selected: dialog.selectedIds.includes(row.id),
+            previewing: dialog.previewId === row.id }) }))
+    }
+
+    function setReferenceSearch(text) { updateDialog({ search: text || "" }) }
+    function setReferenceScope(id) {
+        const index = dialog.scopes.findIndex(scope => scope.id === id)
+        if (index >= 0) updateDialog({ scopeIndex: index })
+    }
+    function setReferenceFilter(id) {
+        updateDialog({ filter: id === "selected" ? "all" : id,
+            selectedOnly: id === "selected" })
+    }
+    function selectAllVisibleReferences() {
+        const ids = new Set(dialog.selectedIds)
+        for (const row of visibleRecords(dialog)) ids.add(row.id)
+        updateDialog({ selectedIds: [...ids] })
+    }
+    function clearReferenceChoices() { updateDialog({ selectedIds: [] }) }
+    function toggleReferenceChoice(id, checked) {
+        if (!dialog.choices.some(row => row.id === id)) return
+        const ids = dialog.selectedIds.filter(value => value !== id)
+        if (checked) ids.push(id)
+        updateDialog({ selectedIds: ids })
+    }
+    function previewReferenceChoice(id) {
+        let record
+        if (id === "fixed:rules") record = { title: qsTr("项目创作规则"),
+            text: UiState.project.projectRules || "" }
+        else if (id === "fixed:object") record = currentObject()
+        else record = dialog.choices.find(row => row.id === id)
+        if (!record) return
+        const text = dialog.bodyMode === "tail" && id.startsWith("chapter:body:")
+            ? record.text.split(/\n\s*\n/).slice(-3).join("\n\n") : record.text
+        updateDialog({ previewId: id, previewTitle: record.title,
+            previewText: text, previewIsBody: id.startsWith("chapter:body:"),
+            previewWordCount: text.replace(/\s/g, "").length })
+    }
+    function setReferenceBodyMode(mode) {
+        updateDialog({ bodyMode: mode === "tail" ? "tail" : "full" })
+        if (dialog.previewId) previewReferenceChoice(dialog.previewId)
+    }
+    function confirmReferenceDialog() {
+        selectionConfirmed(dialog.selectedIds)
+        close()
+    }
 
     parent: QQC.Overlay.overlay
     width: Math.min(1100, parent ? parent.width - 32 : 1100)
@@ -23,7 +134,7 @@ DK.Popup {
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
     onOpened: referenceSearch.forceActiveFocus()
     onClosed: {
-        UiState.discardReferenceDialog();
+        dialog = { active: false, choices: [], scopes: [], selectedIds: [] };
         if (returnFocusItem && returnFocusItem.visible)
             returnFocusItem.forceActiveFocus();
         returnFocusItem = null;
@@ -71,7 +182,7 @@ DK.Popup {
                     text: root.dialog.search || ""
                     placeholderText: qsTr("搜索标题或全文：人物、设定、大纲、正文…")
                     font.pixelSize: 11
-                    onTextEdited: UiState.setReferenceSearch(text)
+                    onTextEdited: root.setReferenceSearch(text)
                 }
                 DK.ComboBox {
                     id: scopePicker
@@ -81,18 +192,18 @@ DK.Popup {
                     model: root.dialog.scopes || []
                     textRole: "label"
                     currentIndex: root.dialog.scopeIndex || 0
-                    onActivated: UiState.setReferenceScope(root.dialog.scopes[index].id)
+                    onActivated: root.setReferenceScope(root.dialog.scopes[index].id)
                 }
                 CompactButton {
                     objectName: "selectAllReferences"
                     text: qsTr("全选筛选结果")
                     enabled: root.dialog.visibleCount > 0
-                    onClicked: UiState.selectAllVisibleReferences()
+                    onClicked: root.selectAllVisibleReferences()
                 }
                 CompactButton {
                     objectName: "clearReferences"
                     text: qsTr("清空已选")
-                    onClicked: UiState.clearReferenceChoices()
+                    onClicked: root.clearReferenceChoices()
                 }
             }
 
@@ -110,11 +221,11 @@ DK.Popup {
                     Text { text: qsTr("固定上下文"); color: AppTheme.violet; font.pixelSize: 10 }
                     CompactButton {
                         text: qsTr("当前对象 · 预览")
-                        onClicked: UiState.previewReferenceChoice("fixed:object")
+                        onClicked: root.previewReferenceChoice("fixed:object")
                     }
                     CompactButton {
                         text: qsTr("项目创作规则 · 预览")
-                        onClicked: UiState.previewReferenceChoice("fixed:rules")
+                        onClicked: root.previewReferenceChoice("fixed:rules")
                     }
                     Item { Layout.fillWidth: true }
                 }
@@ -131,7 +242,7 @@ DK.Popup {
                         primary: modelData.id === "selected" ? root.dialog.selectedOnly
                             : modelData.id === "all" ? root.dialog.filter === "all" && !root.dialog.selectedOnly
                             : root.dialog.filter === modelData.id
-                        onClicked: UiState.setReferenceFilter(modelData.id)
+                        onClicked: root.setReferenceFilter(modelData.id)
                     }
                 }
             }
@@ -155,7 +266,7 @@ DK.Popup {
                         anchors.margins: 7
                         clip: true
                         spacing: 6
-                        model: UiState.referenceChoices()
+                        model: root.referenceChoices()
                         delegate: Rectangle {
                             id: referenceRow
                             required property var record
@@ -171,7 +282,7 @@ DK.Popup {
                                 DK.CheckBox {
                                     objectName: "referenceChoice-" + referenceRow.record.id
                                     checked: referenceRow.record.selected
-                                    onClicked: UiState.toggleReferenceChoice(referenceRow.record.id, checked)
+                                    onClicked: root.toggleReferenceChoice(referenceRow.record.id, checked)
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -194,7 +305,7 @@ DK.Popup {
                                 }
                                 CompactButton {
                                     text: qsTr("预览")
-                                    onClicked: UiState.previewReferenceChoice(referenceRow.record.id)
+                                    onClicked: root.previewReferenceChoice(referenceRow.record.id)
                                 }
                             }
                         }
@@ -241,7 +352,7 @@ DK.Popup {
                                 Layout.preferredHeight: 30
                                 model: ["引用全文", "仅末尾三段"]
                                 currentIndex: root.dialog.bodyMode === "tail" ? 1 : 0
-                                onActivated: UiState.setReferenceBodyMode(index === 1 ? "tail" : "full")
+                                onActivated: root.setReferenceBodyMode(index === 1 ? "tail" : "full")
                             }
                         }
                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
@@ -302,7 +413,7 @@ DK.Popup {
                 objectName: "confirmReferences"
                 text: qsTr("确认资料")
                 primary: true
-                onClicked: { UiState.confirmReferenceDialog(); root.close() }
+                onClicked: root.confirmReferenceDialog()
             }
         }
     }

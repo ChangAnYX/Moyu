@@ -9,7 +9,8 @@ using moyu_generated::StoryRelation;
 
 void StoryController::registerEntity(GenericRepository &repo)
 {
-    EntityConfigBuilder("personas", "project_id", true)
+    EntityConfigBuilder("personas", "project_id")
+        .allowCreate()
         .fields({"id", "project_id", "is_archive", "archived_at_ms",
                  "created_at_ms", "updated_at_ms"}, false, false, true)
         .fields({"profile_kind", "name", "role", "summary_text", "intro",
@@ -18,24 +19,28 @@ void StoryController::registerEntity(GenericRepository &repo)
                  "initial_display_name", "initial_stage", "initial_state",
                  "initial_reader_knowledge", "initial_disguise", "initial_knowledge_json"},
                 true, true, true)
-        .label("name", "人物姓名")
+        .label("name", tr("人物姓名"))
+        .sortFields({"id", "name", "created_at_ms"})
         .registerAs(repo, "personas");
 
-    EntityConfigBuilder("lore_entries", "project_id", true)
+    EntityConfigBuilder("lore_entries", "project_id")
+        .allowCreate()
         .fields({"id", "project_id", "is_archive", "archived_at_ms",
                  "created_at_ms", "updated_at_ms"}, false, false, true)
         .fields({"name", "category", "initial_state", "description", "rule_text",
                  "limits_text", "examples", "author_notes", "connections_text", "icon"},
                 true, true, true)
-        .label("name", "设定名称")
+        .label("name", tr("设定名称"))
+        .sortFields({"id", "name", "category", "created_at_ms"})
         .registerAs(repo, "lore_entries");
 
-    EntityConfigBuilder("story_relations", "project_id", true)
+    EntityConfigBuilder("story_relations", "project_id")
         .fields({"id", "project_id", "from_kind", "from_id", "to_kind", "to_id",
                  "is_archive", "archived_at_ms", "created_at_ms", "updated_at_ms"},
                 false, false, true)
-        .fields({"label", "direction", "note", "initial_active"}, false, true, true)
-        .label("label", "关系名称")
+        .fields({"label", "direction", "note", "initial_active"}, false, false, true)
+        .label("label", tr("关系名称"))
+        .sortFields({"id", "label"})
         .registerAs(repo, "story_relations");
 }
 

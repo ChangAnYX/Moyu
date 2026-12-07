@@ -12,6 +12,7 @@
 #include "controller/TimelineController.h"
 #include "controller/VersionController.h"
 #include "controller/WritingController.h"
+#include "domain/StoryTimeline.h"
 #include "runtimer/ApplicationRuntime.h"
 #include "service/store/conn/SqliteConnection.h"
 #include "ui/diagnostics/fpsmonitor.h"
@@ -43,10 +44,15 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("MoyuApp", 1, 0, "TimelineController", &controllers.timeline());
     qmlRegisterSingletonInstance("MoyuApp", 1, 0, "VersionController", &controllers.version());
 
+    StoryTimeline storyTimeline;
+    qmlRegisterSingletonInstance("MoyuApp", 1, 0, "StoryTimeline", &storyTimeline);
+
     ThemeStore themeStore;
     ThemeStoreQml::instance = &themeStore;
     FpsMonitor fpsMonitor;
     FpsMonitorQml::instance = &fpsMonitor;
+    qmlRegisterSingletonInstance("MoyuApp", 1, 0, "ThemeStore", &themeStore);
+    qmlRegisterSingletonInstance("MoyuApp", 1, 0, "FpsMonitor", &fpsMonitor);
     QQmlApplicationEngine engine;
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, [] { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
@@ -59,5 +65,7 @@ int main(int argc, char *argv[])
             fpsMonitor.attachWindow(window);
         }
     }
-    return app.exec();
+    const int result = app.exec();
+    SqliteConnection::shutdown();
+    return result;
 }

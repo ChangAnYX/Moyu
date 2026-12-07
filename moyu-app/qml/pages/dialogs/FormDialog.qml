@@ -3,6 +3,7 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../presentation/FormSpecs.js" as FormSpecs
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
@@ -11,6 +12,7 @@ DK.Popup {
     property string formKind: ""
     property string contextId: ""
     property string heading: ""
+    property string errorMessage: ""
     property var fieldSpecs: []
     signal submitted(string kind, var values, string context)
 
@@ -24,13 +26,14 @@ DK.Popup {
     padding: 0
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
 
-    function openFor(kind: string, context: string): void {
-        const definition = UiState.formDefinition(kind, context || "");
+    function openFor(kind: string, context: string, versionLabel: string): void {
+        const definition = FormSpecs.formDefinition(kind, context || "", versionLabel || "");
         if (!definition.fields || definition.fields.length === 0)
             return;
         formKind = kind;
         contextId = context || "";
         heading = definition.heading;
+        errorMessage = "";
         fieldSpecs = definition.fields;
         open();
     }
@@ -42,7 +45,7 @@ DK.Popup {
             let field = fieldLoader ? fieldLoader.item : null;
             values[fieldSpecs[index].key] = field ? field.currentText.trim() : "";
         }
-        close();
+        errorMessage = "";
         submitted(formKind, values, contextId);
     }
 
@@ -115,10 +118,11 @@ DK.Popup {
             Layout.leftMargin: 18
             Layout.rightMargin: 18
             Text {
-                text: qsTr("输入后确认保存")
-                color: AppTheme.dim
+                text: root.errorMessage || qsTr("输入后确认保存")
+                color: root.errorMessage ? AppTheme.dangerText : AppTheme.dim
                 font.pixelSize: 11
                 Layout.fillWidth: true
+                wrapMode: Text.Wrap
             }
             CompactButton { text: qsTr("取消"); onClicked: root.close() }
             CompactButton { text: qsTr("确认"); primary: true; onClicked: root.submit() }

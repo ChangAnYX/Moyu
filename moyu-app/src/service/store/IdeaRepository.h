@@ -22,7 +22,6 @@ public:
     // 记录灵感在项目对象中的一次采用，并由仓储生成 ID 与采用时间。
     std::optional<moyu_generated::IdeaUsage> recordUsage(moyu_generated::IdeaUsage value);
     // 撤销单条采用记录，不删除灵感本身。
-    bool revokeUsage(const QString &usage_id);
 
 private:
     friend class IdeaController;

@@ -20,6 +20,11 @@ class TimelineRepository final
 {
 public:
     TimelineRepository();
+    std::optional<moyu_generated::ChangeProposal> createProposal(
+        moyu_generated::ChangeProposal value);
+    std::optional<moyu_generated::ChangeProposal> updateProposal(
+        const QString &proposal_id, const QVariantMap &fields);
+    bool deleteProposal(const QString &proposal_id);
     bool setEventArchived(const QString &event_id, bool archived);
     bool deleteEvent(const QString &event_id);
     QVector<moyu_generated::EventEffect> effects(const QString &event_id, bool include_archived = false);
@@ -50,5 +55,8 @@ private:
                        const std::optional<QString> &beat_id);
     bool insertEffects(const moyu_generated::StoryEvent &event,
                        const QVector<moyu_generated::EventEffect> &effect_fields);
+    bool validEffect(const QString &project_id, const QString &type,
+                     const QString &target_id, const QString &payload_json);
+    bool validProposalEffects(const QString &project_id, const QString &effects_json);
     SqliteConnection &m_connection;
 };

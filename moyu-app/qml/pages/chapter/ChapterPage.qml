@@ -7,7 +7,7 @@ import DesignKit as DK
 Item {
     id: root
     objectName: "chapterPage"
-    property var selectedChapter: UiState.chapterById(UiState.selectedChapterId)
+    property var selectedChapter: UiState.writing.chapterById(UiState.selectedChapterId)
 
     ColumnLayout {
         anchors.fill: parent
@@ -29,13 +29,13 @@ Item {
             }
             DK.Button {
                 objectName: "outlineDrawerToggle"
-                iconName: UiState.outlineDrawerState === UiState.DrawerOpen
+                iconName: UiState.outlineDrawerState === UiState.drawerOpen
                           ? "chevronUp" : "chevronDown"
                 iconOnRight: true
-                text: UiState.outlineDrawerState === UiState.DrawerOpen
+                text: UiState.outlineDrawerState === UiState.drawerOpen
                       ? qsTr("收起大纲") : qsTr("本章大纲")
-                onClicked: UiState.outlineDrawerState = UiState.outlineDrawerState === UiState.DrawerOpen
-                           ? UiState.DrawerClosed : UiState.DrawerOpen
+                onClicked: UiState.outlineDrawerState = UiState.outlineDrawerState === UiState.drawerOpen
+                           ? UiState.drawerClosed : UiState.drawerOpen
                 Layout.alignment: Qt.AlignBottom
             }
             DK.Button {
@@ -72,7 +72,7 @@ Item {
                             Layout.fillWidth: true
                         }
                         Text {
-                            text: UiState.chapterCount
+                            text: UiState.writing.chapterCount
                             color: AppTheme.dim
                             font.pixelSize: 10
                         }
@@ -81,7 +81,7 @@ Item {
                         id: chapterList
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        model: UiState.chapters()
+                        model: UiState.writing.chapters()
                         clip: true
                         spacing: 3
                         delegate: Rectangle {
@@ -138,8 +138,8 @@ Item {
                         spacing: 7
                         QQC.TextField {
                             Layout.fillWidth: true
-                            text: UiState.chapterTitle
-                            onTextEdited: UiState.updateChapterField("title", text)
+                            text: UiState.writing.chapterTitle
+                            onTextEdited: UiState.writing.updateChapterField("title", text)
                             color: AppTheme.text
                             font.pixelSize: 14
                             font.bold: true
@@ -174,7 +174,7 @@ Item {
                         Layout.rightMargin: 22
                         Layout.topMargin: 16
                         Layout.bottomMargin: 10
-                        text: UiState.chapterBody
+                        text: UiState.writing.chapterBody
                         color: AppTheme.text
                         font.pixelSize: 15
                         font.family: "Microsoft YaHei"
@@ -186,7 +186,7 @@ Item {
                         background: Rectangle {
                             color: "transparent"
                         }
-                        onTextChanged: UiState.updateChapterBody(text)
+                        onTextChanged: UiState.writing.updateChapterBody(text)
                     }
                     Panel {
                         Layout.fillWidth: true
@@ -199,7 +199,7 @@ Item {
                             anchors.leftMargin: 15
                             anchors.rightMargin: 15
                             Text {
-                                text: UiState.currentChapterWords + " 字 · 当前会话暂存"
+                                text: UiState.writing.currentChapterWords + " 字 · 当前会话暂存"
                                 color: AppTheme.dim
                                 font.pixelSize: 10
                             }
@@ -209,8 +209,8 @@ Item {
                             DK.ComboBox {
                                 id: statusBox
                                 model: ["草稿", "待审阅", "已定稿"]
-                                currentIndex: Math.max(0, model.indexOf(UiState.chapterStatus))
-                                onActivated: UiState.setChapterStatus(currentText)
+                                currentIndex: Math.max(0, model.indexOf(UiState.writing.chapterStatus))
+                                onActivated: UiState.writing.setChapterStatus(currentText)
                                 implicitWidth: 115
                                 implicitHeight: 30
                             }
@@ -220,18 +220,18 @@ Item {
             }
             }
             Rectangle {
-                visible: UiState.outlineDrawerState === UiState.DrawerOpen
+                visible: UiState.outlineDrawerState === UiState.drawerOpen
                 anchors.fill: parent
                 color: AppTheme.scrim
                 z: 2
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: UiState.outlineDrawerState = UiState.DrawerClosed
+                    onClicked: UiState.outlineDrawerState = UiState.drawerClosed
                 }
             }
             Panel {
                 id: chapterDrawerCard
-                visible: UiState.outlineDrawerState === UiState.DrawerOpen
+                visible: UiState.outlineDrawerState === UiState.drawerOpen
                 width: Math.min(520, Math.max(340, editorArea.width * 0.43))
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
@@ -255,7 +255,7 @@ Item {
                             iconName: "cancel"
                             QQC.ToolTip.text: qsTr("关闭大纲")
                             QQC.ToolTip.visible: hovered
-                            onClicked: UiState.outlineDrawerState = UiState.DrawerClosed
+                            onClicked: UiState.outlineDrawerState = UiState.drawerClosed
                         }
                     }
                     Text {
@@ -280,14 +280,14 @@ Item {
                                 label: "章节内容 / 目标"
                                 value: root.selectedChapter.summary || ""
                                 fieldHeight: 75
-                                onEdited: UiState.updateChapterField("summary", text)
+                                onEdited: UiState.writing.updateChapterField("summary", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "节拍（每行一项）"
                                 value: root.selectedChapter.beats || ""
                                 fieldHeight: 85
-                                onEdited: UiState.updateChapterField("beats", text)
+                                onEdited: UiState.writing.updateChapterField("beats", text)
                             }
                             Text {
                                 text: qsTr("登场人物")
@@ -313,21 +313,21 @@ Item {
                                 label: "情绪方向"
                                 value: root.selectedChapter.emotion || ""
                                 fieldHeight: 60
-                                onEdited: UiState.updateChapterField("emotion", text)
+                                onEdited: UiState.writing.updateChapterField("emotion", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "主要对话方向"
                                 value: root.selectedChapter.dialogue || ""
                                 fieldHeight: 60
-                                onEdited: UiState.updateChapterField("dialogue", text)
+                                onEdited: UiState.writing.updateChapterField("dialogue", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "写作重点"
                                 value: root.selectedChapter.focus || ""
                                 fieldHeight: 60
-                                onEdited: UiState.updateChapterField("focus", text)
+                                onEdited: UiState.writing.updateChapterField("focus", text)
                             }
                         }
                     }
@@ -335,7 +335,7 @@ Item {
                         text: qsTr("在大纲中完整编辑")
                         Layout.fillWidth: true
                         onClicked: {
-                            UiState.outlineDrawerState = UiState.DrawerClosed;
+                            UiState.outlineDrawerState = UiState.drawerClosed;
                             UiState.module = "outline";
                         }
                     }
@@ -346,7 +346,7 @@ Item {
     Connections {
         target: UiState
         function onSelectedChapterChanged(): void {
-            root.selectedChapter = UiState.chapterById(UiState.selectedChapterId);
+            root.selectedChapter = UiState.writing.chapterById(UiState.selectedChapterId);
         }
     }
 }

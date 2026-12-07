@@ -2,10 +2,46 @@ import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../presentation/WorkspaceProjection.js" as Projection
 
 Rectangle {
     id: root
     property string promptText: ""
+    property string candidate: ""
+    readonly property var currentObject: Projection.currentObjectReference({
+        module: UiState.module, outlineTier: UiState.outlineTier,
+        volumeId: UiState.outlineVolumeId, chapterId: UiState.selectedChapterId,
+        settingTab: UiState.settingTab, loreId: UiState.settingLoreId,
+        characterId: UiState.selectedCharacterId }, {
+        project: UiState.project.currentProjectRecord,
+        volumes: UiState.writing.volumeRows, chapters: UiState.writing.chapterRows,
+        personas: UiState.story.personaRows, lore: UiState.story.loreRows })
+    readonly property int referenceWordCount: Projection.referenceWordCount(
+        UiState.project.projectRules,
+        Projection.referenceCatalog(UiState.project.currentProjectRecord,
+            UiState.writing.volumeRows, UiState.writing.chapterRows,
+            UiState.writing.sceneRows, UiState.story.personaRows,
+            UiState.story.loreRows), UiState.aiReferenceIds)
+
+    function generateCandidate() {
+        UiState.notifyUser(qsTr("尚未接入 AI 生成服务"))
+    }
+
+    function applyCandidate(text) {
+        if (!candidate || !UiState.selectedChapterId || !String(text || "").trim())
+            return false
+        const body = UiState.writing.chapterBody
+            + (UiState.writing.chapterBody ? "\n\n" : "") + String(text).trim()
+        if (!UiState.writing.updateChapterBody(body)) return false
+        candidate = ""
+        return true
+    }
+
+    Connections {
+        target: UiState
+        function onCurrentProjectIdChanged() { root.candidate = "" }
+        function onSelectedChapterIdChanged() { root.candidate = "" }
+    }
     color: AppTheme.sidebar
     border.width: 0
     Rectangle {
@@ -82,7 +118,7 @@ Rectangle {
                     font.letterSpacing: 1
                 }
                 Text {
-                    text: UiState.aiObjectLabel
+                    text: root.currentObject.title
                     color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
@@ -125,7 +161,10 @@ Rectangle {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 8
                 Text {
-                    text: UiState.aiReferenceSummary
+                    text: UiState.aiReferenceIds.length
+                        ? qsTr("已选 %1 项 · 约 %2 字").arg(UiState.aiReferenceIds.length)
+                            .arg(root.referenceWordCount)
+                        : qsTr("未选择参考资料")
                     color: AppTheme.muted
                     font.pixelSize: 10
                     elide: Text.ElideRight
@@ -159,7 +198,7 @@ Rectangle {
             text: qsTr("生成候选")
             primary: true
             Layout.fillWidth: true
-            onClicked: UiState.generateCandidate(root.promptText)
+            onClicked: root.generateCandidate()
         }
         Text {
             text: qsTr("候选结果 · 可编辑")
@@ -171,7 +210,7 @@ Rectangle {
             id: candidateView
             Layout.fillWidth: true
             Layout.fillHeight: true
-            text: UiState.candidate
+            text: root.candidate
             color: AppTheme.muted
             font.pixelSize: 11
             wrapMode: TextEdit.Wrap
@@ -203,9 +242,9 @@ Rectangle {
                 visible: UiState.module === "chapter"
                 text: qsTr("确认追加到正文")
                 primary: true
-                enabled: UiState.candidate.length > 0
+                enabled: root.candidate.length > 0
                          && candidateView.text.trim().length > 0
-                onClicked: UiState.applyCandidate(candidateView.text)
+                onClicked: root.applyCandidate(candidateView.text)
             }
         }
         Text {

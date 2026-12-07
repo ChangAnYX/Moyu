@@ -174,7 +174,7 @@ Rectangle {
                 placeholderText: root.inboxVisible ? qsTr("灵感收件箱  ·  搜索命令")
                                  : root.welcomeVisible ? qsTr("欢迎页  ·  搜索命令")
                                  : UiState.module === "ideas" ? "全局收件箱  ·  灵感"
-                                 : UiState.projectTitle + "  ·  " + UiState.moduleTitle
+                                 : UiState.project.projectTitle + "  ·  " + UiState.moduleTitle
                 font.pixelSize: 12
                 selectByMouse: true
                 background: Item {}
@@ -266,7 +266,7 @@ Rectangle {
         DK.MenuSeparator { }
         DK.MenuItem { text: qsTr("切换作品"); enabled: false }
         Repeater {
-            model: UiState.projects()
+            model: UiState.project.projects()
             delegate: DK.MenuItem {
                 required property string itemId
                 required property string title

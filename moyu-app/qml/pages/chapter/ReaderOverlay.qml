@@ -8,7 +8,7 @@ DK.Popup {
     modalScrimColor: AppTheme.scrim
     modelessScrimColor: AppTheme.scrimModeless
     id: root
-    property var chapter: UiState.chapterById(UiState.readerChapterId)
+    property var chapter: UiState.writing.chapterById(UiState.readerChapterId)
     property int readingFontSize: 18
 
     parent: QQC.Overlay.overlay
@@ -41,7 +41,7 @@ DK.Popup {
             Layout.rightMargin: 24
             spacing: 10
             Text {
-                text: UiState.projectTitle + " · 沉浸阅读"
+                text: UiState.project.projectTitle + " · 沉浸阅读"
                 color: AppTheme.text
                 font.pixelSize: 14
                 font.bold: true

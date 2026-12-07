@@ -18,37 +18,37 @@ Item {
         else tabPrewarmTimer.stop()
     }
     onWorkspaceActiveChanged: {
-        if (workspaceActive && UiState.currentModule === UiState.SettingModule)
+        if (workspaceActive && UiState.currentModule === UiState.settingModule)
             loaderForTab(currentTab).active = true
     }
     property int currentTab: UiState.currentProjectId === "p-demo"
-                             ? UiState.SettingCharacters : UiState.SettingLore
+                             ? UiState.settingCharacters : UiState.settingLore
     property int characterView: SettingsCharacterPane.Initial
     property int loreView: SettingsLorePane.Initial
     property string graphFocusKey: ""
     property string selectedLoreId: "s1"
     function loaderForTab(tab: int): Loader {
         switch (tab) {
-        case UiState.SettingCharacters: return characterLoader;
-        case UiState.SettingRelationships: return relationshipLoader;
+        case UiState.settingCharacters: return characterLoader;
+        case UiState.settingRelationships: return relationshipLoader;
         default: return loreLoader;
         }
     }
     function syncSettingContext(): void {
-        if (UiState.currentModule === UiState.SettingModule)
+        if (UiState.currentModule === UiState.settingModule)
             UiState.setSettingContext(currentTab, selectedLoreId)
     }
     function showCharacterProgression(id: string): void {
         UiState.selectedCharacterId = id;
         characterView = SettingsCharacterPane.Progression;
-        currentTab = UiState.SettingCharacters;
+        currentTab = UiState.settingCharacters;
     }
     function openRelationshipGraph(type, id) {
         graphFocusKey = type + ":" + id
-        currentTab = UiState.SettingRelationships
+        currentTab = UiState.settingRelationships
     }
     onCurrentTabChanged: {
-        if (workspaceActive && UiState.currentModule === UiState.SettingModule)
+        if (workspaceActive && UiState.currentModule === UiState.settingModule)
             loaderForTab(currentTab).active = true;
         syncSettingContext();
         if (prewarmEnabled) tabPrewarmTimer.restart()
@@ -59,7 +59,7 @@ Item {
         syncSettingContext()
     }
     Component.onCompleted: {
-        if (workspaceActive && UiState.currentModule === UiState.SettingModule)
+        if (workspaceActive && UiState.currentModule === UiState.settingModule)
             loaderForTab(currentTab).active = true;
         syncSettingContext()
         if (prewarmEnabled) tabPrewarmTimer.restart()
@@ -75,7 +75,7 @@ Item {
                 return
             }
             const current = root.loaderForTab(root.currentTab)
-            if (UiState.currentModule === UiState.SettingModule
+            if (UiState.currentModule === UiState.settingModule
                     && current.status !== Loader.Ready) return
             for (const loader of [characterLoader, loreLoader, relationshipLoader]) {
                 if (!loader.active) {
@@ -113,23 +113,23 @@ Item {
             DK.Button {
                 objectName: "settingsLoreTab"
                 iconName: "globe"
-                text: qsTr("世界设定 %1").arg(UiState.loreCount)
-                primary: root.currentTab === UiState.SettingLore
-                onClicked: root.currentTab = UiState.SettingLore
+                text: qsTr("世界设定 %1").arg(UiState.story.loreCount)
+                primary: root.currentTab === UiState.settingLore
+                onClicked: root.currentTab = UiState.settingLore
             }
             DK.Button {
                 objectName: "settingsCharacterTab"
                 iconName: "contact"
-                text: qsTr("人物卡 %1").arg(UiState.characterCount)
-                primary: root.currentTab === UiState.SettingCharacters
-                onClicked: root.currentTab = UiState.SettingCharacters
+                text: qsTr("人物卡 %1").arg(UiState.story.characterCount)
+                primary: root.currentTab === UiState.settingCharacters
+                onClicked: root.currentTab = UiState.settingCharacters
             }
             DK.Button {
                 objectName: "relationshipGraphTab"
                 iconName: "iOT"
-                text: qsTr("关系图 %1").arg(UiState.storyRevision >= 0 ? UiState.relationTypes().length : 0)
-                primary: root.currentTab === UiState.SettingRelationships
-                onClicked: root.currentTab = UiState.SettingRelationships
+                text: qsTr("关系图 %1").arg(UiState.story.revision >= 0 ? UiState.story.relationTypes().length : 0)
+                primary: root.currentTab === UiState.settingRelationships
+                onClicked: root.currentTab = UiState.settingRelationships
             }
             Item {
                 Layout.fillWidth: true
@@ -146,7 +146,7 @@ Item {
             id: loreLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === UiState.SettingLore && status === Loader.Ready
+            visible: root.currentTab === UiState.settingLore && status === Loader.Ready
             asynchronous: true
             active: false
             sourceComponent: Component {
@@ -164,7 +164,7 @@ Item {
             id: characterLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === UiState.SettingCharacters && status === Loader.Ready
+            visible: root.currentTab === UiState.settingCharacters && status === Loader.Ready
             asynchronous: true
             active: false
             sourceComponent: Component {
@@ -180,18 +180,18 @@ Item {
             id: relationshipLoader
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.currentTab === UiState.SettingRelationships && status === Loader.Ready
+            visible: root.currentTab === UiState.settingRelationships && status === Loader.Ready
             asynchronous: true
             active: false
             sourceComponent: Component {
                 SettingsRelationshipGraph {
                     focusKey: root.graphFocusKey
                     onCharacterRequested: id => {
-                        root.currentTab = UiState.SettingCharacters
+                        root.currentTab = UiState.settingCharacters
                         UiState.selectedCharacterId = id
                     }
                     onLoreRequested: id => {
-                        root.currentTab = UiState.SettingLore
+                        root.currentTab = UiState.settingLore
                         root.selectedLoreId = id
                     }
                 }
@@ -200,10 +200,10 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: (root.currentTab === UiState.SettingCharacters
+            visible: (root.currentTab === UiState.settingCharacters
                       && characterLoader.status !== Loader.Ready)
-                     || (root.currentTab === UiState.SettingLore && loreLoader.status !== Loader.Ready)
-                     || (root.currentTab === UiState.SettingRelationships
+                     || (root.currentTab === UiState.settingLore && loreLoader.status !== Loader.Ready)
+                     || (root.currentTab === UiState.settingRelationships
                          && relationshipLoader.status !== Loader.Ready)
             Text {
                 anchors.centerIn: parent
@@ -217,28 +217,28 @@ Item {
         target: UiState
         function onModuleChanged(): void {
             if (root.workspaceActive
-                    && UiState.currentModule === UiState.SettingModule)
+                    && UiState.currentModule === UiState.settingModule)
                 root.loaderForTab(root.currentTab).active = true
             root.syncSettingContext()
         }
         function onFormCompleted(kind: string, createdId: string): void {
             if (kind === "lore") {
-                root.currentTab = UiState.SettingLore;
+                root.currentTab = UiState.settingLore;
                 root.loreView = SettingsLorePane.Initial;
                 if (loreLoader.item) loreLoader.item.worldFilter = "全部";
                 root.selectedLoreId = createdId;
             } else if (kind === "character") {
-                root.currentTab = UiState.SettingCharacters;
+                root.currentTab = UiState.settingCharacters;
                 root.characterView = SettingsCharacterPane.Initial;
             }
         }
         function onLoreRemoved(id: string): void {
             if (root.selectedLoreId === id)
-                root.selectedLoreId = UiState.loreCount ? UiState.loreAt(0).id : "";
+                root.selectedLoreId = UiState.story.loreCount ? UiState.story.loreAt(0).id : "";
         }
-        function onProjectChanged(): void {
-            if (!UiState.loreById(root.selectedLoreId).id)
-                root.selectedLoreId = UiState.loreCount ? UiState.loreAt(0).id : "";
+        function onProjectContextChanged(): void {
+            if (!UiState.story.loreById(root.selectedLoreId).id)
+                root.selectedLoreId = UiState.story.loreCount ? UiState.story.loreAt(0).id : "";
             root.syncSettingContext();
         }
     }

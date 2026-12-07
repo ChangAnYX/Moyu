@@ -122,6 +122,107 @@ bool replaceLinks(SqliteConnection &db, const QString &table, const QString &own
 
 WritingRepository::WritingRepository() : m_connection(SqliteConnection::instance()) {}
 
+std::optional<Chapter> WritingRepository::createChapter(const QString &volume_id,
+                                                        const QString &title)
+{
+    if (title.trimmed().isEmpty()) return std::nullopt;
+    auto parent = m_connection.query(QStringLiteral(
+        "SELECT project_id FROM volumes WHERE id=? AND is_archive=0 LIMIT 1"), {volume_id});
+    if (!parent.next()) return std::nullopt;
+    const QString projectId = parent.value(0).toString();
+    parent.finish();
+    auto order = m_connection.query(QStringLiteral(
+        "SELECT COALESCE(MAX(sort_order),-1)+1 FROM chapters WHERE volume_id=?"), {volume_id});
+    if (!order.next()) return std::nullopt;
+    const qint64 sortOrder = order.value(0).toLongLong();
+    order.finish();
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO chapters (id,project_id,volume_id,title,sort_order,created_at_ms,updated_at_ms) "
+        "VALUES (?,?,?,?,?,?,?)"), {id, projectId, volume_id, title.trimmed(), sortOrder, now, now}))
+        return std::nullopt;
+    return chapter(id);
+}
+
+std::optional<Scene> WritingRepository::createScene(const QString &chapter_id,
+                                                     const QString &title)
+{
+    if (title.trimmed().isEmpty()) return std::nullopt;
+    auto parent = m_connection.query(QStringLiteral(
+        "SELECT c.project_id FROM chapters c JOIN volumes v ON v.id=c.volume_id "
+        "AND v.project_id=c.project_id WHERE c.id=? AND c.is_archive=0 AND v.is_archive=0 LIMIT 1"),
+        {chapter_id});
+    if (!parent.next()) return std::nullopt;
+    const QString projectId = parent.value(0).toString();
+    parent.finish();
+    auto order = m_connection.query(QStringLiteral(
+        "SELECT COALESCE(MAX(sort_order),-1)+1 FROM scenes WHERE chapter_id=?"), {chapter_id});
+    if (!order.next()) return std::nullopt;
+    const qint64 sortOrder = order.value(0).toLongLong();
+    order.finish();
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO scenes (id,project_id,chapter_id,title,sort_order,created_at_ms,updated_at_ms) "
+        "VALUES (?,?,?,?,?,?,?)"), {id, projectId, chapter_id, title.trimmed(), sortOrder, now, now}))
+        return std::nullopt;
+    return scene(id);
+}
+
+std::optional<SceneBeat> WritingRepository::createBeat(const QString &scene_id,
+                                                        const QString &text)
+{
+    auto parent = m_connection.query(QStringLiteral(
+        "SELECT s.project_id,s.chapter_id FROM scenes s JOIN chapters c ON c.id=s.chapter_id "
+        "AND c.project_id=s.project_id WHERE s.id=? AND s.is_archive=0 AND c.is_archive=0 LIMIT 1"),
+        {scene_id});
+    if (!parent.next()) return std::nullopt;
+    const QString projectId = parent.value(0).toString();
+    const QString chapterId = parent.value(1).toString();
+    parent.finish();
+    auto order = m_connection.query(QStringLiteral(
+        "SELECT COALESCE(MAX(sort_order),-1)+1 FROM scene_beats WHERE scene_id=?"), {scene_id});
+    if (!order.next()) return std::nullopt;
+    const qint64 sortOrder = order.value(0).toLongLong();
+    order.finish();
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO scene_beats (id,project_id,chapter_id,scene_id,text,sort_order,created_at_ms,updated_at_ms) "
+        "VALUES (?,?,?,?,?,?,?,?)"),
+        {id, projectId, chapterId, scene_id, text, sortOrder, now, now}))
+        return std::nullopt;
+    return beat(id);
+}
+
+std::optional<SceneInteraction> WritingRepository::createInteraction(const QString &scene_id,
+                                                                      const QString &summary)
+{
+    auto parent = m_connection.query(QStringLiteral(
+        "SELECT s.project_id,s.chapter_id FROM scenes s JOIN chapters c ON c.id=s.chapter_id "
+        "AND c.project_id=s.project_id WHERE s.id=? AND s.is_archive=0 AND c.is_archive=0 LIMIT 1"),
+        {scene_id});
+    if (!parent.next()) return std::nullopt;
+    const QString projectId = parent.value(0).toString();
+    const QString chapterId = parent.value(1).toString();
+    parent.finish();
+    auto order = m_connection.query(QStringLiteral(
+        "SELECT COALESCE(MAX(sort_order),-1)+1 FROM scene_interactions WHERE scene_id=?"), {scene_id});
+    if (!order.next()) return std::nullopt;
+    const qint64 sortOrder = order.value(0).toLongLong();
+    order.finish();
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!m_connection.execute(QStringLiteral(
+        "INSERT INTO scene_interactions "
+        "(id,project_id,chapter_id,scene_id,summary,sort_order,created_at_ms,updated_at_ms) "
+        "VALUES (?,?,?,?,?,?,?,?)"),
+        {id, projectId, chapterId, scene_id, summary, sortOrder, now, now}))
+        return std::nullopt;
+    return interaction(id);
+}
+
 QVector<Chapter> WritingRepository::chapters(const QString &project_id, bool include_archived)
 {
     auto query = m_connection.query(QStringLiteral(
@@ -142,14 +243,6 @@ std::optional<Chapter> WritingRepository::chapter(const QString &chapter_id)
 
 
 
-QVector<Scene> WritingRepository::scenes(const QString &chapter_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scenes WHERE chapter_id=? %1 ORDER BY sort_order,created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {chapter_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneFromRecord);
-}
-
 std::optional<Scene> WritingRepository::scene(const QString &scene_id)
 {
     auto query = m_connection.query(QStringLiteral("SELECT * FROM scenes WHERE id=? LIMIT 1"),
@@ -162,14 +255,6 @@ std::optional<Scene> WritingRepository::scene(const QString &scene_id)
 
 
 
-QVector<SceneBeat> WritingRepository::beats(const QString &scene_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scene_beats WHERE scene_id=? %1 ORDER BY sort_order,created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {scene_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneBeatFromRecord);
-}
-
 std::optional<SceneBeat> WritingRepository::beat(const QString &beat_id)
 {
     auto query = m_connection.query(QStringLiteral("SELECT * FROM scene_beats WHERE id=? LIMIT 1"),
@@ -181,14 +266,6 @@ std::optional<SceneBeat> WritingRepository::beat(const QString &beat_id)
 
 
 
-
-QVector<SceneInteraction> WritingRepository::interactions(const QString &scene_id, bool include_archived)
-{
-    auto query = m_connection.query(QStringLiteral(
-        "SELECT * FROM scene_interactions WHERE scene_id=? %1 ORDER BY sort_order,created_at_ms,id")
-        .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")), {scene_id});
-    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneInteractionFromRecord);
-}
 
 std::optional<SceneInteraction> WritingRepository::interaction(const QString &interaction_id)
 {
@@ -210,10 +287,26 @@ QVector<ChapterCast> WritingRepository::chapterCast(const QString &chapter_id)
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::chapterCastFromRecord);
 }
 
+QVector<ChapterCast> WritingRepository::projectChapterCast(const QString &project_id)
+{
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM chapter_cast WHERE project_id=? AND is_archive=0 ORDER BY sort_order"),
+        {project_id});
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::chapterCastFromRecord);
+}
+
 QVector<SceneCast> WritingRepository::sceneCast(const QString &scene_id)
 {
     auto query = m_connection.query(QStringLiteral(
         "SELECT * FROM scene_cast WHERE scene_id=? AND is_archive=0 ORDER BY sort_order"), {scene_id});
+    return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneCastFromRecord);
+}
+
+QVector<SceneCast> WritingRepository::projectSceneCast(const QString &project_id)
+{
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM scene_cast WHERE project_id=? AND is_archive=0 ORDER BY sort_order"),
+        {project_id});
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::sceneCastFromRecord);
 }
 
@@ -230,6 +323,15 @@ QVector<SceneInteractionRelation> WritingRepository::interactionRelations(const 
     auto query = m_connection.query(QStringLiteral(
         "SELECT * FROM scene_interaction_relations WHERE interaction_id=? "
         "AND is_archive=0 ORDER BY created_at_ms"), {interaction_id});
+    return moyu_generated::mapping::mapAll(
+        query, moyu_generated::mapping::sceneInteractionRelationFromRecord);
+}
+
+QVector<SceneInteractionRelation> WritingRepository::projectInteractionRelations(const QString &project_id)
+{
+    auto query = m_connection.query(QStringLiteral(
+        "SELECT * FROM scene_interaction_relations WHERE project_id=? AND is_archive=0 "
+        "ORDER BY created_at_ms"), {project_id});
     return moyu_generated::mapping::mapAll(
         query, moyu_generated::mapping::sceneInteractionRelationFromRecord);
 }

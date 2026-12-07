@@ -15,6 +15,11 @@ public:
     explicit WritingController(ApplicationRuntime &runtime, QObject *parent = nullptr);
     ~WritingController() override;
 
+    Q_INVOKABLE QVariantMap createChapter(const QString &volumeId, const QString &title);
+    Q_INVOKABLE QVariantMap createScene(const QString &chapterId, const QString &title);
+    Q_INVOKABLE QVariantMap createBeat(const QString &sceneId, const QString &text);
+    Q_INVOKABLE QVariantMap createInteraction(const QString &sceneId, const QString &summary);
+
     Q_INVOKABLE QVariantMap deleteChapter(const QString &chapterId);
 
     Q_INVOKABLE QVariantMap deleteScene(const QString &sceneId);
@@ -27,6 +32,7 @@ public:
     Q_INVOKABLE QVariantMap sceneCast(const QString &sceneId);
     Q_INVOKABLE QVariantMap scenePovPersonas(const QString &sceneId);
     Q_INVOKABLE QVariantMap interactionRelations(const QString &interactionId);
+    Q_INVOKABLE QVariantMap projectLinks(const QString &projectId);
     Q_INVOKABLE QVariantMap setChapterCast(const QString &chapterId, const QStringList &personaIds);
     Q_INVOKABLE QVariantMap setSceneCast(const QString &sceneId, const QStringList &personaIds);
     Q_INVOKABLE QVariantMap setScenePovPersonas(const QString &sceneId, const QStringList &personaIds);

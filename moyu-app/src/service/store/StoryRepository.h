@@ -30,7 +30,6 @@ public:
 
 private:
     friend class StoryController;
-    QVector<moyu_generated::Persona> personas(const QString &project_id, bool include_archived = false);
     std::optional<moyu_generated::Persona> persona(const QString &persona_id);
     QVector<moyu_generated::LoreEntry> loreEntries(const QString &project_id, bool include_archived = false);
     std::optional<moyu_generated::LoreEntry> loreEntry(const QString &lore_id);

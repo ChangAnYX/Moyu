@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../presentation/FormSpecs.js" as FormSpecs
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
@@ -15,9 +16,8 @@ DK.Popup {
     property string cancelText: qsTr("取消")
     property string actionKind: ""
     property string targetId: ""
-    signal accepted()
     signal confirmed(string kind, string targetId)
-    onAccepted: confirmed(actionKind, targetId)
+    property string errorMessage: ""
 
     parent: T.Overlay.overlay
     width: Math.min(450, parent ? parent.width - 32 : 450)
@@ -30,13 +30,14 @@ DK.Popup {
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
     function openFor(kind: string, id: string): void {
-        const definition = UiState.confirmDefinition(kind, id);
+        const definition = FormSpecs.confirmDefinition(kind);
         if (!definition.heading)
             return;
         actionKind = kind;
         targetId = id;
         heading = definition.heading;
         message = definition.message;
+        errorMessage = "";
         open();
     }
 
@@ -61,7 +62,7 @@ DK.Popup {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: 18
-            text: root.message
+            text: root.errorMessage || root.message
             color: AppTheme.muted
             font.pixelSize: AppTheme.scaledFont(12)
             wrapMode: Text.Wrap
@@ -78,7 +79,7 @@ DK.Popup {
                 objectName: "confirmDialogAccept"
                 text: root.acceptText
                 primary: true
-                onClicked: { root.close(); root.accepted() }
+                onClicked: root.confirmed(root.actionKind, root.targetId)
             }
         }
     }

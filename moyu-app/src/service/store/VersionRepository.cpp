@@ -65,6 +65,17 @@ std::optional<ChapterVersion> VersionRepository::createSnapshot(
     return createVersion(value);
 }
 
+std::optional<ChapterVersion> VersionRepository::renameVersion(
+    const QString &version_id, const QString &label)
+{
+    if (label.trimmed().isEmpty() || !version(version_id)) return std::nullopt;
+    if (!m_connection.execute(QStringLiteral(
+            "UPDATE chapter_versions SET label=?,updated_at_ms=? WHERE id=?"),
+            {label.trimmed(), QDateTime::currentMSecsSinceEpoch(), version_id}))
+        return std::nullopt;
+    return version(version_id);
+}
+
 std::optional<VersionComparison> VersionRepository::compareVersions(
     const QString &left_id, const QString &right_id)
 {

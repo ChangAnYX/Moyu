@@ -9,21 +9,22 @@ using moyu_generated::StoryEvent;
 
 void TimelineController::registerEntity(GenericRepository &repo)
 {
-    EntityConfigBuilder("change_proposals", "project_id", true, true)
+    EntityConfigBuilder("change_proposals", "project_id")
         .fields({"id", "project_id", "scene_id", "beat_id",
                  "is_archive", "archived_at_ms", "created_at_ms", "updated_at_ms"},
                 false, false, true)
-        .fields({"chapter_id"}, true, false, true)
-        .fields({"title", "note", "effects_json"}, true, true, true)
-        .label("title", "候选标题")
+        .fields({"chapter_id", "title", "note", "effects_json"}, false, false, true)
+        .label("title", tr("候选标题"))
+        .sortFields({"id", "title", "created_at_ms"})
         .registerAs(repo, "change_proposals");
 
     EntityConfigBuilder("story_events", "project_id")
         .fields({"id", "project_id", "chapter_id", "scene_id", "beat_id",
                  "event_order", "is_archive", "archived_at_ms", "created_at_ms",
                  "updated_at_ms"}, false, false, true)
-        .fields({"title", "note"}, false, true, true)
-        .label("title", "事件标题")
+        .fields({"title", "note"}, false, false, true)
+        .label("title", tr("事件标题"))
+        .sortFields({"id", "event_order", "created_at_ms"})
         .registerAs(repo, "story_events");
 }
 
@@ -36,6 +37,34 @@ TimelineRepository &TimelineController::repository()
 {
     if (!m_repository) m_repository = std::make_unique<TimelineRepository>();
     return *m_repository;
+}
+
+QVariantMap TimelineController::createProposal(const QVariantMap &fields)
+{
+    return createOne(repository(), &TimelineRepository::createProposal, fields,
+                     {"id", "project_id", "chapter_id", "title", "note", "effects_json"});
+}
+
+QVariantMap TimelineController::updateProposal(const QString &proposalId,
+                                               const QVariantMap &fields)
+{
+    try {
+        if (!repository().proposal(proposalId))
+            return reply(ResponseCode::NotFound, {}, QStringLiteral("Proposal not found"));
+        const auto updated = repository().updateProposal(proposalId, fields);
+        if (!updated)
+            return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid proposal"));
+        emit changed();
+        return reply(ResponseCode::Ok, updated->toVarMap());
+    } catch (const std::invalid_argument &error) {
+        return reply(ResponseCode::BadRequest, {}, QString::fromUtf8(error.what()));
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap TimelineController::deleteProposal(const QString &proposalId)
+{
+    return execute(repository(), &TimelineRepository::deleteProposal,
+                   &TimelineRepository::proposal, proposalId, proposalId);
 }
 
 QVector<EventEffect> TimelineController::effectInput(const QVariantList &values)

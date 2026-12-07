@@ -92,9 +92,16 @@ std::optional<Volume> ProjectRepository::volume(const QString &volume_id)
 
 std::optional<Volume> ProjectRepository::createVolume(Volume value)
 {
+    const auto parent = project(value.project_id);
     if (value.project_id.isEmpty() || value.title.trimmed().isEmpty()
-        || !project(value.project_id))
+        || !parent || parent->is_archive)
         return std::nullopt;
+    auto order = m_connection.query(QStringLiteral(
+        "SELECT COALESCE(MAX(sort_order),-1)+1 FROM volumes WHERE project_id=?"),
+        {value.project_id});
+    if (!order.next()) return std::nullopt;
+    value.sort_order = order.value(0).toLongLong();
+    order.finish();
     value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
     value.updated_at_ms = value.created_at_ms;

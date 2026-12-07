@@ -5,16 +5,20 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../api/Utils.js" as ApiUtils
 
 Item {
     id: root
     objectName: "ideasPage"
+    readonly property string entityKey: "ideas"
     property bool embedded: false
     property string query: ""
     property string typeFilter: "全部类型"
     property string editingId: ""
     property string deletingId: ""
-    property string errorMessage: ""
+    property string loadError: ""
+    property string saveError: ""
+    property string deleteError: ""
     property var ideaRows: []
     readonly property var types: ["情节", "人物", "世界设定", "场景", "对白", "主题", "资料", "其他"]
     readonly property var statuses: ["待整理", "已采用", "暂存"]
@@ -24,7 +28,7 @@ Item {
         const result = []
         for (const idea of entries) {
             let haystack = (idea.title || "") + " " + (idea.content || "")
-            for (const tag of idea.tags || []) haystack += " " + tag
+            haystack += " " + (idea.category || "")
             if ((typeFilter === "全部类型" || idea.type === typeFilter)
                     && haystack.toLocaleLowerCase().indexOf(needle) >= 0) result.push(idea)
         }
@@ -32,40 +36,38 @@ Item {
     }
 
     Component.onCompleted: reloadIdeas()
-    Connections {
-        target: UiIdea
-        function onChanged() { root.reloadIdeas() }
-    }
-
     function reloadIdeas() {
-        const response = UiIdea.ideas("", false)
-        if (response.code !== 200) {
-            errorMessage = response.message || qsTr("加载灵感失败")
-            return
-        }
-        const result = []
-        for (const row of response.data || []) {
-            const tagResponse = UiIdea.tags(row.id, false)
-            if (tagResponse.code !== 200) {
-                errorMessage = tagResponse.message || qsTr("加载标签失败")
-                return
+        try {
+            const page = EntityAPI.listAll(root.entityKey, {
+                filters: [{ field: "is_archive", op: "eq", value: false }],
+                sort: [{ field: "created_at_ms", order: "desc" }]
+            })
+            const result = []
+            for (const row of page.rows) {
+                result.push(Object.assign({}, row, {
+                    type: row.type_code, status: row.status_code,
+                    createdAt: row.created_at_ms
+                }))
             }
-            const tags = []
-            for (const tag of tagResponse.data || []) tags.push(tag.tag)
-            result.push(Object.assign({}, row, {
-                type: row.type_code, status: row.status_code,
-                createdAt: row.created_at_ms, tags: tags
-            }))
+            ideaRows = result
+            loadError = ""
+            return true
+        } catch (error) {
+            console.warn("Idea list failed:", error.code, error.message)
+            loadError = ApiUtils.userMessage(error, qsTr("加载灵感失败"), {
+                400: qsTr("灵感查询参数无效"),
+                500: qsTr("无法读取灵感，请稍后重试")
+            })
+            return false
         }
-        ideaRows = result
-        errorMessage = ""
     }
 
     function resetCapture() {
         editingId = ""
+        saveError = ""
         ideaTitle.clear()
         ideaContent.clear()
-        ideaTags.clear()
+        ideaCategory.clear()
         captureType.currentIndex = 0
         captureStatus.currentIndex = 0
     }
@@ -73,46 +75,40 @@ Item {
         const content = ideaContent.text.trim()
         let title = ideaTitle.text.trim()
         if (!title && !content) {
-            errorMessage = qsTr("先写下灵感内容或标题")
+            saveError = qsTr("先写下灵感内容或标题")
             return
         }
         if (!title) title = content.slice(0, 32)
-        const tags = []
-        for (const entry of ideaTags.text.split(/[,，、]/)) {
-            const tag = entry.trim()
-            if (tag && tags.indexOf(tag) < 0) tags.push(tag)
-        }
         const fields = {
             title: title, content: content,
+            category: ideaCategory.text.trim(),
             type_code: captureType.currentText,
             status_code: captureStatus.currentText
         }
-        let response
-        if (editingId) {
-            const current = UiIdea.idea(editingId)
-            if (current.code !== 200) response = current
-            else {
-                const record = Object.assign({}, current.data, fields)
-                response = UiIdea.updateIdeaWithTags(record, tags)
-            }
-        } else {
-            response = UiIdea.createIdeaWithTags(fields, tags)
-        }
-        if (response.code !== 200) {
-            errorMessage = response.message || qsTr("保存灵感失败")
+        try {
+            if (editingId)
+                EntityAPI.update(root.entityKey, editingId, fields)
+            else
+                EntityAPI.create(root.entityKey, fields)
+        } catch (error) {
+            console.warn("Idea save failed:", error.code, error.message)
+            saveError = ApiUtils.userMessage(error, qsTr("保存灵感失败"), {
+                400: qsTr("灵感内容无效，请检查后重试"),
+                404: qsTr("灵感已不存在，请刷新列表"),
+                500: qsTr("无法保存灵感，请稍后重试")
+            })
             return
         }
         resetCapture()
-        reloadIdeas()
-        ideaContent.forceActiveFocus()
+        if (reloadIdeas()) ideaContent.forceActiveFocus()
+        else loadError = qsTr("已保存灵感，但刷新列表失败")
     }
     function editIdea(idea) {
         editingId = idea.id
+        saveError = ""
         ideaTitle.text = idea.title || ""
         ideaContent.text = idea.content || ""
-        const tags = []
-        for (const tag of idea.tags || []) tags.push(tag)
-        ideaTags.text = tags.join(", ")
+        ideaCategory.text = idea.category || ""
         captureType.currentIndex = Math.max(0, types.indexOf(idea.type))
         captureStatus.currentIndex = Math.max(0, statuses.indexOf(idea.status))
         ideaTitle.forceActiveFocus()
@@ -216,17 +212,17 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 5
-                            Text { text: qsTr("标签"); color: AppTheme.muted; font.pixelSize: 11 }
+                            Text { text: qsTr("分类"); color: AppTheme.muted; font.pixelSize: 11 }
                             QQC.TextField {
-                                id: ideaTags
+                                id: ideaCategory
                                 Layout.fillWidth: true
-                                placeholderText: qsTr("伏笔, 转折")
+                                placeholderText: qsTr("例如：伏笔")
                                 color: AppTheme.text
                                 placeholderTextColor: AppTheme.dim
                                 font.pixelSize: 11
                                 background: Rectangle {
                                     color: AppTheme.inputBackground
-                                    border.color: ideaTags.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+                                    border.color: ideaCategory.activeFocus ? AppTheme.blue : AppTheme.borderStrong
                                     radius: AppTheme.panelRadius
                                 }
                             }
@@ -240,9 +236,9 @@ Item {
                         DK.ComboBox { id: captureStatus; Layout.fillWidth: true; model: root.statuses; font.pixelSize: 11 }
                     }
                     Text {
-                        visible: root.errorMessage !== ""
+                        visible: root.saveError !== ""
                         Layout.fillWidth: true
-                        text: root.errorMessage
+                        text: root.saveError
                         color: AppTheme.dangerText
                         font.pixelSize: 11
                         wrapMode: Text.Wrap
@@ -281,7 +277,7 @@ Item {
                     QQC.TextField {
                         objectName: "ideaSearch"
                         Layout.preferredWidth: 190
-                        placeholderText: qsTr("搜索标题、内容或标签")
+                        placeholderText: qsTr("搜索标题、内容或分类")
                         color: AppTheme.text
                         placeholderTextColor: AppTheme.dim
                         font.pixelSize: 11
@@ -350,19 +346,11 @@ Item {
                                         color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5
                                         wrapMode: Text.Wrap; elide: Text.ElideRight
                                     }
-                                    Flow {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: childrenRect.height
-                                        spacing: 5
-                                        Repeater {
-                                            model: (ideaCard.idea.tags || []).length
-                                            delegate: DK.Chip {
-                                                required property int index
-                                                text: qsTr("#") + ideaCard.idea.tags[index]
-                                                height: 20
-                                                outlineColor: AppTheme.borderStrong
-                                            }
-                                        }
+                                    DK.Chip {
+                                        visible: !!ideaCard.idea.category
+                                        text: ideaCard.idea.category || ""
+                                        height: 20
+                                        outlineColor: AppTheme.borderStrong
                                     }
                                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
                                     RowLayout {
@@ -377,7 +365,7 @@ Item {
                                         CompactButton {
                                             text: qsTr("删除");
                                             onClicked: {
-                                                root.errorMessage = ""
+                                                root.deleteError = ""
                                                 root.deletingId = ideaCard.idea.id
                                                 deletePopup.open()
                                             }
@@ -388,8 +376,23 @@ Item {
                         }
                     }
                 }
+                RowLayout {
+                    visible: root.loadError !== ""
+                    Layout.fillWidth: true
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.loadError
+                        color: AppTheme.dangerText
+                        font.pixelSize: 11
+                        wrapMode: Text.Wrap
+                    }
+                    DK.Button {
+                        text: qsTr("重试")
+                        onClicked: root.reloadIdeas()
+                    }
+                }
                 Text {
-                    visible: root.filteredIdeas.length === 0
+                    visible: root.filteredIdeas.length === 0 && root.loadError === ""
                     Layout.fillWidth: true
                     text: qsTr("没有符合条件的灵感。换个筛选条件，或先记下一条。")
                     color: AppTheme.muted; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter
@@ -413,9 +416,9 @@ Item {
             Text { text: qsTr("删除灵感"); color: AppTheme.text; font.pixelSize: 16; font.bold: true }
             Text { Layout.fillWidth: true; text: qsTr("确定删除这条灵感？此操作不可恢复。"); color: AppTheme.muted; font.pixelSize: 12; wrapMode: Text.Wrap }
             Text {
-                visible: root.errorMessage !== ""
+                visible: root.deleteError !== ""
                 Layout.fillWidth: true
-                text: root.errorMessage
+                text: root.deleteError
                 color: AppTheme.dangerText
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
@@ -428,13 +431,19 @@ Item {
                 DK.Button {
                     text: qsTr("删除"); primary: true
                     onClicked: {
-                        const response = UiIdea.deleteIdea(root.deletingId)
-                        if (response.code === 200) {
+                        try {
+                            IdeaAPI.remove(root.deletingId)
                             if (root.editingId === root.deletingId) root.resetCapture()
                             deletePopup.close()
-                            root.reloadIdeas()
-                        } else {
-                            root.errorMessage = response.message || qsTr("删除灵感失败")
+                            if (!root.reloadIdeas())
+                                root.loadError = qsTr("已删除灵感，但刷新列表失败")
+                        } catch (error) {
+                            console.warn("Idea delete failed:", error.code, error.message)
+                            root.deleteError = ApiUtils.userMessage(error, qsTr("删除灵感失败"), {
+                                400: qsTr("无法删除这条灵感"),
+                                404: qsTr("灵感已不存在，请刷新列表"),
+                                500: qsTr("无法删除灵感，请稍后重试")
+                            })
                         }
                     }
                 }

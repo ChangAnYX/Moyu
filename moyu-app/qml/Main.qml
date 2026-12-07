@@ -9,7 +9,7 @@ QQC.ApplicationWindow {
     height: 900
     visible: false
     title: appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
-           : appLayout.welcomeVisible ? qsTr("墨语") : UiState.projectTitle
+           : appLayout.welcomeVisible ? qsTr("墨语") : UiState.project.projectTitle
     color: AppTheme.background
     property bool startupWelcome: true
     property bool settingsPrewarmEnabled: true
@@ -27,11 +27,35 @@ QQC.ApplicationWindow {
 
     FormDialog {
         id: formDialog
-        onSubmitted: (kind, values, context) => UiState.submitForm(kind, values, context)
+        onSubmitted: (kind, values, context) => {
+            let result
+            if (kind === "project") result = UiState.project.createWithFirstVolume(values)
+            else if (kind === "volume") result = UiState.writing.createVolume(values)
+            else if (kind === "chapter") result = UiState.writing.createChapter(values, context)
+            else if (kind === "character" || kind === "lore")
+                result = UiState.story.createRecord(kind, values)
+            else result = { ok: false, message: qsTr("暂不支持此表单") }
+            if (result.ok) {
+                formDialog.close()
+                UiState.formCompleted(kind, result.id || "")
+            } else
+                formDialog.errorMessage = result.message
+        }
     }
     ConfirmDialog {
         id: confirmDialog
-        onConfirmed: (kind, targetId) => UiState.confirmAction(kind, targetId)
+        onConfirmed: (kind, targetId) => {
+            let result
+            if (kind === "remove-lore") result = UiState.story.removeLore(targetId)
+            else if (kind === "remove-volume") result = UiState.writing.removeVolume(targetId)
+            else if (kind === "remove-project" || kind === "archive-project")
+                result = UiState.project.changeAvailability(targetId, kind === "archive-project")
+            else result = { ok: false, message: qsTr("暂不支持此操作") }
+            if (result.ok)
+                confirmDialog.close()
+            else
+                confirmDialog.errorMessage = result.message || qsTr("操作失败，请重试")
+        }
     }
     ReaderOverlay {
         id: readerOverlay
@@ -41,6 +65,9 @@ QQC.ApplicationWindow {
     }
     ReferenceDialog {
         id: referencePickerDialog
+        onSelectionConfirmed: ids => {
+            UiState.aiReferenceIds = ids
+        }
     }
 
     DK.Toast {
@@ -80,7 +107,7 @@ QQC.ApplicationWindow {
             toast.show(message);
         }
         function onFormRequested(kind: string, context: string): void {
-            formDialog.openFor(kind, context);
+            formDialog.openFor(kind, context, "");
         }
         function onConfirmRequested(kind: string, id: string): void {
             confirmDialog.openFor(kind, id);
@@ -88,21 +115,13 @@ QQC.ApplicationWindow {
         function onReaderRequested(chapterId: string): void {
             readerOverlay.openFor();
         }
-        function onCastDialogRequested(): void {
+        function onCastDialogRequested(chapterId: string): void {
             castPickerDialog.returnFocusItem = window.activeFocusItem;
-            castPickerDialog.open();
+            castPickerDialog.openFor(chapterId);
         }
         function onReferenceDialogRequested(): void {
             referencePickerDialog.returnFocusItem = window.activeFocusItem;
-            referencePickerDialog.open();
-        }
-        function onCastDialogChanged(): void {
-            if (!UiState.castDialog.active && castPickerDialog.visible)
-                castPickerDialog.close();
-        }
-        function onReferenceDialogChanged(): void {
-            if (!UiState.referenceDialog.active && referencePickerDialog.visible)
-                referencePickerDialog.close();
+            referencePickerDialog.openFor();
         }
     }
 }

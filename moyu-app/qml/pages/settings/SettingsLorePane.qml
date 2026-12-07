@@ -3,19 +3,30 @@ import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+import "../../presentation/StoryLists.js" as StoryLists
 
 RowLayout {
     id: root
     objectName: "settingsLorePane"
     enum View { Initial, Progression }
     property string selectedLoreId: "s1"
-    property string worldFilter: "全部"
+    property string worldFilter: qsTr("全部")
+    property string loreSearchText: ""
+    readonly property var categoryCounts: StoryLists.loreCategoryCounts(
+        UiState.story.loreRows)
+    Connections {
+        target: UiState
+        function onProjectContextChanged() {
+            loreSearch.clear()
+            root.loreSearchText = ""
+            root.worldFilter = qsTr("全部")
+        }
+    }
     property int viewIndex: SettingsLorePane.Initial
     signal viewRequested(int view)
     signal relationshipRequested(string id)
-    readonly property var selectedLore: UiState.storyRevision >= 0
-        ? UiState.loreById(selectedLoreId) : ({})
-    onWorldFilterChanged: UiState.setLoreCategory(worldFilter)
+    readonly property var selectedLore: UiState.story.revision >= 0
+        ? UiState.story.loreById(selectedLoreId) : ({})
     Layout.fillWidth: true
     Layout.fillHeight: true
     spacing: 11
@@ -46,19 +57,19 @@ RowLayout {
                 Layout.preferredHeight: 39
                 placeholderText: qsTr("搜索设定名称")
                 font.pixelSize: 11
-                onTextChanged: UiState.setLoreSearch(text)
+                onTextChanged: root.loreSearchText = text
             }
             Flow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(24, childrenRect.height)
                 spacing: 5
                 Repeater {
-                    model: Object.keys(UiState.loreCategoryCounts)
-                        .filter(category => category === "全部" || UiState.loreCategoryCounts[category] > 0)
+                    model: Object.keys(root.categoryCounts)
+                        .filter(category => category === "全部" || root.categoryCounts[category] > 0)
                     delegate: QQC.Button {
                         id: filterButton
                         required property string modelData
-                        text: modelData + " " + (UiState.loreCategoryCounts[modelData] || 0)
+                        text: modelData + " " + (root.categoryCounts[modelData] || 0)
                         implicitHeight: 24
                         implicitWidth: Math.max(40, contentItem.implicitWidth + 14)
                         onClicked: root.worldFilter = modelData
@@ -83,7 +94,8 @@ RowLayout {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 2
-                model: UiState.filteredLore()
+                model: StoryLists.filteredLore(UiState.story.loreRows,
+                    root.loreSearchText, root.worldFilter)
                 delegate: Rectangle {
                     id: worldRow
                     required property string itemId
@@ -125,7 +137,7 @@ RowLayout {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: worldRow.subtitle + " · " + UiState.storyEvents("lore", worldRow.itemId).length + " 次已确认变化"
+                                text: worldRow.subtitle + " · " + UiState.timeline.storyEvents("lore", worldRow.itemId).length + " 次已确认变化"
                                 color: AppTheme.dim; font.pixelSize: 9
                                 elide: Text.ElideRight
                             }
@@ -245,49 +257,49 @@ RowLayout {
                             FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "设定名称"; value: root.selectedLore.title || ""
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "name", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "name", text)
                             }
                             FieldSingleLine {
                                 Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "分类 / 类型"; value: root.selectedLore.subtitle || ""
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "category", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "category", text)
                             }
                             FieldSingleLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true; fieldHeight: 43
                                 label: "初始状态"; value: root.selectedLore.initialState || ""
                                 placeholder: "故事开始时：开放、封闭、稳定……"
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "initialState", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "initialState", text)
                             }
                             FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "核心概述"; value: root.selectedLore.body || ""
                                 fieldHeight: 150
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "description", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "description", text)
                             }
                             FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "规则与适用条件"; value: root.selectedLore.rule || ""
                                 placeholder: "什么时候生效？范围、条件和例外是什么？"
                                 fieldHeight: 100
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "rule", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "rule", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true; dense: true
                                 label: "限制 / 代价"; value: root.selectedLore.limits || ""
                                 fieldHeight: 95
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "limits", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "limits", text)
                             }
                             FieldMultiLine {
                                 Layout.fillWidth: true; dense: true
                                 label: "故事表现 / 线索"; value: root.selectedLore.examples || ""
                                 fieldHeight: 95
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "examples", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "examples", text)
                             }
                             FieldMultiLine {
                                 Layout.columnSpan: 2; Layout.fillWidth: true; dense: true
                                 label: "作者备注"; value: root.selectedLore.authorNotes || ""
                                 fieldHeight: 90
-                                onEdited: UiState.updateLoreField(root.selectedLoreId, "authorNotes", text)
+                                onEdited: UiState.story.updateLoreField(root.selectedLoreId, "authorNotes", text)
                             }
                         }
                     }

@@ -24,9 +24,9 @@ Panel {
             FieldMultiLine {
                 Layout.fillWidth: true
                 label: "全文大纲 · 故事主线"
-                value: UiState.masterOutline
+                value: UiState.project.masterOutline
                 fieldHeight: 140
-                onEdited: (text) => UiState.masterOutline = text
+                onEdited: (text) => UiState.project.setProjectField("master_outline", text)
             }
             Text {
                 text: qsTr("全文大纲定义故事整体方向；具体写作拆解放到卷与章节。")
@@ -61,7 +61,7 @@ Panel {
                 }
             }
             Repeater {
-                model: UiState.volumes()
+                model: UiState.writing.volumes()
                 delegate: Panel {
                     id: volumeCard
                     required property string itemId
@@ -112,7 +112,7 @@ Panel {
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
                             onTextChanged: if (activeFocus)
-                                UiState.updateVolumeField(volumeCard.itemId, "body", text)
+                                UiState.writing.updateVolumeField(volumeCard.itemId, "body", text)
                             background: Rectangle {
                                 radius: AppTheme.panelRadius
                                 color: AppTheme.sidebar

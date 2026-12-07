@@ -22,7 +22,6 @@ public:
     Q_INVOKABLE QVariantMap usages(const QString &ideaId);
     Q_INVOKABLE QVariantMap recordUsage(const QVariantMap &fields);
     Q_INVOKABLE QVariantMap deleteUsage(const QString &usageId);
-    Q_INVOKABLE QVariantMap revokeUsage(const QString &usageId);
 
 private:
     IdeaRepository &repository();

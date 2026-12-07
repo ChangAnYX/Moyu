@@ -10,15 +10,26 @@ Item {
     objectName: "outlinePage"
     enum Tier { Master, Volume, Chapter }
     property int tier: OutlinePage.Chapter
-    property string selectedVolumeId: "v1"
-    property var selectedVolume: UiState.volumeById(selectedVolumeId)
-    property var selectedChapter: UiState.chapterById(UiState.selectedChapterId)
+    property string selectedVolumeId: ""
+    readonly property var selectedVolume: UiState.writing.volumeById(selectedVolumeId)
+    property var selectedChapter: UiState.writing.chapterById(UiState.selectedChapterId)
+    function revealEvent(chapterId, eventId) {
+        const chapter = UiState.writing.chapterById(chapterId)
+        if (!chapter.id) return false
+        selectedVolumeId = chapter.volume_id
+        tier = OutlinePage.Chapter
+        UiState.selectedChapterId = chapterId
+        chapterPane.revealEvent(eventId)
+        return true
+    }
     onSelectedVolumeIdChanged: {
-        selectedVolume = UiState.volumeById(selectedVolumeId);
         UiState.setOutlineContext(tier, selectedVolumeId);
     }
     onTierChanged: UiState.setOutlineContext(tier, selectedVolumeId)
-    Component.onCompleted: UiState.setOutlineContext(tier, selectedVolumeId)
+    Component.onCompleted: {
+        selectedVolumeId = UiState.writing.volumeRows[0]?.id || ""
+        UiState.setOutlineContext(tier, selectedVolumeId)
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -59,11 +70,11 @@ Item {
             selectedVolumeId: root.selectedVolumeId
             selectedVolume: root.selectedVolume
             onSelectedVolumeRequested: id => root.selectedVolumeId = id
-            onVolumeUpdated: root.selectedVolume = UiState.volumeById(root.selectedVolumeId)
             onChapterEditRequested: root.tier = OutlinePage.Chapter
         }
 
         OutlineChapterPane {
+            id: chapterPane
             visible: root.tier === OutlinePage.Chapter
             selectedVolumeId: root.selectedVolumeId
             selectedChapter: root.selectedChapter
@@ -78,10 +89,10 @@ Item {
         function onVolumeRemoved(id: string, replacementId: string): void {
             if (root.selectedVolumeId === id) root.selectedVolumeId = replacementId;
         }
-        function onProjectChanged(): void {
-            if (!UiState.volumeById(root.selectedVolumeId).id)
-                root.selectedVolumeId = UiState.volumeAt(0).id || "";
-            root.selectedVolume = UiState.volumeById(root.selectedVolumeId);
+        function onProjectContextChanged(): void {
+            if (!UiState.writing.volumeById(root.selectedVolumeId).id)
+                root.selectedVolumeId = UiState.writing.volumeAt(0).id || "";
+            UiState.setOutlineContext(root.tier, root.selectedVolumeId)
         }
     }
 }

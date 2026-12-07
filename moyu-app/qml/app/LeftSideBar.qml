@@ -44,7 +44,7 @@ DK.LeftSideBar {
                 Text {
                     anchors.fill: parent
                     visible: !root.compact
-                    text: UiState.projectTitle
+                    text: UiState.project.projectTitle
                     color: AppTheme.text
                     font.pixelSize: 13
                     font.bold: true
@@ -54,7 +54,7 @@ DK.LeftSideBar {
                 Text {
                     anchors.centerIn: parent
                     visible: root.compact
-                    text: UiState.projectTitle.length > 0 ? UiState.projectTitle.charAt(0) : "墨"
+                    text: UiState.project.projectTitle.length > 0 ? UiState.project.projectTitle.charAt(0) : "墨"
                     color: AppTheme.blue
                     font.pixelSize: 16
                     font.bold: true

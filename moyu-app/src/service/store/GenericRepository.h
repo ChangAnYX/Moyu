@@ -21,12 +21,14 @@ public:
         bool creatable = false;
         bool updatable = false;
         bool filterable = false;
+        bool sortable = false;
     };
 
     struct EntityConfig {
         QString table;
         QString scopeField;
         QMap<QString, FieldRule> fields;
+        bool allowCreate = false;
         bool allowArchive = false;
         bool allowDelete = false;
     };

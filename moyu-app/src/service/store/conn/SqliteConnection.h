@@ -20,6 +20,7 @@ public:
     SqliteConnection &operator=(const SqliteConnection &) = delete;
 
     static bool configurePath(const QString &path);
+    static void shutdown();
     QString error() const { return m_error; }
     bool execute(const QString &sql, const QVariantList &bindings = {});
     QSqlQuery query(const QString &sql, const QVariantList &bindings = {});
@@ -38,6 +39,7 @@ private:
 
     SqliteConnection() = default;
     static SqliteConnection &instance();
+    void close();
     bool open(const QString &path = {});
 
     static QString s_configuredPath;

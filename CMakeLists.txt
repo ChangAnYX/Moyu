@@ -19,3 +19,8 @@ add_subdirectory(third_party/qwindowkit EXCLUDE_FROM_ALL)
 
 add_subdirectory(design-kit)
 add_subdirectory(moyu-app)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(moyu-app/tests)
+endif()

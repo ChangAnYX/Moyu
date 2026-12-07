@@ -61,7 +61,7 @@ Item {
                     iconName: "edit"
                     text: qsTr("继续写作")
                     primary: true
-                    enabled: projectList.count > 0
+                    enabled: projectList.count > 0 && UiState.currentProjectId !== ""
                     onClicked: root.projectOpened(UiState.currentProjectId)
                 }
                 DK.Button {
@@ -110,7 +110,7 @@ Item {
                     objectName: "welcomeProjectList"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    model: UiState.projects()
+                    model: UiState.project.projects()
                     clip: true
                     spacing: 4
                     delegate: Rectangle {
@@ -170,11 +170,26 @@ Item {
                     }
                 }
                 Text {
-                    visible: projectList.count === 0
+                    visible: projectList.count === 0 && UiState.project.projectsLoadError === ""
                     text: qsTr("还没有作品")
                     color: AppTheme.muted
                     font.pixelSize: 12
                     Layout.alignment: Qt.AlignHCenter
+                }
+                RowLayout {
+                    visible: UiState.project.projectsLoadError !== ""
+                    Layout.fillWidth: true
+                    Text {
+                        Layout.fillWidth: true
+                        text: UiState.project.projectsLoadError
+                        color: AppTheme.dangerText
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                    }
+                    DK.Button {
+                        text: qsTr("重试")
+                        onClicked: UiState.project.reloadProjects()
+                    }
                 }
             }
         }

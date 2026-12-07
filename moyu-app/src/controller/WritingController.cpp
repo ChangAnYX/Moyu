@@ -10,41 +10,45 @@ using moyu_generated::SceneInteraction;
 
 void WritingController::registerEntity(GenericRepository &repo)
 {
-    EntityConfigBuilder("chapters", "project_id", true)
+    EntityConfigBuilder("chapters", "project_id")
         .fields({"id", "project_id", "sort_order", "is_archive",
                  "archived_at_ms", "created_at_ms", "updated_at_ms"}, false, false, true)
-        .fields({"volume_id"}, true, false, true)
+        .fields({"volume_id"}, false, false, true)
         .fields({"title", "summary", "body", "target_word_count", "beats_text",
-                 "emotion", "dialogue", "focus", "status_code"}, true, true, true)
-        .label("title", "章节标题")
-        .label("body", "章节正文")
+                 "emotion", "dialogue", "focus", "status_code"}, false, true, true)
+        .label("title", tr("章节标题"))
+        .label("body", tr("章节正文"))
+        .sortFields({"id", "title", "sort_order", "updated_at_ms"})
         .registerAs(repo, "chapters");
 
-    EntityConfigBuilder("scenes", "project_id", true)
+    EntityConfigBuilder("scenes", "project_id")
         .fields({"id", "project_id", "sort_order", "is_archive",
                  "archived_at_ms", "created_at_ms", "updated_at_ms"}, false, false, true)
-        .fields({"chapter_id"}, true, false, true)
+        .fields({"chapter_id"}, false, false, true)
         .fields({"title", "summary", "goal", "conflict", "outcome", "author_notes",
-                 "emotion", "dialogue", "focus"}, true, true, true)
-        .label("title", "场景标题")
+                 "emotion", "dialogue", "focus"}, false, true, true)
+        .label("title", tr("场景标题"))
+        .sortFields({"id", "title", "sort_order"})
         .registerAs(repo, "scenes");
 
-    EntityConfigBuilder("scene_beats", "project_id", true)
+    EntityConfigBuilder("scene_beats", "project_id")
         .fields({"id", "project_id", "pov_persona_id",
                  "sort_order", "is_archive", "archived_at_ms", "created_at_ms",
                  "updated_at_ms"}, false, false, true)
-        .fields({"chapter_id", "scene_id"}, true, false, true)
-        .fields({"text"}, true, true, true)
-        .label("text", "节拍内容")
+        .fields({"chapter_id", "scene_id"}, false, false, true)
+        .fields({"text"}, false, true, true)
+        .label("text", tr("节拍内容"))
+        .sortFields({"id", "sort_order"})
         .registerAs(repo, "scene_beats");
 
-    EntityConfigBuilder("scene_interactions", "project_id", true)
+    EntityConfigBuilder("scene_interactions", "project_id")
         .fields({"id", "project_id", "sort_order",
                  "is_archive", "archived_at_ms", "created_at_ms", "updated_at_ms"},
                 false, false, true)
-        .fields({"chapter_id", "scene_id"}, true, false, true)
-        .fields({"summary"}, true, true, true)
-        .label("summary", "互动说明")
+        .fields({"chapter_id", "scene_id"}, false, false, true)
+        .fields({"summary"}, false, true, true)
+        .label("summary", tr("互动说明"))
+        .sortFields({"id", "sort_order"})
         .registerAs(repo, "scene_interactions");
 }
 
@@ -57,6 +61,46 @@ WritingRepository &WritingController::repository()
 {
     if (!m_repository) m_repository = std::make_unique<WritingRepository>();
     return *m_repository;
+}
+
+QVariantMap WritingController::createChapter(const QString &volumeId, const QString &title)
+{
+    try {
+        const auto row = repository().createChapter(volumeId, title);
+        if (!row) return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid volume or title"));
+        emit changed();
+        return reply(ResponseCode::Ok, row->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap WritingController::createScene(const QString &chapterId, const QString &title)
+{
+    try {
+        const auto row = repository().createScene(chapterId, title);
+        if (!row) return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid chapter or title"));
+        emit changed();
+        return reply(ResponseCode::Ok, row->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap WritingController::createBeat(const QString &sceneId, const QString &text)
+{
+    try {
+        const auto row = repository().createBeat(sceneId, text);
+        if (!row) return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid scene"));
+        emit changed();
+        return reply(ResponseCode::Ok, row->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
+}
+
+QVariantMap WritingController::createInteraction(const QString &sceneId, const QString &summary)
+{
+    try {
+        const auto row = repository().createInteraction(sceneId, summary);
+        if (!row) return reply(ResponseCode::BadRequest, {}, QStringLiteral("Invalid scene"));
+        emit changed();
+        return reply(ResponseCode::Ok, row->toVarMap());
+    } catch (const std::exception &error) { return failure(error); }
 }
 
 QVariantMap WritingController::deleteChapter(const QString &chapterId)
@@ -83,6 +127,18 @@ QVariantMap WritingController::scenePovPersonas(const QString &sceneId)
 { return readList(repository(), &WritingRepository::scenePovPersonas, sceneId); }
 QVariantMap WritingController::interactionRelations(const QString &interactionId)
 { return readList(repository(), &WritingRepository::interactionRelations, interactionId); }
+
+QVariantMap WritingController::projectLinks(const QString &projectId)
+{
+    try {
+        return reply(ResponseCode::Ok, QVariantMap{
+            {QStringLiteral("chapterCast"), rows(repository().projectChapterCast(projectId))},
+            {QStringLiteral("sceneCast"), rows(repository().projectSceneCast(projectId))},
+            {QStringLiteral("interactionRelations"),
+             rows(repository().projectInteractionRelations(projectId))}
+        });
+    } catch (const std::exception &error) { return failure(error); }
+}
 
 QVariantMap WritingController::setChapterCast(const QString &chapterId, const QStringList &personaIds)
 {

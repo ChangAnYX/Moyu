@@ -31,7 +31,7 @@ Panel {
                 Layout.fillWidth: true
                 spacing: 5
                 Repeater {
-                    model: UiState.volumes()
+                    model: UiState.writing.volumes()
                     delegate: CompactButton {
                         required property string itemId
                         required property string title
@@ -68,7 +68,7 @@ Panel {
                         label: "卷名"
                         value: root.selectedVolume.title || ""
                         onEdited: (text) => {
-                            UiState.updateVolumeField(root.selectedVolumeId, "title", text);
+                            UiState.writing.updateVolumeField(root.selectedVolumeId, "title", text);
                             root.volumeUpdated();
                         }
                     }
@@ -77,7 +77,7 @@ Panel {
                         label: "卷大纲"
                         value: root.selectedVolume.body || ""
                         fieldHeight: 140
-                        onEdited: (text) => UiState.updateVolumeField(root.selectedVolumeId, "body", text)
+                        onEdited: (text) => UiState.writing.updateVolumeField(root.selectedVolumeId, "body", text)
                     }
                     Text {
                         text: qsTr("章节可在章节大纲页调整；章节号全书连续。")
@@ -113,7 +113,7 @@ Panel {
                 }
             }
             Repeater {
-                model: UiState.chapters()
+                model: UiState.writing.chapters()
                 delegate: Panel {
                     id: chapterCard
                     required property string itemId

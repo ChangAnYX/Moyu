@@ -52,7 +52,7 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            text: UiState.projectTitle + "  ·  " + UiState.moduleTitle
+            text: UiState.project.projectTitle + "  ·  " + UiState.moduleTitle
             color: AppTheme.muted
             font.pixelSize: 11
             elide: Text.ElideRight

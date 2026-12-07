@@ -29,7 +29,7 @@ Item {
                 eyebrow: "WORKFLOW / 01"
                 title: "项目"
                 description: root.viewIndex === ProjectPage.Overview ? qsTr("作品信息与创作进展都在这里。")
-                             : qsTr("%1 · 看板直接读取已有创作数据，无需另建情节线。").arg(UiState.projectTitle)
+                             : qsTr("%1 · 看板直接读取已有创作数据，无需另建情节线。").arg(UiState.project.projectTitle)
             }
             Item {
                 Layout.fillWidth: true
@@ -125,13 +125,13 @@ Item {
                         }
                     }
                     Text {
-                        text: UiState.projectTitle
+                        text: UiState.project.projectTitle
                         color: AppTheme.text
                         font.pixelSize: 26
                         font.bold: true
                     }
                     Text {
-                        text: UiState.projectSynopsis
+                        text: UiState.project.projectSynopsis
                         color: AppTheme.muted
                         font.pixelSize: 12
                         wrapMode: Text.Wrap
@@ -142,7 +142,7 @@ Item {
                     RowLayout {
                         spacing: 8
                         Repeater {
-                            model: [UiState.projectGenre, UiState.projectPov]
+                            model: [UiState.project.projectGenre, UiState.project.projectPov]
                             delegate: DK.Chip {
                                 required property string modelData
                                 height: 25
@@ -168,28 +168,28 @@ Item {
                     model: [
                         {
                             label: qsTr("正文累计"),
-                            value: UiState.totalWords.toLocaleString(),
+                            value: UiState.writing.totalWords.toLocaleString(),
                             unit: qsTr("字"),
                             iconName: "edit",
                             tone: AppTheme.blue
                         },
                         {
                             label: qsTr("章节大纲"),
-                            value: UiState.chapterCount,
+                            value: UiState.writing.chapterCount,
                             unit: qsTr("章"),
                             iconName: "document",
                             tone: AppTheme.mint
                         },
                         {
                             label: qsTr("人物档案"),
-                            value: UiState.characterCount,
+                            value: UiState.story.characterCount,
                             unit: qsTr("人"),
                             iconName: "contact",
                             tone: AppTheme.violet
                         },
                         {
                             label: qsTr("世界设定"),
-                            value: UiState.loreCount,
+                            value: UiState.story.loreCount,
                             unit: qsTr("条"),
                             iconName: "globe",
                             tone: AppTheme.amber
@@ -266,7 +266,7 @@ Item {
                                 font.bold: true
                             }
                             Text {
-                                text: qsTr("字段修改将即时更新到当前项目的内存数据。")
+                                text: qsTr("字段修改后会立即保存。")
                                 color: AppTheme.dim
                                 font.pixelSize: 10
                             }
@@ -275,10 +275,18 @@ Item {
                             Layout.fillWidth: true
                         }
                         Text {
-                            text: qsTr("当前会话暂存")
+                            text: qsTr("自动保存")
                             color: AppTheme.mint
                             font.pixelSize: 10
                         }
+                    }
+                    Text {
+                        visible: UiState.project.projectSaveError !== ""
+                        Layout.fillWidth: true
+                        text: UiState.project.projectSaveError
+                        color: AppTheme.dangerText
+                        font.pixelSize: 11
+                        wrapMode: Text.Wrap
                     }
                     GridLayout {
                         columns: 2
@@ -288,55 +296,55 @@ Item {
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "书名"
-                            value: UiState.projectTitle
+                            value: UiState.project.projectTitle
                             placeholder: "例如：星海遗孤"
-                            onEdited: UiState.setProjectField("title", text)
+                            onEdited: UiState.project.setProjectField("title", text)
                         }
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "类型"
-                            value: UiState.projectGenre
+                            value: UiState.project.projectGenre
                             placeholder: "例如：科幻悬疑"
-                            onEdited: UiState.setProjectField("genre", text)
+                            onEdited: UiState.project.setProjectField("genre", text)
                         }
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "题材 / 核心议题"
-                            value: UiState.projectTheme
+                            value: UiState.project.projectTheme
                             placeholder: "故事想讨论什么？"
-                            onEdited: UiState.setProjectField("theme", text)
+                            onEdited: UiState.project.setProjectField("theme", text)
                         }
                         FieldSingleLine {
                             Layout.fillWidth: true
                             label: "叙事视角"
-                            value: UiState.projectPov
+                            value: UiState.project.projectPov
                             placeholder: "人称、视角与信息边界"
-                            onEdited: UiState.setProjectField("pov", text)
+                            onEdited: UiState.project.setProjectField("pov", text)
                         }
                         FieldMultiLine {
                             Layout.fillWidth: true
                             label: "默认文风"
-                            value: UiState.projectStyle
+                            value: UiState.project.projectStyle
                             placeholder: "节奏、句式、意象与表达习惯"
                             fieldHeight: 72
-                            onEdited: UiState.setProjectField("style", text)
+                            onEdited: UiState.project.setProjectField("style", text)
                         }
                         FieldMultiLine {
                             Layout.fillWidth: true
                             label: "作品简介"
-                            value: UiState.projectSynopsis
+                            value: UiState.project.projectSynopsis
                             placeholder: "一句话梗概或完整简介"
                             fieldHeight: 72
-                            onEdited: UiState.setProjectField("synopsis", text)
+                            onEdited: UiState.project.setProjectField("synopsis", text)
                         }
                         FieldMultiLine {
                             Layout.columnSpan: 2
                             Layout.fillWidth: true
                             label: "AI 创作规则"
-                            value: UiState.projectRules
+                            value: UiState.project.projectRules
                             placeholder: "AI 仅提供候选；重要设定不得擅自改写"
                             fieldHeight: 72
-                            onEdited: UiState.setProjectField("rules", text)
+                            onEdited: UiState.project.setProjectField("rules", text)
                         }
                     }
                 }

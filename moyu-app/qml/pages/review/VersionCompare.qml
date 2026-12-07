@@ -5,6 +5,7 @@ import MoyuApp
 import DesignKit as DK
 Item {
     id: root
+    required property var reviewState
 
     ColumnLayout {
         anchors.fill: parent
@@ -20,7 +21,7 @@ Item {
             }
             Item { Layout.fillWidth: true }
             Text {
-                text: UiState.comparisonMessage
+                text: root.reviewState.comparisonMessage
                 color: AppTheme.dim
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -29,9 +30,9 @@ Item {
             CompactButton {
                 objectName: "runVersionCompare"
                 text: qsTr("查看差异")
-                enabled: !UiState.comparisonBusy
+                enabled: !root.reviewState.comparisonBusy
                 opacity: enabled ? 1 : 0.5
-                onClicked: UiState.compareSelectedVersions()
+                onClicked: root.reviewState.compareSelectedVersions()
             }
         }
 
@@ -43,13 +44,13 @@ Item {
                 objectName: "leftVersionPicker"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 32
-                model: UiState.versions()
+                model: root.reviewState.versions()
                 textRole: "title"
                 valueRole: "itemId"
-                currentIndex: UiState.versionIndexById(UiState.comparisonLeftId)
+                currentIndex: root.reviewState.versionIndexById(root.reviewState.comparisonLeftId)
                 displayText: currentIndex < 0 ? "选择左侧版本" : currentText
-                onActivated: (index) => UiState.selectVersionForComparison(
-                                 UiState.versionAt(index).id, true)
+                onActivated: (index) => root.reviewState.selectVersionForComparison(
+                                 root.reviewState.versionAt(index).id, true)
             }
             Text {
                 text: qsTr("对比")
@@ -61,28 +62,28 @@ Item {
                 objectName: "rightVersionPicker"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 32
-                model: UiState.versions()
+                model: root.reviewState.versions()
                 textRole: "title"
                 valueRole: "itemId"
-                currentIndex: UiState.versionIndexById(UiState.comparisonRightId)
+                currentIndex: root.reviewState.versionIndexById(root.reviewState.comparisonRightId)
                 displayText: currentIndex < 0 ? "选择右侧版本" : currentText
-                onActivated: (index) => UiState.selectVersionForComparison(
-                                 UiState.versionAt(index).id, false)
+                onActivated: (index) => root.reviewState.selectVersionForComparison(
+                                 root.reviewState.versionAt(index).id, false)
             }
         }
 
         RowLayout {
-            visible: UiState.comparisonReady
+            visible: root.reviewState.comparisonReady
             Layout.fillWidth: true
             Text {
-                text: UiState.versionById(UiState.comparisonLeftId).title || "左侧"
+                text: root.reviewState.versionById(root.reviewState.comparisonLeftId).title || "左侧"
                 color: AppTheme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Text {
-                text: UiState.versionById(UiState.comparisonRightId).title || "右侧"
+                text: root.reviewState.versionById(root.reviewState.comparisonRightId).title || "右侧"
                 color: AppTheme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -94,12 +95,12 @@ Item {
             objectName: "versionDiffList"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: UiState.versionDiffRows()
-            visible: UiState.comparisonReady
+            model: root.reviewState.versionDiffRows()
+            visible: root.reviewState.comparisonReady
         }
 
         Rectangle {
-            visible: !UiState.comparisonReady
+            visible: !root.reviewState.comparisonReady
             Layout.fillWidth: true
             Layout.fillHeight: true
             color: AppTheme.inputBackground
@@ -108,7 +109,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 20
-                text: UiState.comparisonMessage
+                text: root.reviewState.comparisonMessage
                 color: AppTheme.dim
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
