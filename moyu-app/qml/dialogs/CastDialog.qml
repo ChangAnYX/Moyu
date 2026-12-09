@@ -8,7 +8,7 @@ import "../presentation/StoryLists.js" as StoryLists
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
-    modelessScrimColor: AppTheme.scrimModeless
+    modelessScrimColor: AppTheme.scrimSoft
     id: root
     objectName: "castDialog"
     property Item returnFocusItem
@@ -175,7 +175,7 @@ DK.Popup {
     y: parent ? Math.round((parent.height - height) / 2) : 0
     modal: true
     focus: true
-    padding: 0
+    padding: AppTheme.spacingNone
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
     onOpened: castSearch.forceActiveFocus()
     onClosed: {
@@ -188,16 +188,16 @@ DK.Popup {
     }
 
     contentItem: ColumnLayout {
-        spacing: 0
+        spacing: AppTheme.spacingNone
         RowLayout {
             visible: root.loadError !== "" || root.saveError !== ""
             Layout.fillWidth: true
-            Layout.leftMargin: 16
-            Layout.rightMargin: 16
+            Layout.leftMargin: AppTheme.spacingLg
+            Layout.rightMargin: AppTheme.spacingLg
             Text {
                 Layout.fillWidth: true
                 text: root.saveError || root.loadError
-                color: AppTheme.dangerText
+                color: AppTheme.errorColor
                 wrapMode: Text.Wrap
             }
             CompactButton {
@@ -211,47 +211,47 @@ DK.Popup {
             Layout.preferredHeight: 70
             Column {
                 anchors.left: parent.left
-                anchors.leftMargin: 16
+                anchors.leftMargin: AppTheme.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
-                spacing: 3
-                Text { text: qsTr("本章登场人物"); color: AppTheme.text; font.pixelSize: 18; font.bold: true }
-                Text { width: parent.width; text: root.dialog.chapterLabel || ""; color: AppTheme.dim; font.pixelSize: 11; elide: Text.ElideRight }
+                spacing: AppTheme.spacingXs
+                Text { text: qsTr("本章登场人物"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle2; font.bold: true }
+                Text { width: parent.width; text: root.dialog.chapterLabel || ""; color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeBodySmall; elide: Text.ElideRight }
             }
             CompactButton {
                 objectName: "castDialogClose"
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: AppTheme.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "cancel"
                 onClicked: root.close()
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: 13
-            spacing: 12
+            Layout.margins: AppTheme.spacingMd
+            spacing: AppTheme.spacingMd
 
             Rectangle {
                 Layout.preferredWidth: Math.max(260, root.width * 0.45)
                 Layout.fillHeight: true
-                radius: 10
-                color: AppTheme.sidebar
-                border.color: AppTheme.borderStrong
+                radius: AppTheme.overlayRadius
+                color: AppTheme.surfaceContainerLowest
+                border.color: AppTheme.outline
                 clip: true
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 0
+                    spacing: AppTheme.spacingNone
                     ColumnLayout {
                         Layout.fillWidth: true
-                        Layout.margins: 10
-                        spacing: 8
+                        Layout.margins: AppTheme.spacingSm
+                        spacing: AppTheme.spacingSm
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 5
+                            spacing: AppTheme.spacingSm
                             Repeater {
                                 model: [
                                     {key: "all", label: "全部"},
@@ -274,37 +274,37 @@ DK.Popup {
                             Layout.preferredHeight: 38
                             text: root.dialog.search || ""
                             placeholderText: qsTr("搜索姓名、身份、标签或描写")
-                            font.pixelSize: 12
+                            font.pixelSize: AppTheme.fontSizeBody
                             onTextEdited: root.setCastSearch(text)
                         }
                         Text {
                             text: qsTr("%1 项 · 本章已选 %2 人").arg(root.dialog.visibleCount).arg(root.dialog.selectedCount)
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                     ListView {
                         id: castList
                         objectName: "castList"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.margins: 7
+                        Layout.margins: AppTheme.spacingSm
                         clip: true
-                        spacing: 3
+                        spacing: AppTheme.spacingXs
                         model: root.castChoices()
                         delegate: Rectangle {
                             id: castRow
                             required property var record
                             width: castList.width - 14
                             height: 58
-                            radius: 7
-                            color: record.previewing ? AppTheme.selection : "transparent"
-                            border.color: record.previewing ? AppTheme.selectionBorder : "transparent"
+                            radius: AppTheme.controlRadius
+                            color: record.previewing ? AppTheme.accentContainer : AppTheme.transparent
+                            border.color: record.previewing ? AppTheme.accent : AppTheme.transparent
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 6
-                                spacing: 8
+                                anchors.margins: AppTheme.spacingSm
+                                spacing: AppTheme.spacingSm
                                 DK.CheckBox {
                                     objectName: "castChoice-" + castRow.record.id
                                     checked: castRow.record.selected
@@ -313,31 +313,31 @@ DK.Popup {
                                 Rectangle {
                                     Layout.preferredWidth: 32
                                     Layout.preferredHeight: 32
-                                    radius: 10
-                                    color: castRow.record.color || AppTheme.violet
+                                    radius: AppTheme.overlayRadius
+                                    color: castRow.record.color || AppTheme.secondaryAccent
                                     Text {
                                         anchors.centerIn: parent
                                         text: castRow.record.title ? castRow.record.title.slice(0, 1) : "?"
-                                        color: AppTheme.background
+                                        color: AppTheme.surface
                                         font.bold: true
                                     }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 3
+                                    spacing: AppTheme.spacingXs
                                     Text {
                                         Layout.fillWidth: true
                                         text: castRow.record.title
-                                        color: AppTheme.text
-                                        font.pixelSize: 12
+                                        color: AppTheme.textPrimary
+                                        font.pixelSize: AppTheme.fontSizeBody
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: castRow.record.subtitle
-                                        color: AppTheme.dim
-                                        font.pixelSize: 10
+                                        color: AppTheme.textTertiary
+                                        font.pixelSize: AppTheme.fontSizeCaption
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -351,17 +351,17 @@ DK.Popup {
                             width: castList.width
                             visible: root.dialog.visibleCount === 0
                             text: qsTr("没有符合条件的人物；可调整筛选，或新建临时角色。")
-                            color: AppTheme.dim
-                            font.pixelSize: 11
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeBodySmall
                             wrapMode: Text.Wrap
-                            padding: 12
+                            padding: AppTheme.spacingMd
                         }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                     CompactButton {
                         objectName: "newNpcButton"
                         enabled: root.loadError === ""
-                        Layout.margins: 9
+                        Layout.margins: AppTheme.spacingSm
                         iconName: "add"
                         text: qsTr("新建临时角色")
                         onClicked: root.beginNewNpc()
@@ -373,26 +373,26 @@ DK.Popup {
                 id: castDetailCard
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 10
-                color: AppTheme.sidebar
-                border.color: AppTheme.borderStrong
+                radius: AppTheme.overlayRadius
+                color: AppTheme.surfaceContainerLowest
+                border.color: AppTheme.outline
                 clip: true
                 DK.ScrollView {
                     id: detailScroll
                     scrollBarEdgeItem: castDetailCard
                     anchors.fill: parent
-                    anchors.margins: 14
+                    anchors.margins: AppTheme.spacingMd
                     contentWidth: availableWidth
                     ColumnLayout {
                         width: Math.max(0, detailScroll.availableWidth - 2)
-                        spacing: 10
+                        spacing: AppTheme.spacingSm
                         Text {
                             Layout.fillWidth: true
                             text: root.dialog.previewKind === "new" ? qsTr("新建临时角色")
                                 : root.dialog.previewKind === "empty" ? qsTr("人物详情")
                                 : (root.dialog.preview ? root.dialog.preview.title : "")
-                            color: AppTheme.text
-                            font.pixelSize: 17
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle2
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
@@ -403,23 +403,23 @@ DK.Popup {
                                 : root.dialog.previewKind === "npc"
                                   ? qsTr("临时角色 · 已在 %1 章使用；修改会同步到引用章节。").arg(root.dialog.usage)
                                   : root.dialog.previewKind === "profile" ? qsTr("完整人物卡 · 这里只读预览") : qsTr("点击左侧的详情查看档案，勾选决定是否登场。")
-                            color: AppTheme.dim
-                            font.pixelSize: 11
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeBodySmall
                             wrapMode: Text.Wrap
                         }
                         Text {
                             visible: root.dialog.previewKind === "profile"
                             Layout.fillWidth: true
                             text: root.dialog.profileText || qsTr("暂无详细资料")
-                            color: AppTheme.muted
-                            font.pixelSize: 12
+                            color: AppTheme.textSecondary
+                            font.pixelSize: AppTheme.fontSizeBody
                             lineHeight: 1.65
                             wrapMode: Text.Wrap
                         }
                         ColumnLayout {
                             visible: root.dialog.previewKind === "npc" || root.dialog.previewKind === "new"
                             Layout.fillWidth: true
-                            spacing: 9
+                            spacing: AppTheme.spacingSm
                             QQC.TextField {
                                 id: npcName
                                 objectName: "npcName"
@@ -427,10 +427,10 @@ DK.Popup {
                                 Layout.preferredHeight: 38
                                 text: root.dialog.preview ? root.dialog.preview.title || "" : ""
                                 placeholderText: qsTr("姓名（必填）")
-                                color: AppTheme.text
-                                placeholderTextColor: AppTheme.dim
+                                color: AppTheme.textPrimary
+                                placeholderTextColor: AppTheme.textTertiary
                                 onTextEdited: root.setCastNpcField("title", text)
-                                background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcName.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
+                                background: Rectangle { radius: AppTheme.controlRadius; color: AppTheme.surfaceContainer; border.color: npcName.activeFocus ? AppTheme.accent : AppTheme.outline }
                             }
                             QQC.TextField {
                                 id: npcRole
@@ -438,10 +438,10 @@ DK.Popup {
                                 Layout.preferredHeight: 38
                                 text: root.dialog.preview ? root.dialog.preview.role || "" : ""
                                 placeholderText: qsTr("身份 / 角色")
-                                color: AppTheme.text
-                                placeholderTextColor: AppTheme.dim
+                                color: AppTheme.textPrimary
+                                placeholderTextColor: AppTheme.textTertiary
                                 onTextEdited: root.setCastNpcField("role", text)
-                                background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcRole.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
+                                background: Rectangle { radius: AppTheme.controlRadius; color: AppTheme.surfaceContainer; border.color: npcRole.activeFocus ? AppTheme.accent : AppTheme.outline }
                             }
                             DK.TextArea {
                                 id: npcIntro
@@ -449,11 +449,11 @@ DK.Popup {
                                 Layout.preferredHeight: 92
                                 text: root.dialog.preview ? root.dialog.preview.intro || "" : ""
                                 placeholderText: qsTr("简单介绍、动机与故事作用")
-                                color: AppTheme.text
-                                placeholderTextColor: AppTheme.dim
+                                color: AppTheme.textPrimary
+                                placeholderTextColor: AppTheme.textTertiary
                                 wrapMode: TextEdit.Wrap
                                 onTextChanged: if (activeFocus) root.setCastNpcField("intro", text)
-                                background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcIntro.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
+                                background: Rectangle { radius: AppTheme.controlRadius; color: AppTheme.surfaceContainer; border.color: npcIntro.activeFocus ? AppTheme.accent : AppTheme.outline }
                             }
                             DK.TextArea {
                                 id: npcAppearance
@@ -461,15 +461,15 @@ DK.Popup {
                                 Layout.preferredHeight: 92
                                 text: root.dialog.preview ? root.dialog.preview.appearance || "" : ""
                                 placeholderText: qsTr("外貌与可辨识特征")
-                                color: AppTheme.text
-                                placeholderTextColor: AppTheme.dim
+                                color: AppTheme.textPrimary
+                                placeholderTextColor: AppTheme.textTertiary
                                 wrapMode: TextEdit.Wrap
                                 onTextChanged: if (activeFocus) root.setCastNpcField("appearance", text)
-                                background: Rectangle { radius: 7; color: AppTheme.inputBackground; border.color: npcAppearance.activeFocus ? AppTheme.blue : AppTheme.borderStrong }
+                                background: Rectangle { radius: AppTheme.controlRadius; color: AppTheme.surfaceContainer; border.color: npcAppearance.activeFocus ? AppTheme.accent : AppTheme.outline }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 7
+                                spacing: AppTheme.spacingSm
                                 CompactButton {
                                     visible: root.dialog.previewKind === "new"
                                     objectName: "addNpcDraft"
@@ -495,17 +495,17 @@ DK.Popup {
             }
         }
 
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 62
-            Layout.leftMargin: 16
-            Layout.rightMargin: 16
+            Layout.leftMargin: AppTheme.spacingLg
+            Layout.rightMargin: AppTheme.spacingLg
             Text {
                 Layout.fillWidth: true
                 text: qsTr("人物卡与临时角色均可跨章选用")
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
                 elide: Text.ElideRight
             }
             CompactButton { text: qsTr("取消"); onClicked: root.close() }

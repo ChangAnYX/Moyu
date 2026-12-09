@@ -37,9 +37,9 @@ RowLayout {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 10
-            spacing: 8
+            spacing: AppTheme.spacingSm
             RowLayout {
-                Text { text: qsTr("世界设定索引"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
+                Text { text: qsTr("世界设定索引"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle4; font.bold: true }
                 Item { Layout.fillWidth: true }
                 DK.Button {
                     Layout.preferredHeight: 30
@@ -56,7 +56,7 @@ RowLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 39
                 placeholderText: qsTr("搜索设定名称")
-                font.pixelSize: 11
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 onTextChanged: root.loreSearchText = text
             }
             Flow {
@@ -75,15 +75,15 @@ RowLayout {
                         onClicked: root.worldFilter = modelData
                         contentItem: Text {
                             text: filterButton.text
-                            color: root.worldFilter === filterButton.modelData ? "#9dccff" : AppTheme.muted
-                            font.pixelSize: 10
+                            color: root.worldFilter === filterButton.modelData ? AppTheme.accent : AppTheme.textSecondary
+                            font.pixelSize: AppTheme.fontSizeCaption
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
-                            radius: 12
-                            color: root.worldFilter === filterButton.modelData ? AppTheme.blueWash : AppTheme.panelHover
-                            border.color: root.worldFilter === filterButton.modelData ? "#4b6f93" : AppTheme.borderStrong
+                            radius: AppTheme.overlayRadius
+                            color: root.worldFilter === filterButton.modelData ? AppTheme.accentContainer : AppTheme.surfaceContainerHigh
+                            border.color: root.worldFilter === filterButton.modelData ? AppTheme.accent : AppTheme.outline
                         }
                     }
                 }
@@ -105,10 +105,10 @@ RowLayout {
                     required property var record
                     width: worldList.width
                     height: 58
-                    radius: 9
-                    color: root.selectedLoreId === itemId ? AppTheme.selection
-                           : rowMouse.containsMouse ? AppTheme.panelHover : "transparent"
-                    border.color: root.selectedLoreId === itemId ? AppTheme.selectionBorder : "transparent"
+                    radius: AppTheme.overlayRadius
+                    color: root.selectedLoreId === itemId ? AppTheme.accentContainer
+                           : rowMouse.containsMouse ? AppTheme.surfaceContainerHigh : "transparent"
+                    border.color: root.selectedLoreId === itemId ? AppTheme.accent : "transparent"
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 9
@@ -117,13 +117,13 @@ RowLayout {
                         Rectangle {
                             Layout.preferredWidth: 31
                             Layout.preferredHeight: 31
-                            radius: 9
-                            color: "#33445a"
+                            radius: AppTheme.overlayRadius
+                            color: AppTheme.accentContainer
                             DK.Icon {
                                 anchors.centerIn: parent
                                 name: "globe"
-                                color: AppTheme.blue
-                                size: 15
+                                color: AppTheme.accent
+                                size: AppTheme.iconSizeSm
                             }
                         }
                         ColumnLayout {
@@ -132,13 +132,13 @@ RowLayout {
                             Text {
                                 Layout.fillWidth: true
                                 text: worldRow.title
-                                color: AppTheme.text; font.pixelSize: 11; font.bold: true
+                                color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true
                                 elide: Text.ElideRight
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: worldRow.subtitle + " · " + root.pageModel.storyEvents("lore", worldRow.itemId).length + " 次已确认变化"
-                                color: AppTheme.dim; font.pixelSize: 9
+                                color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeMicro
                                 elide: Text.ElideRight
                             }
                         }
@@ -162,10 +162,10 @@ RowLayout {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 13
-            spacing: 0
+            spacing: AppTheme.spacingNone
             DK.ScrollCollapsibleHeader {
                 compactTitle: root.selectedLore.title || "选择设定"
-                compactTitleColor: AppTheme.text
+                compactTitleColor: AppTheme.textPrimary
                 scrollTarget: root.viewIndex === SettingsLorePane.Progression
                     ? progressionPane.scrollFlickable : initialScroll.contentItem
                 RowLayout {
@@ -177,16 +177,16 @@ RowLayout {
                         spacing: 3
                         Text {
                             text: qsTr("WORLD / ") + (root.selectedLore.subtitle || "设定").toUpperCase()
-                            color: AppTheme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1
+                            color: AppTheme.accent; font.pixelSize: AppTheme.fontSizeCaption; font.bold: true; font.letterSpacing: 1
                         }
                         Text {
                             text: root.selectedLore.title || "选择设定"
-                            color: AppTheme.text; font.pixelSize: 18; font.bold: true
+                            color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle2; font.bold: true
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsTr("起点资料与已确认变化分开保存；进程按故事位置解析。")
-                            color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                            color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                         }
                     }
                     CompactButton {
@@ -200,7 +200,7 @@ RowLayout {
                         Layout.alignment: Qt.AlignRight
                     }
                 }
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40515a" }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                 DK.UnderlineTabBar {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 45
@@ -238,8 +238,8 @@ RowLayout {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: baselineNote.implicitHeight + 18
-                            color: "#293b3b"
-                            Rectangle { width: 2; height: parent.height; color: "#81afa0" }
+                            color: AppTheme.dataTealContainer
+                            Rectangle { width: 2; height: parent.height; color: AppTheme.success }
                             Text {
                                 id: baselineNote
                                 anchors.left: parent.left
@@ -247,7 +247,7 @@ RowLayout {
                                 anchors.top: parent.top
                                 anchors.margins: 9
                                 text: qsTr("故事起点　这里保留最初设定；故事中的变化请在章节大纲确认，不覆盖起点。")
-                                color: "#bcd3c9"; font.pixelSize: 10; wrapMode: Text.Wrap
+                                color: AppTheme.dataGreen; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                             }
                         }
                         GridLayout {

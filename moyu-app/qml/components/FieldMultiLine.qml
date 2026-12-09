@@ -6,43 +6,52 @@ import DesignKit as DK
 Item {
     id: root
     Layout.alignment: Qt.AlignTop
-    implicitWidth: 0
+    implicitWidth: AppTheme.spacingNone
     property string label: ""
     property string value: ""
     property alias currentText: input.text
     property string placeholder: ""
     property bool dense: false
     property int minimumMultilineHeight: 72
-    property int maximumMultilineHeight: 480
-    property int fieldHeight: 92
+    property int maximumMultilineHeight: 425
+    property int fieldHeight: 80
+    property bool synchronizingValue: false
     signal edited(string text)
+    function synchronizeValue() {
+        if (input.text === value) return
+        synchronizingValue = true
+        input.text = value
+        synchronizingValue = false
+    }
+    onValueChanged: synchronizeValue()
+    Component.onCompleted: synchronizeValue()
 
-    implicitHeight: labelText.implicitHeight + (dense ? 6 : AppTheme.controlSpacing) + fieldHeight
+    implicitHeight: labelText.implicitHeight + AppTheme.spacingSm + fieldHeight
 
     Text {
         id: labelText
         anchors.top: parent.top
         text: root.label
-        color: AppTheme.muted
-        font.pixelSize: AppTheme.scaledFont(root.dense ? 11 : 12)
+        color: AppTheme.textSecondary
+        font.pixelSize: root.dense ? AppTheme.fontSizeBodySmall : AppTheme.fontSizeBody
         font.weight: Font.DemiBold
     }
 
     Rectangle {
         id: fieldSurface
         anchors.top: labelText.bottom
-        anchors.topMargin: root.dense ? 6 : AppTheme.controlSpacing
+        anchors.topMargin: AppTheme.spacingSm
         width: root.width
         height: root.fieldHeight
         radius: AppTheme.controlRadius
-        color: AppTheme.inputBackground
-        border.width: input.activeFocus ? 1.5 : 1
-        border.color: input.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+        color: AppTheme.surfaceContainer
+        border.width: input.activeFocus  ? AppTheme.focusBorderWidth : AppTheme.controlBorderWidth
+        border.color: input.activeFocus ? AppTheme.accent : AppTheme.outline
 
         Flickable {
             id: textScroll
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: AppTheme.spacingXs
             clip: true
             contentWidth: width
             contentHeight: input.implicitHeight
@@ -68,22 +77,21 @@ Item {
                 minimumResizeHeight: root.minimumMultilineHeight
                 maximumResizeHeight: root.maximumMultilineHeight
                 onResizeRequested: height => root.fieldHeight = height
-                width: textScroll.width - verticalScrollBar.width - 4
+                width: textScroll.width - verticalScrollBar.width - AppTheme.spacingXs
                 implicitHeight: Math.max(textScroll.height,
                                          contentHeight + topPadding + bottomPadding)
-                text: root.value
                 placeholderText: root.placeholder
-                color: AppTheme.text
-                placeholderTextColor: AppTheme.dim
-                font.pixelSize: AppTheme.scaledFont(root.dense ? 11 : 13)
+                color: AppTheme.textPrimary
+                placeholderTextColor: AppTheme.textTertiary
+                font.pixelSize: root.dense ? AppTheme.fontSizeBodySmall : AppTheme.fontSizeTitle4
                 wrapMode: TextEdit.Wrap
                 verticalAlignment: TextEdit.AlignTop
                 selectByMouse: true
                 persistentSelection: true
-                leftPadding: root.dense ? 9 : AppTheme.controlSpacing
-                rightPadding: root.dense ? 9 : AppTheme.controlSpacing
-                topPadding: root.dense ? 8 : AppTheme.controlSpacing
-                bottomPadding: root.dense ? 8 : AppTheme.controlSpacing
+                leftPadding: AppTheme.spacingSm
+                rightPadding: AppTheme.spacingSm
+                topPadding: AppTheme.spacingSm
+                bottomPadding: AppTheme.spacingSm
                 background: Item {
                     Text {
                         anchors.fill: parent
@@ -91,12 +99,12 @@ Item {
                         anchors.rightMargin: input.rightPadding
                         anchors.topMargin: input.topPadding
                         text: input.placeholderText
-                        color: AppTheme.dim
+                        color: AppTheme.textTertiary
                         font: input.font
                         visible: input.length === 0
                     }
                 }
-                onTextChanged: if (activeFocus)
+                onTextChanged: if (activeFocus && !root.synchronizingValue)
                     root.edited(text)
             }
         }

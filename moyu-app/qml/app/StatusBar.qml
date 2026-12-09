@@ -10,7 +10,7 @@ Rectangle {
     required property var catalog
     objectName: "statusBar"
     implicitHeight: 30
-    color: AppTheme.topbar
+    color: AppTheme.surfaceContainerLowest
     property int unreadCount: 0
     readonly property int messageCount: notifications.count
 
@@ -29,19 +29,19 @@ Rectangle {
         id: action
         implicitWidth: 30
         implicitHeight: 29
-        iconSize: 15
+        iconSize: AppTheme.iconSizeSm
         background: Rectangle {
-            radius: 0
-            color: action.down || action.hovered ? AppTheme.panelHover
-                 : action.selected ? AppTheme.blueWash : "transparent"
+            radius: AppTheme.radiusNone
+            color: action.down || action.hovered ? AppTheme.surfaceContainerHighest
+                 : action.selected ? AppTheme.accentContainer : AppTheme.transparent
         }
     }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 0
-        anchors.rightMargin: 0
-        spacing: 3
+        anchors.leftMargin: AppTheme.spacingNone
+        anchors.rightMargin: AppTheme.spacingNone
+        spacing: AppTheme.spacingXs
 
         StatusAction {
             objectName: "statusToggleRail"
@@ -52,10 +52,10 @@ Rectangle {
         }
         Text {
             Layout.fillWidth: true
-            Layout.minimumWidth: 0
+            Layout.minimumWidth: AppTheme.spacingNone
             text: root.catalog.projectTitle + "  ·  " + UiState.moduleTitle
-            color: AppTheme.muted
-            font.pixelSize: 11
+            color: AppTheme.textSecondary
+            font.pixelSize: AppTheme.fontSizeBodySmall
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
         }
@@ -76,13 +76,13 @@ Rectangle {
 
             Rectangle {
                 anchors.right: parent.right
-                anchors.rightMargin: 3
+                anchors.rightMargin: AppTheme.spacingXs
                 anchors.top: parent.top
-                anchors.topMargin: 3
-                width: 6
-                height: 6
-                radius: 3
-                color: AppTheme.mint
+                anchors.topMargin: AppTheme.spacingXs
+                width: AppTheme.spacingXs
+                height: AppTheme.spacingXs
+                radius: AppTheme.radiusSm
+                color: AppTheme.success
                 visible: root.unreadCount > 0
             }
         }
@@ -99,37 +99,37 @@ Rectangle {
         id: messagesPopup
         objectName: "statusMessagesPopup"
         parent: root
-        x: Math.max(8, root.width - width - 8)
-        y: -height - 6
-        width: Math.min(360, root.width - 16)
+        x: Math.max(AppTheme.spacingSm, root.width - width - AppTheme.spacingSm)
+        y: -height - AppTheme.spacingSm
+        width: Math.min(360, root.width - AppTheme.spacingLg)
         height: Math.min(340, root.Window.window ? root.Window.window.height - 100 : 340)
-        padding: 0
+        padding: AppTheme.spacingNone
         closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
         onOpened: root.unreadCount = 0
         background: Rectangle {
-            color: AppTheme.panelRaised
-            border.color: AppTheme.borderStrong
-            radius: 6
+            color: AppTheme.surfaceContainerHigh
+            border.color: AppTheme.outline
+            radius: AppTheme.controlRadius
         }
 
         contentItem: ColumnLayout {
-            spacing: 0
+            spacing: AppTheme.spacingNone
             RowLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 43
-                Layout.leftMargin: 12
-                Layout.rightMargin: 5
-                spacing: 4
+                Layout.leftMargin: AppTheme.spacingMd
+                Layout.rightMargin: AppTheme.spacingSm
+                spacing: AppTheme.spacingXs
                 Text {
                     text: qsTr("消息")
-                    color: AppTheme.text
-                    font.pixelSize: 13
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeTitle4
                     font.bold: true
                 }
                 Text {
                     text: root.messageCount > 0 ? String(root.messageCount) : ""
-                    color: AppTheme.dim
-                    font.pixelSize: 11
+                    color: AppTheme.textTertiary
+                    font.pixelSize: AppTheme.fontSizeBodySmall
                 }
                 Item { Layout.fillWidth: true }
                 StatusAction {
@@ -150,8 +150,8 @@ Rectangle {
             }
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: AppTheme.border
+                Layout.preferredHeight: AppTheme.dividerWidth
+                color: AppTheme.outlineVariant
             }
             Item {
                 Layout.fillWidth: true
@@ -172,12 +172,12 @@ Rectangle {
                             id: messageText
                             anchors.left: parent.left
                             anchors.right: timeLabel.left
-                            anchors.leftMargin: 13
-                            anchors.rightMargin: 9
+                            anchors.leftMargin: AppTheme.spacingMd
+                            anchors.rightMargin: AppTheme.spacingSm
                             anchors.verticalCenter: parent.verticalCenter
                             text: body
-                            color: AppTheme.text
-                            font.pixelSize: 11
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeBodySmall
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
                             elide: Text.ElideRight
@@ -185,19 +185,19 @@ Rectangle {
                         Text {
                             id: timeLabel
                             anchors.right: parent.right
-                            anchors.rightMargin: 13
+                            anchors.rightMargin: AppTheme.spacingMd
                             anchors.top: parent.top
-                            anchors.topMargin: 18
+                            anchors.topMargin: AppTheme.spacingLg
                             text: time
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                         Rectangle {
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: 1
-                            color: AppTheme.border
+                            height: AppTheme.dividerWidth
+                            color: AppTheme.outlineVariant
                         }
                     }
                     QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
@@ -207,8 +207,8 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: root.messageCount === 0
                     text: qsTr("暂无消息")
-                    color: AppTheme.muted
-                    font.pixelSize: 12
+                    color: AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeBody
                 }
             }
         }

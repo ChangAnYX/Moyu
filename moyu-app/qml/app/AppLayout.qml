@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import MoyuApp
 import DesignKit as DK
+
 Item {
     id: root
     objectName: "appLayout"
@@ -31,7 +32,8 @@ Item {
     readonly property real maxDockWidth: Math.max(260, Math.min(700, width - sidebarWidth - 500))
     property bool resizingAi: false
     property real dockWidth: UiState.aiVisible
-                             ? Math.min(Math.max(260, preferredDockWidth), maxDockWidth) : 0
+                             ? Math.min(Math.max(260, preferredDockWidth), maxDockWidth)
+                             : AppTheme.spacingNone
     property int shownPage: UiState.projectModule
     readonly property string shownModule: moduleName(shownPage)
     property string pendingCharacterProgressionId: ""
@@ -42,10 +44,10 @@ Item {
     property string settingsCacheProjectId: ""
     property bool settingsCacheResetPending: false
     onShownPageChanged: if (shownPage === UiState.projectModule) scheduleSettingsPrewarm()
-    Behavior on sidebarWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on sidebarWidth { NumberAnimation { duration: AppTheme.motionSlow; easing.type: Easing.OutCubic } }
     Behavior on dockWidth {
         enabled: !root.resizingAi
-        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: AppTheme.motionSlow; easing.type: Easing.OutCubic }
     }
 
     function moduleName(page: int): string {
@@ -70,8 +72,7 @@ Item {
             return;
         }
         if (switchingProject) {
-            if (chapterLoader.item && chapterLoader.item.flushPendingEdits
-                    && !chapterLoader.item.flushPendingEdits()) return;
+            if (!flushPendingEdits()) return;
             try {
                 ProjectAPI.markOpened(id)
             } catch (error) {
@@ -90,6 +91,8 @@ Item {
     }
 
     function flushPendingEdits(): bool {
+        if (settingsLoader.item && settingsLoader.item.flushPendingStoryEdits
+                && !settingsLoader.item.flushPendingStoryEdits()) return false
         return !chapterLoader.item || !chapterLoader.item.flushPendingEdits
                || chapterLoader.item.flushPendingEdits()
     }
@@ -178,10 +181,8 @@ Item {
             loader.active = false;
         for (const host of [settingsHost, outlineHost, chapterHost, reviewHost, ideasHost]) {
             host.visible = false;
-            host.z = 0;
         }
         projectHost.visible = true;
-        projectHost.z = 1;
         shownPage = UiState.projectModule;
     }
 
@@ -206,6 +207,8 @@ Item {
                 || requestedPage === UiState.settingModule
                 || stagedPage === UiState.settingModule)
             return
+        if (settingsLoader.item && settingsLoader.item.flushPendingStoryEdits
+                && !settingsLoader.item.flushPendingStoryEdits()) return
         settingsLoader.active = false
         settingsCacheResetPending = false
         scheduleSettingsPrewarm()
@@ -260,9 +263,7 @@ Item {
             return;
         // Render the new page behind the current opaque page before revealing it.
         const incoming = hostFor(page);
-        incoming.z = 0;
         incoming.visible = true;
-        hostFor(shownPage).z = 1;
         stagedPage = page;
         stagedFrames = 0;
         pageReveal.start();
@@ -275,8 +276,6 @@ Item {
         const outgoing = hostFor(shownPage);
         const incoming = hostFor(stagedPage);
         outgoing.visible = false;
-        outgoing.z = 0;
-        incoming.z = 1;
         incoming.forceActiveFocus();
         shownPage = stagedPage;
         requestedPage = -1;
@@ -345,7 +344,7 @@ Item {
     Timer {
         id: pagePrewarmTimer
         // Incubate one page at a time while navigation is idle.
-        interval: 180
+        interval: AppTheme.motionNormal
         repeat: true
         running: false
         onTriggered: {
@@ -410,7 +409,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        spacing: AppTheme.spacingNone
         TitleBar {
             catalog: root.catalog
             Layout.fillWidth: true
@@ -439,7 +438,7 @@ Item {
             visible: root.inProject
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 0
+            spacing: AppTheme.spacingNone
             LeftSideBar {
                 catalog: root.catalog
                 activeIndex: UiState.moduleIndex
@@ -449,7 +448,7 @@ Item {
                 Layout.maximumWidth: 218
                 Layout.fillHeight: true
                 onModuleSelected: module => UiState.module = module
-                border.width:0
+                border.width:AppTheme.spacingNone
             }
             Item {
                 Layout.fillWidth: true
@@ -458,8 +457,7 @@ Item {
                 Rectangle {
                     id: projectHost
                     anchors.fill: parent
-                    color: AppTheme.background
-                    z: 1
+                    color: AppTheme.surface
                     visible: true
                     Loader {
                         id: projectLoader
@@ -478,7 +476,7 @@ Item {
                 Rectangle {
                     id: settingsHost
                     anchors.fill: parent
-                    color: AppTheme.background
+                    color: AppTheme.surface
                     visible: false
                     Loader {
                         id: settingsLoader
@@ -500,7 +498,7 @@ Item {
                 Rectangle {
                     id: outlineHost
                     anchors.fill: parent
-                    color: AppTheme.background
+                    color: AppTheme.surface
                     visible: false
                     Loader {
                         id: outlineLoader
@@ -519,7 +517,7 @@ Item {
                 Rectangle {
                     id: chapterHost
                     anchors.fill: parent
-                    color: AppTheme.background
+                    color: AppTheme.surface
                     visible: false
                     Loader {
                         id: chapterLoader
@@ -535,7 +533,7 @@ Item {
                 Rectangle {
                     id: reviewHost
                     anchors.fill: parent
-                    color: AppTheme.background
+                    color: AppTheme.surface
                     visible: false
                     Loader {
                         id: reviewLoader
@@ -551,7 +549,7 @@ Item {
                 Rectangle {
                     id: ideasHost
                     anchors.fill: parent
-                    color: AppTheme.background
+                    color: AppTheme.surface
                     visible: false
                     Loader {
                         id: ideasLoader
@@ -568,13 +566,13 @@ Item {
                     anchors.centerIn: parent
                     visible: projectLoader.status !== Loader.Ready
                     text: qsTr("正在打开…")
-                    color: AppTheme.dim
-                    font.pixelSize: 12
+                    color: AppTheme.textTertiary
+                    font.pixelSize: AppTheme.fontSizeBody
                 }
             }
             Item {
                 Layout.preferredWidth: root.dockWidth
-                Layout.minimumWidth: 0
+                Layout.minimumWidth: AppTheme.spacingNone
                 Layout.maximumWidth: 700
                 Layout.fillHeight: true
                 visible: root.dockWidth > 0
@@ -591,18 +589,16 @@ Item {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: 10
-                    z: 2
-
+                    width: AppTheme.spacingSm
                     Rectangle {
                         anchors.left: parent.left
-                        anchors.leftMargin: 3
+                        anchors.leftMargin: AppTheme.spacingXs
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 3
+                        width: AppTheme.spacingXs
                         height: 48
-                        radius: 1
+                        radius: AppTheme.radiusXs
                         color: resizeArea.containsMouse || resizeArea.pressed
-                               ? AppTheme.blue : AppTheme.borderStrong
+                               ? AppTheme.accent : AppTheme.outline
                     }
                     MouseArea {
                         id: resizeArea

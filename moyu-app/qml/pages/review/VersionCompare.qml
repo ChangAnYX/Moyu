@@ -9,21 +9,21 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 8
+        spacing: AppTheme.spacingSm
 
         RowLayout {
             Layout.fillWidth: true
             Text {
                 text: qsTr("版本差异")
-                color: AppTheme.muted
-                font.pixelSize: 11
+                color: AppTheme.textSecondary
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 font.bold: true
             }
             Item { Layout.fillWidth: true }
             Text {
                 text: root.reviewState.comparisonMessage
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
                 elide: Text.ElideRight
                 Layout.maximumWidth: 280
             }
@@ -38,7 +38,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: AppTheme.spacingSm
             DK.ComboBox {
                 id: leftVersion
                 objectName: "leftVersionPicker"
@@ -54,8 +54,8 @@ Item {
             }
             Text {
                 text: qsTr("对比")
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
             }
             DK.ComboBox {
                 id: rightVersion
@@ -77,15 +77,15 @@ Item {
             Layout.fillWidth: true
             Text {
                 text: root.reviewState.versionById(root.reviewState.comparisonLeftId).title || "左侧"
-                color: AppTheme.muted
-                font.pixelSize: 10
+                color: AppTheme.textSecondary
+                font.pixelSize: AppTheme.fontSizeCaption
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
             Text {
                 text: root.reviewState.versionById(root.reviewState.comparisonRightId).title || "右侧"
-                color: AppTheme.muted
-                font.pixelSize: 10
+                color: AppTheme.textSecondary
+                font.pixelSize: AppTheme.fontSizeCaption
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
@@ -103,15 +103,15 @@ Item {
             visible: !root.reviewState.comparisonReady
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: AppTheme.inputBackground
-            radius: 8
-            border.color: AppTheme.border
+            color: AppTheme.surfaceContainer
+            radius: AppTheme.panelRadius
+            border.color: AppTheme.outlineVariant
             Text {
                 anchors.centerIn: parent
                 width: parent.width - 20
                 text: root.reviewState.comparisonMessage
-                color: AppTheme.dim
-                font.pixelSize: 11
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
             }

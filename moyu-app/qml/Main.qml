@@ -11,10 +11,13 @@ QQC.ApplicationWindow {
     visible: false
     title: appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
            : appLayout.welcomeVisible ? qsTr("墨语") : projectCatalog.projectTitle
-    color: AppTheme.background
+    color: AppTheme.surface
     property bool startupWelcome: true
     property bool settingsPrewarmEnabled: true
     Component.onCompleted: AppTheme.apply()
+    onClosing: event => {
+        if (!appLayout.flushPendingEdits()) event.accepted = false
+    }
 
     ProjectCatalog { id: projectCatalog }
 
@@ -107,30 +110,28 @@ QQC.ApplicationWindow {
         id: toast
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 24
-        z: 100
+        anchors.bottomMargin: AppTheme.spacingXl
     }
     Rectangle {
         objectName: "fpsIndicator"
         visible: appLayout.inProject
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: 12
-        anchors.bottomMargin: 39
+        anchors.rightMargin: AppTheme.spacingMd
+        anchors.bottomMargin: AppTheme.spacingXl + AppTheme.spacingLg
         width: 72
-        height: 22
-        radius: 5
-        color: AppTheme.topbar
-        border.color: AppTheme.borderStrong
-        z: 1
+        height: AppTheme.iconSizeMd
+        radius: AppTheme.radiusSm
+        color: AppTheme.surfaceContainerLowest
+        border.color: AppTheme.outline
 
         Text {
             objectName: "fpsLabel"
             anchors.centerIn: parent
             text: "FPS " + FpsMonitor.fps
-            color: AppTheme.mint
+            color: AppTheme.success
             font.family: "Consolas"
-            font.pixelSize: 10
+            font.pixelSize: AppTheme.fontSizeCaption
             font.bold: true
         }
     }

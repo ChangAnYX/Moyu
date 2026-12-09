@@ -7,7 +7,7 @@ import "../../api/Utils.js" as ApiUtils
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
-    modelessScrimColor: AppTheme.scrimModeless
+    modelessScrimColor: AppTheme.scrimSoft
     id: root
     required property var catalog
     property var chapter: ({})
@@ -19,13 +19,13 @@ DK.Popup {
     parent: QQC.Overlay.overlay
     x: 0
     y: 0
-    width: parent ? parent.width : 0
-    height: parent ? parent.height : 0
+    width: parent ? parent.width : AppTheme.spacingNone
+    height: parent ? parent.height : AppTheme.spacingNone
     modal: true
     focus: true
-    padding: 0
+    padding: AppTheme.spacingNone
     closePolicy: QQC.Popup.CloseOnEscape
-    background: Rectangle { color: AppTheme.background }
+    background: Rectangle { color: AppTheme.surface }
 
     function openFor(): void {
         readingFontSize = 18;
@@ -89,17 +89,17 @@ DK.Popup {
     }
 
     contentItem: ColumnLayout {
-        spacing: 0
+        spacing: AppTheme.spacingNone
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 64
-            Layout.leftMargin: 24
-            Layout.rightMargin: 24
-            spacing: 10
+            Layout.leftMargin: AppTheme.spacingXl
+            Layout.rightMargin: AppTheme.spacingXl
+            spacing: AppTheme.spacingSm
             Text {
                 text: root.catalog.projectTitle + " · 沉浸阅读"
-                color: AppTheme.text
-                font.pixelSize: 14
+                color: AppTheme.textPrimary
+                font.pixelSize: AppTheme.fontSizeTitle3
                 font.bold: true
                 Layout.fillWidth: true
             }
@@ -107,11 +107,11 @@ DK.Popup {
             CompactButton { text: qsTr("A+"); onClicked: root.readingFontSize = Math.min(28, root.readingFontSize + 1) }
             CompactButton { text: qsTr("退出阅读"); onClicked: root.close() }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
         RowLayout {
             visible: root.loadError !== ""
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.dangerText; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { text: qsTr("重试"); onClicked: root.reload() }
         }
         DK.ScrollView {
@@ -123,13 +123,13 @@ DK.Popup {
             ColumnLayout {
                 width: Math.min(850, Math.max(0, readingScroll.availableWidth - 80))
                 x: Math.max(30, (readingScroll.availableWidth - width) / 2)
-                spacing: 26
+                spacing: AppTheme.spacingXl
                 Text {
                     Layout.fillWidth: true
-                    Layout.topMargin: 54
+                    Layout.topMargin: AppTheme.spacingXl + AppTheme.spacingXl
                     text: qsTr("第 ") + (root.chapter.number || "—") + " 章 · " + (root.chapter.title || "未命名")
-                    color: AppTheme.text
-                    font.pixelSize: 28
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeHeadline
                     font.bold: true
                     wrapMode: Text.Wrap
                 }
@@ -137,22 +137,22 @@ DK.Popup {
                     Layout.fillWidth: true
                     text: root.chapter.body || "（待写）"
                     textFormat: Text.PlainText
-                    color: AppTheme.text
+                    color: AppTheme.textPrimary
                     font.pixelSize: root.readingFontSize
                     lineHeight: 1.7
                     wrapMode: Text.Wrap
                 }
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 64
-            Layout.leftMargin: 24
-            Layout.rightMargin: 24
+            Layout.leftMargin: AppTheme.spacingXl
+            Layout.rightMargin: AppTheme.spacingXl
             CompactButton { iconName: "chevronLeft"; text: qsTr("上一章"); onClicked: root.stepReader(-1) }
             Item { Layout.fillWidth: true }
-            Text { text: String(root.readingFontSize) + " px"; color: AppTheme.dim; font.pixelSize: 11 }
+            Text { text: String(root.readingFontSize) + " px"; color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeBodySmall }
             Item { Layout.fillWidth: true }
             CompactButton { iconName: "chevronRight"; iconOnRight: true; text: qsTr("下一章"); onClicked: root.stepReader(1) }
         }

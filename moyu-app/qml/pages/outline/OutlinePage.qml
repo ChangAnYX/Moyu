@@ -413,8 +413,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.pageMargin
-        spacing: AppTheme.pageSpacing
+        anchors.margins: AppTheme.spacingLg
+        spacing: AppTheme.spacingMd
 
         PageHeader {
             Layout.alignment: Qt.AlignTop
@@ -438,7 +438,7 @@ Item {
             visible: root.loadError !== "" || root.saveError !== ""
             Layout.fillWidth: true
             Text { Layout.fillWidth: true; text: root.saveError || root.loadError;
-                color: AppTheme.dangerText; wrapMode: Text.Wrap }
+                color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { visible: root.loadError !== ""; text: qsTr("重试"); onClicked: root.reload() }
         }
 

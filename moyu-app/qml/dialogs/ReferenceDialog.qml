@@ -8,7 +8,7 @@ import "../api/Utils.js" as ApiUtils
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
-    modelessScrimColor: AppTheme.scrimModeless
+    modelessScrimColor: AppTheme.scrimSoft
     id: root
     objectName: "referenceDialog"
     property Item returnFocusItem
@@ -184,7 +184,7 @@ DK.Popup {
     y: parent ? Math.round((parent.height - height) / 2) : 0
     modal: true
     focus: true
-    padding: 0
+    padding: AppTheme.spacingNone
     closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
     onOpened: referenceSearch.forceActiveFocus()
     onClosed: {
@@ -196,16 +196,16 @@ DK.Popup {
     }
 
     contentItem: ColumnLayout {
-        spacing: 0
+        spacing: AppTheme.spacingNone
         RowLayout {
             visible: root.loadError !== ""
             Layout.fillWidth: true
-            Layout.leftMargin: 16
-            Layout.rightMargin: 16
+            Layout.leftMargin: AppTheme.spacingLg
+            Layout.rightMargin: AppTheme.spacingLg
             Text {
                 Layout.fillWidth: true
                 text: root.loadError
-                color: AppTheme.dangerText
+                color: AppTheme.errorColor
                 wrapMode: Text.Wrap
             }
             CompactButton { text: qsTr("重试"); onClicked: root.openFor() }
@@ -215,33 +215,33 @@ DK.Popup {
             Layout.preferredHeight: 70
             Column {
                 anchors.left: parent.left
-                anchors.leftMargin: 16
+                anchors.leftMargin: AppTheme.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
-                spacing: 3
-                Text { text: qsTr("选择参考资料"); color: AppTheme.text; font.pixelSize: 18; font.bold: true }
-                Text { width: parent.width; text: root.dialog.objectLabel || ""; color: AppTheme.dim; font.pixelSize: 11; elide: Text.ElideRight }
+                spacing: AppTheme.spacingXs
+                Text { text: qsTr("选择参考资料"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle2; font.bold: true }
+                Text { width: parent.width; text: root.dialog.objectLabel || ""; color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeBodySmall; elide: Text.ElideRight }
             }
             CompactButton {
                 objectName: "referenceDialogClose"
                 anchors.right: parent.right
-                anchors.rightMargin: 14
+                anchors.rightMargin: AppTheme.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "cancel"
                 onClicked: root.close()
             }
         }
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
 
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: 13
-            spacing: 9
+            Layout.margins: AppTheme.spacingMd
+            spacing: AppTheme.spacingSm
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 7
+                spacing: AppTheme.spacingSm
                 DK.SearchField {
                     id: referenceSearch
                     objectName: "referenceSearch"
@@ -249,7 +249,7 @@ DK.Popup {
                     Layout.preferredHeight: 36
                     text: root.dialog.search || ""
                     placeholderText: qsTr("搜索标题或全文：人物、设定、大纲、正文…")
-                    font.pixelSize: 11
+                    font.pixelSize: AppTheme.fontSizeBodySmall
                     onTextEdited: root.setReferenceSearch(text)
                 }
                 DK.ComboBox {
@@ -278,15 +278,15 @@ DK.Popup {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 42
-                radius: 8
-                color: AppTheme.selection
-                border.color: AppTheme.borderStrong
+                radius: AppTheme.panelRadius
+                color: AppTheme.accentContainer
+                border.color: AppTheme.outline
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    spacing: 8
-                    Text { text: qsTr("固定上下文"); color: AppTheme.violet; font.pixelSize: 10 }
+                    anchors.leftMargin: AppTheme.spacingSm
+                    anchors.rightMargin: AppTheme.spacingSm
+                    spacing: AppTheme.spacingSm
+                    Text { text: qsTr("固定上下文"); color: AppTheme.secondaryAccent; font.pixelSize: AppTheme.fontSizeCaption }
                     CompactButton {
                         text: qsTr("当前对象 · 预览")
                         onClicked: root.previewReferenceChoice("fixed:object")
@@ -301,7 +301,7 @@ DK.Popup {
 
             Flow {
                 Layout.fillWidth: true
-                spacing: 5
+                spacing: AppTheme.spacingSm
                 Repeater {
                     model: root.dialog.filters || []
                     delegate: CompactButton {
@@ -318,35 +318,35 @@ DK.Popup {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
+                spacing: AppTheme.spacingMd
 
                 Rectangle {
                     Layout.preferredWidth: Math.max(300, root.width * 0.47)
                     Layout.fillHeight: true
-                    radius: 10
-                    color: AppTheme.inputBackground
-                    border.color: AppTheme.borderStrong
+                    radius: AppTheme.overlayRadius
+                    color: AppTheme.surfaceContainer
+                    border.color: AppTheme.outline
                     clip: true
                     ListView {
                         id: referenceList
                         objectName: "referenceList"
                         anchors.fill: parent
-                        anchors.margins: 7
+                        anchors.margins: AppTheme.spacingSm
                         clip: true
-                        spacing: 6
+                        spacing: AppTheme.spacingSm
                         model: root.referenceChoices()
                         delegate: Rectangle {
                             id: referenceRow
                             required property var record
                             width: referenceList.width - 14
                             height: 69
-                            radius: 7
-                            color: record.selected ? AppTheme.selection : AppTheme.panelRaised
-                            border.color: record.previewing ? AppTheme.blue : record.selected ? AppTheme.selectionBorder : AppTheme.borderStrong
+                            radius: AppTheme.controlRadius
+                            color: record.selected ? AppTheme.accentContainer : AppTheme.surfaceContainerHigh
+                            border.color: record.previewing ? AppTheme.accent : record.selected ? AppTheme.accent : AppTheme.outline
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 7
+                                anchors.margins: AppTheme.spacingSm
+                                spacing: AppTheme.spacingSm
                                 DK.CheckBox {
                                     objectName: "referenceChoice-" + referenceRow.record.id
                                     checked: referenceRow.record.selected
@@ -354,20 +354,20 @@ DK.Popup {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 4
+                                    spacing: AppTheme.spacingXs
                                     Text {
                                         Layout.fillWidth: true
                                         text: referenceRow.record.title
-                                        color: AppTheme.text
-                                        font.pixelSize: 11
+                                        color: AppTheme.textPrimary
+                                        font.pixelSize: AppTheme.fontSizeBodySmall
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: referenceRow.record.preview
-                                        color: AppTheme.dim
-                                        font.pixelSize: 10
+                                        color: AppTheme.textTertiary
+                                        font.pixelSize: AppTheme.fontSizeCaption
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -381,10 +381,10 @@ DK.Popup {
                             width: referenceList.width
                             visible: root.dialog.visibleCount === 0
                             text: qsTr("没有符合条件的资料；可更换分类、范围或搜索词。")
-                            color: AppTheme.dim
-                            font.pixelSize: 11
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeBodySmall
                             wrapMode: Text.Wrap
-                            padding: 12
+                            padding: AppTheme.spacingMd
                         }
                     }
                 }
@@ -392,23 +392,23 @@ DK.Popup {
                 Panel {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 10
-                    color: AppTheme.panelRaised
-                    border.color: AppTheme.borderStrong
+                    radius: AppTheme.overlayRadius
+                    color: AppTheme.surfaceContainerHigh
+                    border.color: AppTheme.outline
                     clip: true
                     ColumnLayout {
                         anchors.fill: parent
-                        spacing: 0
+                        spacing: AppTheme.spacingNone
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 47
-                            Layout.leftMargin: 12
-                            Layout.rightMargin: 9
+                            Layout.leftMargin: AppTheme.spacingMd
+                            Layout.rightMargin: AppTheme.spacingSm
                             Text {
                                 Layout.fillWidth: true
                                 text: root.dialog.previewTitle || "资料预览"
-                                color: AppTheme.text
-                                font.pixelSize: 12
+                                color: AppTheme.textPrimary
+                                font.pixelSize: AppTheme.fontSizeBody
                                 font.bold: true
                                 elide: Text.ElideRight
                             }
@@ -423,7 +423,7 @@ DK.Popup {
                                 onActivated: root.setReferenceBodyMode(index === 1 ? "tail" : "full")
                             }
                         }
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                         DK.ScrollView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -433,27 +433,27 @@ DK.Popup {
                                 readOnly: true
                                 selectByMouse: true
                                 wrapMode: TextEdit.Wrap
-                                color: AppTheme.muted
-                                font.pixelSize: 12
-                                leftPadding: 12
-                                rightPadding: 12
-                                topPadding: 11
-                                bottomPadding: 11
+                                color: AppTheme.textSecondary
+                                font.pixelSize: AppTheme.fontSizeBody
+                                leftPadding: AppTheme.spacingMd
+                                rightPadding: AppTheme.spacingMd
+                                topPadding: AppTheme.spacingMd
+                                bottomPadding: AppTheme.spacingMd
                                 background: null
                             }
                         }
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                         Text {
                             Layout.fillWidth: true
-                            Layout.leftMargin: 12
-                            Layout.rightMargin: 12
+                            Layout.leftMargin: AppTheme.spacingMd
+                            Layout.rightMargin: AppTheme.spacingMd
                             Layout.preferredHeight: 30
                             text: root.dialog.previewWordCount + " 字 · "
                                 + (root.dialog.previewIsBody
                                     ? (root.dialog.bodyMode === "tail" ? "引用末尾三段" : "引用正文全文")
                                     : "完整资料") + "；预览不会自动勾选。"
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
                         }
@@ -462,18 +462,18 @@ DK.Popup {
             }
         }
 
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 62
-            Layout.leftMargin: 16
-            Layout.rightMargin: 16
+            Layout.leftMargin: AppTheme.spacingLg
+            Layout.rightMargin: AppTheme.spacingLg
             Text {
                 Layout.fillWidth: true
                 text: qsTr("已选 ") + root.dialog.selectedCount + " 项 · 约 " + root.dialog.wordCount
                     + " 字（含固定上下文）· 列表 " + root.dialog.visibleCount + " 项"
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
                 elide: Text.ElideRight
             }
             CompactButton { text: qsTr("取消"); onClicked: root.close() }

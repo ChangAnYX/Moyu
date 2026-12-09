@@ -22,9 +22,9 @@ Rectangle {
         Layout.preferredWidth: 650
         Layout.alignment: Qt.AlignTop
         implicitHeight: inspectorContents.implicitHeight + 26
-        radius: 7
-        color: "#28343b"
-        border.color: "#43565b"
+        radius: AppTheme.panelRadius
+        color: AppTheme.surfaceContainer
+        border.color: AppTheme.outlineVariant
         ColumnLayout {
             id: inspectorContents
             anchors.left: parent.left
@@ -32,11 +32,11 @@ Rectangle {
             anchors.top: parent.top
             anchors.margins: 13
             spacing: 9
-            Text { text: qsTr("关系详情"); color: "#b9cecb"; font.pixelSize: 10; font.bold: true }
-            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#42545a" }
+            Text { text: qsTr("关系详情"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; font.bold: true }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
             Text {
                 text: root.selectedNode ? root.selectedNode.title : root.selectedRelation ? root.selectedRelation.label : "选择节点或连线"
-                color: AppTheme.text; font.pixelSize: 16; font.bold: true
+                color: AppTheme.textPrimary; font.pixelSize: AppTheme.scaledFont(16); font.bold: true
             }
             Text {
                 visible: !!root.selectedRelation
@@ -46,15 +46,15 @@ Rectangle {
                       + (root.selectedRelation.direction === "forward" ? " → " : " ↔ ")
                       + (root.nodes.find(node => node.type === (root.selectedRelation.toType || "character") && node.id === root.selectedRelation.to)?.title || "?")
                     : ""
-                color: AppTheme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall; wrapMode: Text.Wrap
             }
             Rectangle {
                 visible: !!root.selectedRelation
                 Layout.fillWidth: true
                 implicitHeight: currentStatus.implicitHeight + 20
-                radius: 6
-                color: "#223038"
-                border.color: "#455b61"
+                radius: AppTheme.controlRadius
+                color: AppTheme.surfaceContainer
+                border.color: AppTheme.outline
                 ColumnLayout {
                     id: currentStatus
                     anchors.left: parent.left
@@ -62,15 +62,15 @@ Rectangle {
                     anchors.top: parent.top
                     anchors.margins: 10
                     spacing: 3
-                    Text { text: qsTr("此刻状态"); color: "#a2c1c0"; font.pixelSize: 10 }
+                    Text { text: qsTr("此刻状态"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                     Text {
                         text: root.selectedState.active ? root.selectedState.state : root.selectedState.lastNode ? "已结束" : "尚未建立"
-                        color: AppTheme.text; font.pixelSize: 14; font.bold: true
+                        color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true
                     }
                     Text {
                         Layout.fillWidth: true
                         text: root.selectedState.note || "尚无关系说明"
-                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                     }
                 }
             }
@@ -94,7 +94,7 @@ Rectangle {
                 text: root.selectedNode ? (root.selectedNode.kind || "对象") + " · 此位置关联 "
                       + root.activeEdges.filter(relation => (relation.fromType + ":" + relation.from === root.selectedNodeKey)
                           || (relation.toType + ":" + relation.to === root.selectedNodeKey)).length + " 条" : ""
-                color: AppTheme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall; wrapMode: Text.Wrap
             }
             CompactButton {
                 visible: !!root.selectedNode
@@ -104,7 +104,7 @@ Rectangle {
             GridLayout {
                 visible: !!root.selectedRelation
                 Layout.fillWidth: true
-                Layout.topMargin: 8
+                Layout.topMargin: AppTheme.spacingSm
                 columns: 2
                 columnSpacing: 8
                 rowSpacing: 8

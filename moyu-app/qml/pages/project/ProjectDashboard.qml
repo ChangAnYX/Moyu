@@ -47,10 +47,10 @@ DK.ScrollView {
         return result
     }
     readonly property var measures: [
-        { label: "涉及人物", key: "changedIds", tone: "#315a70", text: qsTr("#c0eaff") },
-        { label: "关系变化", key: "relations", tone: "#2d625b", text: qsTr("#c3f1df") },
-        { label: "设定变化", key: "lore", tone: "#6b5538", text: qsTr("#ffe1aa") },
-        { label: "复合事件", key: "compound", tone: "#70505e", text: qsTr("#ffd2e1") }
+        { label: "涉及人物", key: "changedIds", tone: AppTheme.dataBlueContainer, text: AppTheme.dataBlue },
+        { label: "关系变化", key: "relations", tone: AppTheme.dataGreenContainer, text: AppTheme.dataGreen },
+        { label: "设定变化", key: "lore", tone: AppTheme.dataOrangeContainer, text: AppTheme.dataOrange },
+        { label: "复合事件", key: "compound", tone: AppTheme.dataRoseContainer, text: AppTheme.dataRose }
     ]
 
     function orderedChapters() {
@@ -127,18 +127,18 @@ DK.ScrollView {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        spacing: 14
+        spacing: AppTheme.spacingMd
 
         RowLayout {
             visible: root.loadError !== ""
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.dangerText; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { text: qsTr("重试"); onClicked: root.reload() }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 9
+            spacing: AppTheme.spacingSm
             Repeater {
                 model: [
                     { label: "人物", value: root.people.length, note: "含 " + root.board.npcCount + " 位临时角色" },
@@ -160,8 +160,7 @@ DK.ScrollView {
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 265
-            spacing: 14
+            spacing: AppTheme.spacingMd
             Panel {
                 id: chapterDensityCard
                 Layout.fillWidth: true
@@ -169,48 +168,46 @@ DK.ScrollView {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 0
+                    spacing: AppTheme.spacingNone
                     ColumnLayout {
                         Layout.fillWidth: true
-                        Layout.margins: 15
-                        spacing: 3
-                        Text { text: qsTr("章节密度"); color: AppTheme.text; font.pixelSize: AppTheme.scaledFont(14); font.bold: true }
-                        Text { text: qsTr("蓝色为登场人数，橙色为确认事件；点击进入章节大纲"); color: AppTheme.dim; font.pixelSize: AppTheme.scaledFont(10); wrapMode: Text.Wrap }
+                        Layout.margins: AppTheme.spacingLg
+                        spacing: AppTheme.spacingXs
+                        Text { text: qsTr("章节密度"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
+                        Text { text: qsTr("蓝色为登场人数，橙色为确认事件；点击进入章节大纲"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
                     }
                     DK.ScrollView {
                         scrollBarEdgeItem: chapterDensityCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.leftMargin: 15
-                        Layout.rightMargin: 15
-                        Layout.bottomMargin: 12
+                        Layout.leftMargin: AppTheme.spacingLg
+                        Layout.rightMargin: AppTheme.spacingLg
+                        Layout.bottomMargin: AppTheme.spacingMd
                         contentWidth: availableWidth
                         Column {
                             width: parent.width
-                            spacing: 3
+                            spacing: AppTheme.spacingXs
                             Repeater {
                                 model: root.chapters
                                 delegate: Rectangle {
                                     id: activityRow
                                     required property var modelData
                                     width: parent.width
-                                    height: 30
-                                    radius: 5
-                                    color: activityHover.hovered ? AppTheme.panelHover : "transparent"
+                                    radius: AppTheme.radiusSm
+                                    color: activityHover.hovered ? AppTheme.surfaceContainerHighest : AppTheme.transparent
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 5
-                                        anchors.rightMargin: 5
-                                        spacing: 8
-                                        Text { Layout.preferredWidth: 65; text: qsTr("第 ") + activityRow.modelData.number + " 章"; color: AppTheme.text; font.pixelSize: 11 }
-                                        Text { Layout.fillWidth: true; text: activityRow.modelData.title || "未命名"; color: AppTheme.text; font.pixelSize: 11; elide: Text.ElideRight }
+                                        anchors.leftMargin: AppTheme.spacingSm
+                                        anchors.rightMargin: AppTheme.spacingSm
+                                        spacing: AppTheme.spacingSm
+                                        Text { text: qsTr("第 ") + activityRow.modelData.number + " 章"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall }
+                                        Text { Layout.fillWidth: true; text: activityRow.modelData.title || "未命名"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; elide: Text.ElideRight }
                                         ColumnLayout {
-                                            Layout.preferredWidth: 80
-                                            spacing: 3
-                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.castIds.length * 12)); Layout.preferredHeight: 4; radius: 2; color: AppTheme.blue }
-                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.events.length * 12)); Layout.preferredHeight: 4; radius: 2; color: AppTheme.amber }
+                                            spacing: AppTheme.spacingXs
+                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.castIds.length * 12)); Layout.preferredHeight: AppTheme.spacingXs; radius: AppTheme.radiusXs; color: AppTheme.accent }
+                                            Rectangle { Layout.preferredWidth: Math.min(80, Math.max(4, activityRow.modelData.events.length * 12)); Layout.preferredHeight: AppTheme.spacingXs; radius: AppTheme.radiusXs; color: AppTheme.warning }
                                         }
-                                        Text { Layout.preferredWidth: 85; text: activityRow.modelData.castIds.length + " 人 · " + activityRow.modelData.events.length + " 事件"; color: AppTheme.muted; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
+                                        Text { Layout.preferredWidth: 85; text: activityRow.modelData.castIds.length + " 人 · " + activityRow.modelData.events.length + " 事件"; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; horizontalAlignment: Text.AlignRight }
                                     }
                                     HoverHandler { id: activityHover }
                                     TapHandler { onTapped: root.openChapter(activityRow.modelData.id) }
@@ -218,7 +215,7 @@ DK.ScrollView {
                             }
                         }
                     }
-                    EmptyState { visible: root.chapters.length === 0; text: qsTr("尚无章节，请先在大纲创建。"); Layout.margins: 16 }
+                    EmptyState { visible: root.chapters.length === 0; text: qsTr("尚无章节，请先在大纲创建。"); Layout.margins: AppTheme.spacingLg }
                 }
             }
             Panel {
@@ -228,12 +225,12 @@ DK.ScrollView {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 15
-                    spacing: 10
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingSm
                     ColumnLayout {
-                        spacing: 3
-                        Text { text: qsTr("故事主线"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
-                        Text { text: qsTr("来自全文大纲；下方交汇由已确认事件计算"); color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        spacing: AppTheme.spacingXs
+                        Text { text: qsTr("故事主线"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
+                        Text { text: qsTr("来自全文大纲；下方交汇由已确认事件计算"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
                     }
                     DK.ScrollView {
                         scrollBarEdgeItem: storyLineCard
@@ -243,11 +240,11 @@ DK.ScrollView {
                         Text {
                             width: parent.width
                             text: root.projectRow.master_outline || "尚未填写全文主线。"
-                            color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.Wrap
+                            color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody; lineHeight: AppTheme.lineHeightRelaxed; wrapMode: Text.Wrap
                         }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
-                    Text { text: root.board.volumeCount + " 卷 · " + root.board.changedChapters + " 章有确认变化"; color: AppTheme.muted; font.pixelSize: 11 }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
+                    Text { text: root.board.volumeCount + " 卷 · " + root.board.changedChapters + " 章有确认变化"; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                 }
             }
         }
@@ -257,17 +254,17 @@ DK.ScrollView {
             Layout.preferredHeight: root.people.length && root.chapters.length ? Math.min(550, 215 + root.people.length * 43) : 145
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 0
+                spacing: AppTheme.spacingNone
                 ColumnLayout {
-                    Layout.fillWidth: true; Layout.margins: 15; spacing: 3
-                    Text { text: qsTr("人物时间线"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
-                    Text { text: qsTr("实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"); color: AppTheme.dim; font.pixelSize: 10 }
+                    Layout.fillWidth: true; Layout.margins: AppTheme.spacingLg; spacing: AppTheme.spacingXs
+                    Text { text: qsTr("人物时间线"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
+                    Text { text: qsTr("实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption }
                 }
                 Flickable {
                     visible: root.people.length > 0 && root.chapters.length > 0
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(310, 47 + root.people.length * 43)
-                    Layout.leftMargin: 14; Layout.rightMargin: 14; Layout.bottomMargin: 12
+                    Layout.leftMargin: AppTheme.spacingMd; Layout.rightMargin: AppTheme.spacingMd; Layout.bottomMargin: AppTheme.spacingMd
                     clip: true
                     contentWidth: matrixColumn.width
                     contentHeight: matrixColumn.height
@@ -277,23 +274,23 @@ DK.ScrollView {
                     Column {
                         id: matrixColumn
                         width: Math.max(190 + root.chapters.length * 76, root.width - 45)
-                        spacing: 0
+                        spacing: AppTheme.spacingNone
                         Row {
                             height: 46
                             Rectangle {
-                                width: 190; height: 46; color: "#29323c"; border.color: "#38434e"
-                                Text { anchors.centerIn: parent; text: qsTr("人物 / 章节"); color: AppTheme.muted; font.pixelSize: 11 }
+                                width: 190; height: 46; color: AppTheme.surfaceContainerHighest; border.color: AppTheme.dataTealContainer
+                                Text { anchors.centerIn: parent; text: qsTr("人物 / 章节"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                             }
                             Repeater {
                                 model: root.chapters
                                 delegate: Rectangle {
                                     id: chapterHeading
                                     required property var modelData
-                                    width: 76; height: 46; color: "#303a45"; border.color: "#38434e"
+                                    width: 76; height: 46; color: AppTheme.outlineVariant; border.color: AppTheme.dataTealContainer
                                     Column {
-                                        anchors.centerIn: parent; spacing: 2
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: chapterHeading.modelData.number; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
-                                        Text { width: 68; text: chapterHeading.modelData.title; color: AppTheme.muted; font.pixelSize: 9; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                                        anchors.centerIn: parent; spacing: AppTheme.spacingXs
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: chapterHeading.modelData.number; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true }
+                                        Text { width: 76; text: chapterHeading.modelData.title; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeMicro; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
                                     }
                                     TapHandler { onTapped: root.openChapter(chapterHeading.modelData.id) }
                                 }
@@ -308,12 +305,12 @@ DK.ScrollView {
                                 height: 43
                                 Rectangle {
                                     width: 190; height: 43
-                                    color: root.selectedPerson && root.selectedPerson.id === personRow.person.id ? "#3c5061" : "#29323c"
-                                    border.color: "#38434e"
+                                    color: root.selectedPerson && root.selectedPerson.id === personRow.person.id ? AppTheme.dataBlueContainer : AppTheme.surfaceContainerHighest
+                                    border.color: AppTheme.dataTealContainer
                                     Column {
-                                        anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                                        Text { text: personRow.person.title || "未命名人物"; color: AppTheme.text; font.pixelSize: 11 }
-                                        Text { text: personRow.person.role || "人物"; color: AppTheme.muted; font.pixelSize: 9 }
+                                        anchors.left: parent.left; anchors.leftMargin: AppTheme.spacingSm; anchors.verticalCenter: parent.verticalCenter; spacing: AppTheme.spacingXs
+                                        Text { text: personRow.person.title || "未命名人物"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall }
+                                        Text { text: personRow.person.role || "人物"; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeMicro }
                                     }
                                     TapHandler { onTapped: root.selectedPersonId = personRow.person.id }
                                 }
@@ -325,11 +322,11 @@ DK.ScrollView {
                                         readonly property var fact: modelData
                                         readonly property int eventCount: root.chapterCountFor(fact, personRow.person.id)
                                         readonly property bool appears: fact.castIds.indexOf(personRow.person.id) >= 0
-                                        width: 76; height: 43; color: "#232931"; border.color: "#38434e"
+                                        width: 76; height: 43; color: AppTheme.surfaceContainerHigh; border.color: AppTheme.dataTealContainer
                                         Rectangle {
-                                            anchors.centerIn: parent; width: 28; height: 28; radius: 14
-                                            color: pointCell.eventCount ? "#3e7491" : pointCell.appears ? "#39424e" : "transparent"
-                                            Text { anchors.centerIn: parent; text: pointCell.eventCount || (pointCell.appears ? "·" : ""); color: pointCell.eventCount ? "white" : "#9aabc0"; font.pixelSize: 13; font.bold: pointCell.eventCount > 0 }
+                                            anchors.centerIn: parent; width: 26; height: 26; radius: AppTheme.overlayRadius
+                                            color: pointCell.eventCount ? AppTheme.dataBlueContainer : pointCell.appears ? AppTheme.dataTealContainer : AppTheme.transparent
+                                            Text { anchors.centerIn: parent; text: pointCell.eventCount || (pointCell.appears ? "·" : ""); color: pointCell.eventCount ? AppTheme.textOnColor : AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeTitle4; font.bold: pointCell.eventCount > 0 }
                                         }
                                         TapHandler { onTapped: root.selectedPersonId = personRow.person.id }
                                     }
@@ -338,19 +335,19 @@ DK.ScrollView {
                         }
                     }
                 }
-                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: 16; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: AppTheme.muted; font.pixelSize: 12 }
+                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: AppTheme.spacingLg; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody }
                 Rectangle {
                     visible: root.people.length > 0 && root.chapters.length > 0
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: 15; Layout.rightMargin: 15; Layout.bottomMargin: 14
-                    radius: 7; color: "#222a32"; border.color: AppTheme.border
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: AppTheme.spacingLg; Layout.rightMargin: AppTheme.spacingLg; Layout.bottomMargin: AppTheme.spacingMd
+                    radius: AppTheme.controlRadius; color: AppTheme.surfaceContainerHigh; border.color: AppTheme.outlineVariant
                     ColumnLayout {
-                        anchors.fill: parent; anchors.margins: 12; spacing: 7
+                        anchors.fill: parent; anchors.margins: AppTheme.spacingMd; spacing: AppTheme.spacingSm
                         RowLayout {
                             Layout.fillWidth: true
                             ColumnLayout {
-                                Layout.fillWidth: true; spacing: 2
-                                Text { text: (root.selectedPerson ? root.selectedPerson.title : "") + " · 变化记录"; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
-                                Text { text: root.selectedEvents.length + " 件已确认事件 · 点击事件可跳到来源"; color: AppTheme.muted; font.pixelSize: 10 }
+                                Layout.fillWidth: true; spacing: AppTheme.spacingXs
+                                Text { text: (root.selectedPerson ? root.selectedPerson.title : "") + " · 变化记录"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true }
+                                Text { text: root.selectedEvents.length + " 件已确认事件 · 点击事件可跳到来源"; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                             }
                             CompactButton { objectName: "dashboardOpenPerson"; iconName: "chevronRight"; iconOnRight: true; text: qsTr("打开人物进程"); enabled: root.selectedPerson !== null; onClicked: root.openPerson(root.selectedPerson.id) }
                         }
@@ -360,25 +357,25 @@ DK.ScrollView {
                             boundsBehavior: Flickable.StopAtBounds
                             Row {
                                 id: eventRow
-                                height: parent.height; spacing: 7
+                                height: parent.height; spacing: AppTheme.spacingSm
                                 Repeater {
                                     model: root.selectedEvents
                                     delegate: Rectangle {
                                         id: eventCard
                                         required property var modelData
                                         width: 190; height: parent.height
-                                        radius: 6; color: AppTheme.timelineEventSurface; border.color: AppTheme.timelineEventBorder
+                                        radius: AppTheme.controlRadius; color: AppTheme.surfaceContainerHigh; border.color: AppTheme.outlineVariant
                                         ColumnLayout {
-                                            anchors.fill: parent; anchors.margins: 9; spacing: 3
-                                            Text { text: qsTr("第 ") + eventCard.modelData.chapterNumber + " 章"; color: AppTheme.timelineEventCaption; font.pixelSize: 10 }
-                                            Text { Layout.fillWidth: true; text: eventCard.modelData.title || "已确认变化"; color: AppTheme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
-                                            Text { Layout.fillWidth: true; text: eventCard.modelData.note || "已确认变化"; color: AppTheme.muted; font.pixelSize: 10; elide: Text.ElideRight }
+                                            anchors.fill: parent; anchors.margins: AppTheme.spacingSm; spacing: AppTheme.spacingXs
+                                            Text { text: qsTr("第 ") + eventCard.modelData.chapterNumber + " 章"; color: AppTheme.accent; font.pixelSize: AppTheme.fontSizeCaption }
+                                            Text { Layout.fillWidth: true; text: eventCard.modelData.title || "已确认变化"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true; elide: Text.ElideRight }
+                                            Text { Layout.fillWidth: true; text: eventCard.modelData.note || "已确认变化"; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; elide: Text.ElideRight }
                                         }
                                         TapHandler { onTapped: UiState.openEventSource(eventCard.modelData.chapterId, eventCard.modelData.id) }
                                     }
                                 }
                             }
-                            Text { visible: root.selectedEvents.length === 0; anchors.centerIn: parent; text: qsTr("没有已确认变化；登场安排仍显示在上方时间轴中。"); color: AppTheme.muted; font.pixelSize: 11 }
+                            Text { visible: root.selectedEvents.length === 0; anchors.centerIn: parent; text: qsTr("没有已确认变化；登场安排仍显示在上方时间轴中。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                         }
                     }
                 }
@@ -389,16 +386,16 @@ DK.ScrollView {
             Layout.fillWidth: true
             Layout.preferredHeight: root.chapters.length ? 340 : 145
             ColumnLayout {
-                anchors.fill: parent; spacing: 0
+                anchors.fill: parent; spacing: AppTheme.spacingNone
                 ColumnLayout {
-                    Layout.fillWidth: true; Layout.margins: 15; spacing: 3
-                    Text { text: qsTr("剧情交汇热图"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
-                    Text { text: qsTr("人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"); color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                    Layout.fillWidth: true; Layout.margins: AppTheme.spacingLg; spacing: AppTheme.spacingXs
+                    Text { text: qsTr("剧情交汇热图"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
+                    Text { text: qsTr("人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
                 }
                 HeatmapGrid {
                     visible: root.chapters.length > 0
-                    Layout.fillWidth: true; Layout.preferredHeight: 221
-                    Layout.leftMargin: 14; Layout.rightMargin: 14; Layout.bottomMargin: 10
+                    Layout.fillWidth: true; Layout.preferredHeight: root.chapters.length ? 340 : 145
+                    Layout.leftMargin: AppTheme.spacingMd; Layout.rightMargin: AppTheme.spacingMd; Layout.bottomMargin: AppTheme.spacingSm
                     cornerText: "变化类型 / 章节"
                     columns: root.chapters
                     rows: root.measures
@@ -411,24 +408,24 @@ DK.ScrollView {
                     markedFor: (measure, chapter) => chapter.crossing
                     onColumnActivated: chapter => root.openChapter(chapter.id)
                 }
-                Text { visible: !root.chapters.length; Layout.margins: 16; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: AppTheme.muted; font.pixelSize: 12 }
+                Text { visible: !root.chapters.length; Layout.margins: AppTheme.spacingLg; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody }
                 RowLayout {
                     visible: root.chapters.length > 0
-                    Layout.fillWidth: true; Layout.leftMargin: 15; Layout.rightMargin: 15; Layout.bottomMargin: 14
-                    spacing: 7
-                    Text { text: qsTr("重点交汇"); color: AppTheme.text; font.pixelSize: 11; font.bold: true }
-                    Text { visible: root.crossings.length === 0; text: qsTr("尚无确认事件构成的交汇。"); color: AppTheme.muted; font.pixelSize: 10 }
+                    Layout.fillWidth: true; Layout.leftMargin: AppTheme.spacingLg; Layout.rightMargin: AppTheme.spacingLg; Layout.bottomMargin: AppTheme.spacingMd
+                    spacing: AppTheme.spacingSm
+                    Text { text: qsTr("重点交汇"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true }
+                    Text { visible: root.crossings.length === 0; text: qsTr("尚无确认事件构成的交汇。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                     Repeater {
                         model: root.crossings.slice(0, 3)
                         delegate: Rectangle {
                             id: crossingCard
                             required property var modelData
                             Layout.fillWidth: true; Layout.preferredHeight: 40
-                            radius: 5; color: "#3f382e"; border.color: "#785f42"
+                            radius: AppTheme.radiusSm; color: AppTheme.errorContainer; border.color: AppTheme.dataOrangeContainer
                             Column {
-                                anchors.fill: parent; anchors.margins: 5
-                                Text { text: qsTr("第 ") + crossingCard.modelData.number + " 章 · " + crossingCard.modelData.title; color: "#f4d3a0"; font.pixelSize: 10; elide: Text.ElideRight; width: parent.width }
-                                Text { text: crossingCard.modelData.events.length + " 件确认事件 · " + crossingCard.modelData.compound + " 件复合事件"; color: "#d6b684"; font.pixelSize: 9 }
+                                anchors.fill: parent; anchors.margins: AppTheme.spacingSm
+                                Text { text: qsTr("第 ") + crossingCard.modelData.number + " 章 · " + crossingCard.modelData.title; color: AppTheme.dataOrange; font.pixelSize: AppTheme.fontSizeCaption; elide: Text.ElideRight; width: parent.width }
+                                Text { text: crossingCard.modelData.events.length + " 件确认事件 · " + crossingCard.modelData.compound + " 件复合事件"; color: AppTheme.warning; font.pixelSize: AppTheme.fontSizeMicro }
                             }
                             TapHandler { onTapped: root.openChapter(crossingCard.modelData.id) }
                         }

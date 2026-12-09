@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Window
@@ -18,7 +19,7 @@ Rectangle {
     property bool welcomeVisible: false
     property bool inboxVisible: false
     implicitHeight: 42
-    color: AppTheme.topbar
+    color: AppTheme.surfaceContainerLowest
 
     component MenuButton: DK.Button {
         id: menuButton
@@ -28,14 +29,14 @@ Rectangle {
         hoverEnabled: true
         contentItem: Text {
             text: menuButton.text
-            color: AppTheme.muted
-            font.pixelSize: 11
+            color: AppTheme.textSecondary
+            font.pixelSize: AppTheme.fontSizeBodySmall
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
-            radius: 0
-            color: menuButton.hovered || menuButton.menuVisible ? AppTheme.panelHover : "transparent"
+            radius: AppTheme.radiusNone
+            color: menuButton.hovered || menuButton.menuVisible ? AppTheme.surfaceContainerHighest : AppTheme.transparent
         }
     }
 
@@ -43,11 +44,11 @@ Rectangle {
         id: actionButton
         implicitWidth: 46
         implicitHeight: 42
-        iconSize: 16
+        iconSize: AppTheme.iconSizeSm
         background: Rectangle {
-            radius: 0
-            color: actionButton.down || actionButton.hovered ? AppTheme.panelHover
-                 : actionButton.selected ? AppTheme.blueWash : "transparent"
+            radius: AppTheme.radiusNone
+            color: actionButton.down || actionButton.hovered ? AppTheme.surfaceContainerHighest
+                 : actionButton.selected ? AppTheme.accentContainer : AppTheme.transparent
         }
     }
 
@@ -72,17 +73,17 @@ Rectangle {
     //     anchors.left: parent.left
     //     anchors.right: parent.right
     //     anchors.bottom: parent.bottom
-    //     height: 1
-    //     color: AppTheme.border
+    //     height: AppTheme.dividerWidth
+    //     color: AppTheme.outlineVariant
     // }
 
     Row {
         id: leftActions
         anchors.left: parent.left
-        anchors.leftMargin: 8
+        anchors.leftMargin: AppTheme.spacingSm
         anchors.verticalCenter: parent.verticalCenter
         height: parent.height
-        spacing: 2
+        spacing: AppTheme.spacingXs
 
         Item {
             width: 34
@@ -90,8 +91,8 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("墨")
-                color: AppTheme.blue
-                font.pixelSize: 19
+                color: AppTheme.accent
+                font.pixelSize: AppTheme.fontSizeTitle2
                 font.bold: true
             }
         }
@@ -127,22 +128,22 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.min(620, root.width - leftActions.width - rightActions.width - 48)
         height: 30
-        spacing: 4
+        spacing: AppTheme.spacingXs
 
         TitleActionButton {
             id: backButton
             objectName: "titleBackButton"
             width: 30
             height: parent.height
-            iconSize: 16
+            iconSize: AppTheme.iconSizeSm
             iconName: "chevronLeftMed"
             hint: qsTr("返回")
             enabled: !root.welcomeVisible && !root.inboxVisible && UiCommands.canGoBack
             onClicked: UiCommands.goBack()
             background: Rectangle {
-                radius: 5
-                color: backButton.down || backButton.hovered ? AppTheme.panelHover
-                                 : backButton.selected ? AppTheme.blueWash : "transparent"
+                radius: AppTheme.radiusSm
+                color: backButton.down || backButton.hovered ? AppTheme.surfaceContainerHighest
+                                 : backButton.selected ? AppTheme.accentContainer : AppTheme.transparent
             }
         }
 
@@ -150,33 +151,33 @@ Rectangle {
             id: commandBox
             width: commandArea.width - backButton.width - commandArea.spacing
             height: parent.height
-            radius: 5
-            color: commandField.activeFocus ? AppTheme.panelHover : AppTheme.panelRaised
-            border.color: commandField.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+            radius: AppTheme.radiusSm
+            color: commandField.activeFocus ? AppTheme.surfaceContainerHighest : AppTheme.surfaceContainerHigh
+            border.color: commandField.activeFocus ? AppTheme.accent : AppTheme.outline
 
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 10
+                anchors.leftMargin: AppTheme.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("⌕")
-                color: AppTheme.muted
-                font.pixelSize: 20
+                color: AppTheme.textSecondary
+                font.pixelSize: AppTheme.fontSizeTitle2
             }
             QQC.TextField {
                 id: commandField
                 objectName: "titleCommandField"
                 anchors.fill: parent
-                leftPadding: 34
-                rightPadding: 60
-                topPadding: 0
-                bottomPadding: 0
-                color: AppTheme.text
-                placeholderTextColor: AppTheme.muted
+                leftPadding: AppTheme.spacingXl + AppTheme.spacingLg
+                rightPadding: AppTheme.spacingXl + AppTheme.spacingXl
+                topPadding: AppTheme.spacingNone
+                bottomPadding: AppTheme.spacingNone
+                color: AppTheme.textPrimary
+                placeholderTextColor: AppTheme.textSecondary
                 placeholderText: root.inboxVisible ? qsTr("灵感收件箱  ·  搜索命令")
                                  : root.welcomeVisible ? qsTr("欢迎页  ·  搜索命令")
                                  : UiState.module === "ideas" ? "全局收件箱  ·  灵感"
                                  : root.catalog.projectTitle + "  ·  " + UiState.moduleTitle
-                font.pixelSize: 12
+                font.pixelSize: AppTheme.fontSizeBody
                 selectByMouse: true
                 background: Item {}
                 onActiveFocusChanged: if (activeFocus) commandPopup.open()
@@ -195,11 +196,11 @@ Rectangle {
             }
             Text {
                 anchors.right: parent.right
-                anchors.rightMargin: 10
+                anchors.rightMargin: AppTheme.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Ctrl+K")
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
                 visible: !commandField.activeFocus && commandField.text.length === 0
             }
             TapHandler { onTapped: commandPopup.open() }
@@ -211,7 +212,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         height: parent.height
-        spacing: 1
+        spacing: AppTheme.spacingXs
 
         TitleActionButton {
             objectName: "toggleAi"
@@ -242,8 +243,8 @@ Rectangle {
             objectName: "windowCloseButton"
             iconName: "chromeClose"
             background: Rectangle {
-                radius: 0
-                color: closeButton.down || closeButton.hovered ? AppTheme.danger : "transparent"
+                radius: AppTheme.radiusNone
+                color: closeButton.down || closeButton.hovered ? AppTheme.errorColor : AppTheme.transparent
             }
             onClicked: root.Window.window.close()
         }
@@ -326,7 +327,7 @@ Rectangle {
         objectName: "titleCommandPopup"
         parent: root
         x: commandArea.x + backButton.width + commandArea.spacing
-        y: root.height + 4
+        y: root.height + AppTheme.spacingXs
         width: commandBox.width
         height: Math.min(360, Math.max(52, count * 44 + 12))
         model: UiCommands.results

@@ -99,15 +99,15 @@ Item {
     }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.pageMargin
-        spacing: AppTheme.pageSpacing
+        anchors.margins: AppTheme.spacingLg
+        spacing: AppTheme.spacingLg
         RowLayout {
             visible: root.chapterLoadError !== "" || root.chapterSaveError !== ""
             Layout.fillWidth: true
             Text {
                 Layout.fillWidth: true
                 text: root.chapterSaveError || root.chapterLoadError
-                color: AppTheme.dangerText
+                color: AppTheme.errorColor
                 wrapMode: Text.Wrap
             }
             DK.Button { visible: root.chapterLoadError !== "";
@@ -132,28 +132,28 @@ Item {
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: AppTheme.sectionSpacing
+            spacing: AppTheme.spacingMd
             Repeater {
                 model: [
                     {
                         title: "草稿",
                         count: root.draftCount,
-                        color: AppTheme.blue
+                        color: AppTheme.accent
                     },
                     {
                         title: "待审阅",
                         count: root.reviewCount,
-                        color: AppTheme.amber
+                        color: AppTheme.warning
                     },
                     {
                         title: "已定稿",
                         count: root.finalCount,
-                        color: AppTheme.mint
+                        color: AppTheme.success
                     },
                     {
                         title: "版本记录",
                         count: versionState.versionCount,
-                        color: AppTheme.violet
+                        color: AppTheme.secondaryAccent
                     }
                 ]
                 delegate: Panel {
@@ -162,18 +162,18 @@ Item {
                     Layout.preferredHeight: 78
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: AppTheme.panelPadding
-                        spacing: 1
+                        anchors.margins: AppTheme.spacingLg
+                        spacing: AppTheme.spacingXs
                         Text {
                             text: modelData.count
                             color: modelData.color
-                            font.pixelSize: 21
+                            font.pixelSize: AppTheme.fontSizeTitle2
                             font.bold: true
                         }
                         Text {
                             text: modelData.title
-                            color: AppTheme.muted
-                            font.pixelSize: 10
+                            color: AppTheme.textSecondary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                     }
                 }
@@ -182,19 +182,19 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: AppTheme.sectionSpacing
+            spacing: AppTheme.spacingMd
             Panel {
                 Layout.preferredWidth: Math.max(280, (root.width - 46) * 0.35)
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.panelPadding
-                    spacing: AppTheme.sectionSpacing
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingMd
                     RowLayout {
                         Text {
                             text: qsTr("章节进度")
-                            color: AppTheme.text
-                            font.pixelSize: 13
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle4
                             font.bold: true
                         }
                         Item {
@@ -202,8 +202,8 @@ Item {
                         }
                         Text {
                             text: root.chapterCount + " 章"
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                     }
                     ListView {
@@ -212,7 +212,7 @@ Item {
                         Layout.fillHeight: true
                         model: root.chapters()
                         clip: true
-                        spacing: 5
+                        spacing: AppTheme.spacingSm
                         delegate: Rectangle {
                             required property string itemId
                             required property string title
@@ -222,39 +222,39 @@ Item {
                             width: reviewChapters.width
                             height: 64
                             radius: AppTheme.panelRadius
-                            color: itemId === UiState.selectedChapterId ? AppTheme.blueWash : reviewMouse.containsMouse ? AppTheme.panelRaised : "transparent"
+                            color: itemId === UiState.selectedChapterId ? AppTheme.accentContainer : reviewMouse.containsMouse ? AppTheme.surfaceContainerHigh : AppTheme.transparent
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 9
-                                spacing: 10
+                                anchors.margins: AppTheme.spacingSm
+                                spacing: AppTheme.spacingSm
                                 Text {
                                     text: String(number).padStart(2, "0")
-                                    color: AppTheme.blue
-                                    font.pixelSize: 13
+                                    color: AppTheme.accent
+                                    font.pixelSize: AppTheme.fontSizeTitle4
                                     font.bold: true
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 4
+                                    spacing: AppTheme.spacingXs
                                     Text {
                                         text: title
-                                        color: AppTheme.text
-                                        font.pixelSize: 11
+                                        color: AppTheme.textPrimary
+                                        font.pixelSize: AppTheme.fontSizeBodySmall
                                         font.bold: true
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                     Text {
                                         text: subtitle
-                                        color: AppTheme.dim
-                                        font.pixelSize: 9
+                                        color: AppTheme.textTertiary
+                                        font.pixelSize: AppTheme.fontSizeMicro
                                         Layout.fillWidth: true
                                     }
                                 }
                                 Text {
                                     text: status
-                                    color: status === "已定稿" ? AppTheme.mint : status === "待审阅" ? AppTheme.amber : AppTheme.dim
-                                    font.pixelSize: 9
+                                    color: status === "已定稿" ? AppTheme.success : status === "待审阅" ? AppTheme.warning : AppTheme.textTertiary
+                                    font.pixelSize: AppTheme.fontSizeMicro
                                 }
                             }
                             MouseArea {
@@ -272,22 +272,22 @@ Item {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.panelPadding
-                    spacing: AppTheme.sectionSpacing
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingMd
                     RowLayout {
                         Layout.fillWidth: true
                         ColumnLayout {
-                            spacing: 3
+                            spacing: AppTheme.spacingXs
                             Text {
                                 text: qsTr("第 ") + (root.currentChapterNumber || "—") + " 章 · " + root.chapterTitle
-                                color: AppTheme.text
-                                font.pixelSize: 14
+                                color: AppTheme.textPrimary
+                                font.pixelSize: AppTheme.fontSizeTitle3
                                 font.bold: true
                             }
                             Text {
                                 text: qsTr("状态由作者手动设置；临近的自动记录会合并。")
-                                color: AppTheme.dim
-                                font.pixelSize: 10
+                                color: AppTheme.textTertiary
+                                font.pixelSize: AppTheme.fontSizeCaption
                             }
                         }
                         Item {
@@ -298,18 +298,17 @@ Item {
                             model: ["草稿", "待审阅", "已定稿"]
                             currentIndex: Math.max(0, model.indexOf(root.chapterStatus))
                             onActivated: root.setChapterStatus(currentText)
-                            implicitWidth: 112
                             implicitHeight: 32
                         }
                     }
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: AppTheme.border
+                        Layout.preferredHeight: AppTheme.dividerWidth
+                        color: AppTheme.outlineVariant
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: AppTheme.spacingSm
                         CompactButton {
                             objectName: "allVersionsFilter"
                             text: qsTr("全部版本")
@@ -332,11 +331,10 @@ Item {
                     ListView {
                         id: versionList
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 190
                         Layout.minimumHeight: 100
                         model: versionState.visibleVersions()
                         clip: true
-                        spacing: 4
+                        spacing: AppTheme.spacingXs
                         delegate: Panel {
                             required property int index
                             required property string itemId
@@ -348,30 +346,29 @@ Item {
                             height: 82
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 7
+                                anchors.margins: AppTheme.spacingSm
+                                spacing: AppTheme.spacingSm
                                 Rectangle {
-                                    Layout.preferredWidth: 8
-                                    Layout.preferredHeight: 8
+                                    Layout.preferredWidth: AppTheme.spacingSm
+                                    Layout.preferredHeight: AppTheme.spacingSm
                                     radius: Math.min(AppTheme.controlRadius, height / 2)
-                                    color: kind === "milestone" ? AppTheme.amber : AppTheme.blue
+                                    color: kind === "milestone" ? AppTheme.warning : AppTheme.accent
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    Layout.minimumWidth: 50
-                                    spacing: 4
+                                    spacing: AppTheme.spacingXs
                                     Text {
                                         text: (kind === "milestone" ? "☆ " : "") + title
-                                        color: AppTheme.text
-                                        font.pixelSize: 11
+                                        color: AppTheme.textPrimary
+                                        font.pixelSize: AppTheme.fontSizeBodySmall
                                         font.bold: true
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                     }
                                     Text {
                                         text: subtitle + " · " + record.wordCount + " 字"
-                                        color: AppTheme.dim
-                                        font.pixelSize: 9
+                                        color: AppTheme.textTertiary
+                                        font.pixelSize: AppTheme.fontSizeMicro
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                     }
@@ -413,8 +410,8 @@ Item {
                         text: versionState.versionLoadError || (versionState.importantVersionsOnly
                               ? qsTr("还没有重要版本，可标记当前版本或给记录命名。")
                               : qsTr("编辑正文后会出现版本记录。"))
-                        color: versionState.versionLoadError ? AppTheme.dangerText : AppTheme.muted
-                        font.pixelSize: 11
+                        color: versionState.versionLoadError ? AppTheme.errorColor : AppTheme.textSecondary
+                        font.pixelSize: AppTheme.fontSizeBodySmall
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                     }

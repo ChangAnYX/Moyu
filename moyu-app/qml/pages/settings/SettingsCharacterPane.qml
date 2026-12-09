@@ -51,12 +51,12 @@ Item {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 10
-                spacing: 8
+                spacing: AppTheme.spacingSm
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text {text: qsTr("人物"); color: AppTheme.text;
-                        font.pixelSize: 13; font.bold: true }
+                    Text {text: qsTr("人物"); color: AppTheme.textPrimary;
+                        font.pixelSize: AppTheme.fontSizeTitle4; font.bold: true }
 
                     Item { Layout.fillWidth: true }
                     DK.Button {
@@ -82,7 +82,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 4
+                    spacing: AppTheme.spacingXs
                     model: StoryLists.filteredCharacters(root.pageModel.personaRows,
                         root.characterSearchText)
                     delegate: Rectangle {
@@ -95,25 +95,25 @@ Item {
                         required property var record
                         width: characterList.width
                         height: 48
-                        radius: 5
-                        color: itemId === UiState.selectedCharacterId ? "#354b4a"
-                              : characterMouse.containsMouse ? "#314047" : "transparent"
-                        border.color: itemId === UiState.selectedCharacterId ? "#779f9e" : "transparent"
+                        radius: AppTheme.controlRadius
+                        color: itemId === UiState.selectedCharacterId ? AppTheme.dataTealContainer
+                              : characterMouse.containsMouse ? AppTheme.surfaceContainer : "transparent"
+                        border.color: itemId === UiState.selectedCharacterId ? AppTheme.dataTeal : "transparent"
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 7
                             anchors.rightMargin: 6
-                            spacing: 8
+                            spacing: AppTheme.spacingSm
                             Rectangle {
                                 Layout.preferredWidth: 29
                                 Layout.preferredHeight: 29
-                                radius: 4
+                                radius: AppTheme.radiusSm
                                 color: characterRow.accentColor
                                 Text {
                                     anchors.centerIn: parent
                                     text: characterRow.title.substring(0, 1)
-                                    color: "white"
-                                    font.pixelSize: 11
+                                    color: AppTheme.textOnColor
+                                    font.pixelSize: AppTheme.fontSizeBodySmall
                                     font.bold: true
                                 }
                             }
@@ -123,16 +123,16 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: characterRow.title
-                                    color: AppTheme.text
-                                    font.pixelSize: 11
+                                    color: AppTheme.textPrimary
+                                    font.pixelSize: AppTheme.fontSizeBodySmall
                                     font.bold: true
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: characterRow.record.role || characterRow.subtitle
-                                    color: AppTheme.dim
-                                    font.pixelSize: 9
+                                    color: AppTheme.textTertiary
+                                    font.pixelSize: AppTheme.fontSizeMicro
                                     elide: Text.ElideRight
                                 }
                             }
@@ -149,12 +149,12 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     Layout.topMargin: 9
-                    Layout.leftMargin: 4
-                    Layout.rightMargin: 4
+                    Layout.leftMargin: AppTheme.spacingXs
+                    Layout.rightMargin: AppTheme.spacingXs
                     Layout.bottomMargin: 3
                     text: root.pendingCount + " 条变化待确认 · 只在大纲确认后写入进程"
-                    color: AppTheme.dim
-                    font.pixelSize: 9
+                    color: AppTheme.textTertiary
+                    font.pixelSize: AppTheme.fontSizeMicro
                     lineHeight: 1.5
                     wrapMode: Text.Wrap
                 }
@@ -169,11 +169,11 @@ Item {
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 0
+                spacing: AppTheme.spacingNone
                 Panel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 70
-                    color: "#28343b"
+                    color: AppTheme.surfaceContainer
                     bottomLeftRadius: 0
                     bottomRightRadius: 0
 
@@ -185,13 +185,13 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 39
                             Layout.preferredHeight: 39
-                            radius: 5
-                            color: root.selectedCharacter.color || AppTheme.violet
+                            radius: AppTheme.controlRadius
+                            color: root.selectedCharacter.color || AppTheme.secondaryAccent
                             Text {
                                 anchors.centerIn: parent
                                 text: (root.selectedCharacter.title || " ").substring(0, 1)
-                                color: "white"
-                                font.pixelSize: 15
+                                color: AppTheme.textOnColor
+                                font.pixelSize: AppTheme.scaledFont(15)
                                 font.bold: true
                             }
                         }
@@ -201,8 +201,8 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.selectedCharacter.title || "人物资料"
-                                color: AppTheme.text
-                                font.pixelSize: 17
+                                color: AppTheme.textPrimary
+                                font.pixelSize: AppTheme.scaledFont(17)
                                 font.bold: true
                                 elide: Text.ElideRight
                             }
@@ -211,8 +211,8 @@ Item {
                                 text: root.viewIndex === SettingsCharacterPane.Progression
                                       ? qsTr("已确认事件与该位置的人物卡并排对应。")
                                       : qsTr("故事起点资料；后续变化不会覆盖这里。")
-                                color: AppTheme.muted
-                                font.pixelSize: 10
+                                color: AppTheme.textSecondary
+                                font.pixelSize: AppTheme.fontSizeCaption
                                 elide: Text.ElideRight
                             }
                         }
@@ -224,7 +224,7 @@ Item {
                             onActivated: index => root.viewRequested(index)
                         }
                     }
-                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#40505a" }
+                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                 }
                 Item {
                     Layout.fillWidth: true
@@ -250,8 +250,8 @@ Item {
                         anchors.fill: parent
                         anchors.leftMargin: 18
                         anchors.rightMargin: 18
-                        anchors.topMargin: 16
-                        anchors.bottomMargin: 16
+                        anchors.topMargin: AppTheme.spacingLg
+                        anchors.bottomMargin: AppTheme.spacingLg
                         clip: true
                         contentWidth: availableWidth
                         scrollBarEdgeItem: characterDetailsCard
@@ -259,18 +259,18 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            spacing: 0
+                            spacing: AppTheme.spacingNone
                             RowLayout {
                                 Layout.fillWidth: true
-                                Layout.bottomMargin: 12
+                                Layout.bottomMargin: AppTheme.spacingMd
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 3
-                                    Text { text: qsTr("初始人物资料"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
+                                    Text { text: qsTr("初始人物资料"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle4; font.bold: true }
                                     Text {
                                         Layout.fillWidth: true
                                         text: qsTr("真实身份与对外身份分开记录；确认的剧情变化将在人物进程中按位置计算。")
-                                        color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                     }
                                 }
 
@@ -286,18 +286,18 @@ Item {
                                 }
 
                             }
-                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
+                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                             Text {
                                 Layout.topMargin: 14
                                 Layout.bottomMargin: 11
                                 text: qsTr("身份")
-                                color: "#dcebe7"
-                                font.pixelSize: 12
+                                color: AppTheme.textPrimary
+                                font.pixelSize: AppTheme.fontSizeBody
                                 font.bold: true
                             }
                             GridLayout {
                                 Layout.fillWidth: true
-                                Layout.bottomMargin: 16
+                                Layout.bottomMargin: AppTheme.spacingLg
                                 columns: 2
                                 columnSpacing: 14
                                 rowSpacing: 12
@@ -322,11 +322,11 @@ Item {
                                     onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "identity", text)
                                 }
                             }
-                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
-                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: qsTr("外貌与行为"); color: "#dcebe7"; font.pixelSize: 12; font.bold: true }
+                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
+                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: qsTr("外貌与行为"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true
-                                Layout.bottomMargin: 16
+                                Layout.bottomMargin: AppTheme.spacingLg
                                 columns: 2
                                 columnSpacing: 14
                                 rowSpacing: 12
@@ -356,11 +356,11 @@ Item {
                                     onEdited: text => root.pageModel.updateCharacterField(UiState.selectedCharacterId, "speech", text)
                                 }
                             }
-                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#405058" }
-                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: qsTr("经历与能力"); color: "#dcebe7"; font.pixelSize: 12; font.bold: true }
+                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
+                            Text { Layout.topMargin: 14; Layout.bottomMargin: 11; text: qsTr("经历与能力"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true }
                             GridLayout {
                                 Layout.fillWidth: true
-                                Layout.bottomMargin: 16
+                                Layout.bottomMargin: AppTheme.spacingLg
                                 columns: 2
                                 columnSpacing: 14
                                 rowSpacing: 12

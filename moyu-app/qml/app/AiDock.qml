@@ -88,27 +88,27 @@ Rectangle {
         function onCurrentProjectIdChanged() { root.candidate = ""; root.reload() }
         function onSelectedChapterIdChanged() { root.candidate = "" }
     }
-    color: AppTheme.sidebar
-    border.width: 0
+    color: AppTheme.surfaceContainerLowest
+    border.width: AppTheme.panelBorderWidth
     Rectangle {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: 1
-        color: AppTheme.border
+        width: AppTheme.dividerWidth
+        color: AppTheme.outlineVariant
     }
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 13
-        anchors.rightMargin: 13
-        anchors.topMargin: 15
-        anchors.bottomMargin: 12
-        spacing: 10
+        anchors.leftMargin: AppTheme.spacingMd
+        anchors.rightMargin: AppTheme.spacingMd
+        anchors.topMargin: AppTheme.spacingLg
+        anchors.bottomMargin: AppTheme.spacingMd
+        spacing: AppTheme.spacingSm
         RowLayout {
             visible: root.loadError !== "" || root.saveError !== ""
             Layout.fillWidth: true
             Text { Layout.fillWidth: true; text: root.saveError || root.loadError;
-                color: AppTheme.dangerText; wrapMode: Text.Wrap }
+                color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { text: qsTr("重试"); onClicked: root.reload() }
         }
         RowLayout {
@@ -116,36 +116,36 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 28
-                radius: 9
+                radius: AppTheme.panelRadius
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: AppTheme.violet
+                        color: AppTheme.secondaryAccent
                     }
                     GradientStop {
                         position: 1
-                        color: AppTheme.blue
+                        color: AppTheme.accent
                     }
                 }
                 DK.Icon {
                     anchors.centerIn: parent
                     name: "lightbulb"
-                    color: AppTheme.background
-                    size: 14
+                    color: AppTheme.textOnColor
+                    size: AppTheme.iconSizeSm
                 }
             }
             ColumnLayout {
-                spacing: 2
+                spacing: AppTheme.spacingXs
                 Text {
                     text: qsTr("AI 与人一起完善")
-                    color: AppTheme.text
-                    font.pixelSize: 13
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeTitle4
                     font.bold: true
                 }
                 Text {
                     text: qsTr("仅在你触发后生成，不会自动建议")
-                    color: AppTheme.muted
-                    font.pixelSize: 9
+                    color: AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeMicro
                 }
             }
             Item {
@@ -153,8 +153,8 @@ Rectangle {
             }
             DK.Icon {
                 name: "circleFill"
-                color: AppTheme.mint
-                size: 8
+                color: AppTheme.success
+                size: AppTheme.iconSizeXs
             }
         }
         Panel {
@@ -162,26 +162,26 @@ Rectangle {
             Layout.preferredHeight: 96
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 11
-                spacing: 5
+                anchors.margins: AppTheme.spacingMd
+                spacing: AppTheme.spacingSm
                 Text {
                     text: qsTr("当前对象")
-                    color: AppTheme.dim
-                    font.pixelSize: 9
-                    font.letterSpacing: 1
+                    color: AppTheme.textTertiary
+                    font.pixelSize: AppTheme.fontSizeMicro
+                    font.letterSpacing: AppTheme.labelLetterSpacing
                 }
                 Text {
                     text: root.currentObject.title
-                    color: AppTheme.text
-                    font.pixelSize: 13
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeTitle4
                     font.bold: true
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 Text {
                     text: qsTr("项目规则固定包含 · 参考资料可选")
-                    color: AppTheme.dim
-                    font.pixelSize: 9
+                    color: AppTheme.textTertiary
+                    font.pixelSize: AppTheme.fontSizeMicro
                     wrapMode: Text.Wrap
                 }
             }
@@ -190,8 +190,8 @@ Rectangle {
             Layout.fillWidth: true
             Text {
                 text: qsTr("参考资料")
-                color: AppTheme.text
-                font.pixelSize: 11
+                color: AppTheme.textPrimary
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 font.bold: true
             }
             Item {
@@ -199,34 +199,34 @@ Rectangle {
             }
             Text {
                 text: qsTr("当前对象固定包含")
-                color: AppTheme.dim
-                font.pixelSize: 9
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeMicro
             }
         }
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 44
-            radius: 8
-            color: AppTheme.inputBackground
-            border.color: AppTheme.border
+            radius: AppTheme.panelRadius
+            color: AppTheme.surfaceContainer
+            border.color: AppTheme.outlineVariant
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 8
+                anchors.leftMargin: AppTheme.spacingSm
+                anchors.rightMargin: AppTheme.spacingSm
                 Text {
                     text: UiState.aiReferenceIds.length
                         ? qsTr("已选 %1 项 · 约 %2 字").arg(UiState.aiReferenceIds.length)
                             .arg(root.referenceWordCount)
                         : qsTr("未选择参考资料")
-                    color: AppTheme.muted
-                    font.pixelSize: 10
+                    color: AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeCaption
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 DK.Icon {
                     name: "accept"
-                    color: AppTheme.mint
-                    size: 12
+                    color: AppTheme.success
+                    size: AppTheme.iconSizeXs
                 }
             }
         }
@@ -255,8 +255,8 @@ Rectangle {
         }
         Text {
             text: qsTr("候选结果 · 可编辑")
-            color: AppTheme.text
-            font.pixelSize: 11
+            color: AppTheme.textPrimary
+            font.pixelSize: AppTheme.fontSizeBodySmall
             font.bold: true
         }
         DK.TextArea {
@@ -264,16 +264,16 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             text: root.candidate
-            color: AppTheme.muted
-            font.pixelSize: 11
+            color: AppTheme.textSecondary
+            font.pixelSize: AppTheme.fontSizeBodySmall
             wrapMode: TextEdit.Wrap
             selectByMouse: true
             placeholderText: qsTr("生成结果将在这里显示。不会自动写入。")
-            placeholderTextColor: AppTheme.dim
+            placeholderTextColor: AppTheme.textTertiary
             background: Rectangle {
-                radius: 8
-                color: AppTheme.inputBackground
-                border.color: AppTheme.border
+                radius: AppTheme.panelRadius
+                color: AppTheme.surfaceContainer
+                border.color: AppTheme.outlineVariant
             }
         }
         RowLayout {
@@ -302,8 +302,8 @@ Rectangle {
         }
         Text {
             text: qsTr("模拟内容仅供交互验证；未接入真实 AI 服务。")
-            color: AppTheme.dim
-            font.pixelSize: 9
+            color: AppTheme.textTertiary
+            font.pixelSize: AppTheme.fontSizeMicro
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             Layout.rightMargin: 82

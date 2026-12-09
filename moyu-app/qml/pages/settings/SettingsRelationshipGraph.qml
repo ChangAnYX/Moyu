@@ -60,7 +60,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            spacing: 12
+            spacing: AppTheme.spacingMd
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 3
@@ -69,25 +69,25 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: qsTr("RELATIONSHIP GRAPH"); color: AppTheme.blue; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1 }
-                    Text { text: qsTr("关系图"); color: AppTheme.text; font.pixelSize: 19; font.bold: true }
+                    Text { text: qsTr("RELATIONSHIP GRAPH"); color: AppTheme.accent; font.pixelSize: AppTheme.fontSizeCaption; font.bold: true; font.letterSpacing: 1 }
+                    Text { text: qsTr("关系图"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.scaledFont(19); font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("人物与世界设定同为节点；连线只表示此位置已建立的并存关系。")
-                        color: AppTheme.muted; font.pixelSize: 11; wrapMode: Text.Wrap
+                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall; wrapMode: Text.Wrap
                     }
                 }
                 RowLayout {
                     spacing: 6
                     Row {
                         spacing: 3
-                        DK.Icon { name: "circleFill"; color: AppTheme.muted; size: 8 }
-                        Text { text: qsTr("人物"); color: AppTheme.muted; font.pixelSize: 10 }
+                        DK.Icon { name: "circleFill"; color: AppTheme.textSecondary; size: AppTheme.iconSizeXs }
+                        Text { text: qsTr("人物"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                     }
                     Row {
                         spacing: 3
-                        DK.Icon { name: "circleFill"; color: "#bc8b62"; size: 8 }
-                        Text { text: qsTr("设定"); color: "#bc8b62"; font.pixelSize: 10 }
+                        DK.Icon { name: "circleFill"; color: AppTheme.dataOrange; size: AppTheme.iconSizeXs }
+                        Text { text: qsTr("设定"); color: AppTheme.dataOrange; font.pixelSize: AppTheme.fontSizeCaption }
                     }
                     CompactButton {
                         iconName: "chevronRight"
@@ -100,22 +100,22 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 39
-                radius: 7
-                color: "#26343a"
-                border.color: "#40545a"
+                radius: AppTheme.panelRadius
+                color: AppTheme.surfaceContainer
+                border.color: AppTheme.outlineVariant
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
+                    anchors.leftMargin: AppTheme.spacingMd
+                    anchors.rightMargin: AppTheme.spacingMd
                     spacing: 10
-                    Text { text: qsTr("当前查看位置"); color: "#a4bec1"; font.pixelSize: 10 }
+                    Text { text: qsTr("当前查看位置"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                     Text {
                         Layout.fillWidth: true
                         text: root.selectedEvent
                               ? qsTr("第 %1 章 · %2 · %3").arg(root.selectedEvent.chapterNumber)
                                   .arg(root.selectedEvent.title).arg(root.side === "before" ? qsTr("事件前") : qsTr("事件后"))
                               : root.timelineAnchor === "start" ? qsTr("故事起点") : qsTr("最新位置")
-                        color: AppTheme.text; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight
+                        color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true; elide: Text.ElideRight
                     }
                     DK.SegmentedControl {
                         visible: !!root.selectedEvent
@@ -123,15 +123,15 @@ Item {
                         inset: 2
                         model: [qsTr("事件前"), qsTr("事件后")]
                         currentIndex: root.side === "before" ? 0 : 1
-                        surfaceColor: AppTheme.panel
-                        selectedColor: AppTheme.blueWash
-                        selectedTextColor: AppTheme.blue
-                        unselectedTextColor: AppTheme.muted
+                        surfaceColor: AppTheme.surfaceContainerLow
+                        selectedColor: AppTheme.accentContainer
+                        selectedTextColor: AppTheme.accent
+                        unselectedTextColor: AppTheme.textSecondary
                         onActivated: index => root.side = index === 0 ? "before" : "after"
                     }
                     Text {
                         text: qsTr("%1 条生效关系 · %2 个节点").arg(root.activeEdges.length).arg(root.nodes.length)
-                        color: AppTheme.muted; font.pixelSize: 10
+                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption
                     }
                 }
             }
@@ -165,8 +165,8 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                Layout.bottomMargin: 24
-                spacing: 12
+                Layout.bottomMargin: AppTheme.spacingXl
+                spacing: AppTheme.spacingMd
                 RelationSelectionDetails {
                     nodes: root.nodes
                     activeEdges: root.activeEdges

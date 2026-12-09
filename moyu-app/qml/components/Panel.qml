@@ -1,11 +1,12 @@
-﻿import QtQuick
-
-import DesignKit as DK
+import QtQuick
 
 Rectangle {
-    color: AppTheme.panel
+    id: root
+
+    color: AppTheme.surfaceContainerLow
     radius: AppTheme.panelRadius
-    border.width: 1
-    border.color: AppTheme.border
+    border.width: AppTheme.panelBorderWidth
+    border.color: AppTheme.outlineVariant
+
 }
 

@@ -116,8 +116,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: root.embedded ? 0 : AppTheme.pageMargin
-        spacing: AppTheme.pageSpacing
+        anchors.margins: root.embedded ? 0 : AppTheme.spacingLg
+        spacing: AppTheme.spacingLg
 
         PageHeader {
             Layout.fillWidth: true
@@ -130,16 +130,16 @@ Item {
                 Layout.preferredHeight: 25
                 Layout.alignment: Qt.AlignBottom | Qt.AlignRight
                 radius: Math.min(AppTheme.controlRadius, height / 2)
-                color: AppTheme.panelRaised
-                border.color: AppTheme.borderStrong
-                Text { id: ideaCountLabel; anchors.centerIn: parent; text: root.ideaRows.length + " 条灵感"; color: AppTheme.muted; font.pixelSize: 10 }
+                color: AppTheme.surfaceContainerHigh
+                border.color: AppTheme.outline
+                Text { id: ideaCountLabel; anchors.centerIn: parent; text: root.ideaRows.length + " 条灵感"; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 16
+            spacing: AppTheme.spacingLg
             Panel {
                 Layout.preferredWidth: Math.max(270, Math.min(385, root.width * 0.36))
                 Layout.preferredHeight: captureContent.implicitHeight + 34
@@ -149,26 +149,26 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: 17
-                    spacing: 12
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingMd
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 3
-                        Text { text: root.editingId ? "编辑灵感" : "快速记录"; color: AppTheme.text; font.pixelSize: 14; font.bold: true }
-                        Text { text: qsTr("突发想法不必先归类完整；Ctrl + Enter 可保存"); color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
+                        spacing: AppTheme.spacingXs
+                        Text { text: root.editingId ? "编辑灵感" : "快速记录"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
+                        Text { text: qsTr("突发想法不必先归类完整；Ctrl + Enter 可保存"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
                     }
-                    Text { text: qsTr("一句话标题"); color: AppTheme.muted; font.pixelSize: 11 }
+                    Text { text: qsTr("一句话标题"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                     QQC.TextField {
                         id: ideaTitle
                         objectName: "ideaTitle"
                         Layout.fillWidth: true
                         placeholderText: qsTr("灵感标题")
-                        color: AppTheme.text
-                        placeholderTextColor: AppTheme.dim
-                        font.pixelSize: 12
+                        color: AppTheme.textPrimary
+                        placeholderTextColor: AppTheme.textTertiary
+                        font.pixelSize: AppTheme.fontSizeBody
                         background: Rectangle {
-                            color: AppTheme.inputBackground
-                            border.color: ideaTitle.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+                            color: AppTheme.surfaceContainer
+                            border.color: ideaTitle.activeFocus ? AppTheme.accent : AppTheme.outline
                             radius: AppTheme.panelRadius
                         }
                         Keys.onPressed: event => {
@@ -177,14 +177,14 @@ Item {
                             }
                         }
                     }
-                    Text { text: qsTr("灵感内容"); color: AppTheme.muted; font.pixelSize: 11 }
+                    Text { text: qsTr("灵感内容"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                     DK.TextArea {
                         id: ideaContent
                         objectName: "ideaContent"
                         Layout.fillWidth: true
                         Layout.preferredHeight: 150
                         placeholderText: qsTr("记下画面、对白、冲突、设定或一个尚未成形的问题……")
-                        font.pixelSize: 12
+                        font.pixelSize: AppTheme.fontSizeBody
                         Keys.onPressed: event => {
                             if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ControlModifier)) {
                                 root.capture(); event.accepted = true
@@ -193,27 +193,27 @@ Item {
                     }
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: AppTheme.spacingSm
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 5
-                            Text { text: qsTr("类型"); color: AppTheme.muted; font.pixelSize: 11 }
-                            DK.ComboBox { id: captureType; Layout.fillWidth: true; model: root.types; font.pixelSize: 11 }
+                            spacing: AppTheme.spacingSm
+                            Text { text: qsTr("类型"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
+                            DK.ComboBox { id: captureType; Layout.fillWidth: true; model: root.types; font.pixelSize: AppTheme.fontSizeBodySmall }
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 5
-                            Text { text: qsTr("分类"); color: AppTheme.muted; font.pixelSize: 11 }
+                            spacing: AppTheme.spacingSm
+                            Text { text: qsTr("分类"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                             QQC.TextField {
                                 id: ideaCategory
                                 Layout.fillWidth: true
                                 placeholderText: qsTr("例如：伏笔")
-                                color: AppTheme.text
-                                placeholderTextColor: AppTheme.dim
-                                font.pixelSize: 11
+                                color: AppTheme.textPrimary
+                                placeholderTextColor: AppTheme.textTertiary
+                                font.pixelSize: AppTheme.fontSizeBodySmall
                                 background: Rectangle {
-                                    color: AppTheme.inputBackground
-                                    border.color: ideaCategory.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+                                    color: AppTheme.surfaceContainer
+                                    border.color: ideaCategory.activeFocus ? AppTheme.accent : AppTheme.outline
                                     radius: AppTheme.panelRadius
                                 }
                             }
@@ -222,16 +222,16 @@ Item {
                     ColumnLayout {
                         visible: root.editingId !== ""
                         Layout.fillWidth: true
-                        spacing: 5
-                        Text { text: qsTr("整理状态"); color: AppTheme.muted; font.pixelSize: 11 }
-                        DK.ComboBox { id: captureStatus; Layout.fillWidth: true; model: root.statuses; font.pixelSize: 11 }
+                        spacing: AppTheme.spacingSm
+                        Text { text: qsTr("整理状态"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
+                        DK.ComboBox { id: captureStatus; Layout.fillWidth: true; model: root.statuses; font.pixelSize: AppTheme.fontSizeBodySmall }
                     }
                     Text {
                         visible: root.saveError !== ""
                         Layout.fillWidth: true
                         text: root.saveError
-                        color: AppTheme.dangerText
-                        font.pixelSize: 11
+                        color: AppTheme.errorColor
+                        font.pixelSize: AppTheme.fontSizeBodySmall
                         wrapMode: Text.Wrap
                     }
                     RowLayout {
@@ -255,26 +255,26 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
+                spacing: AppTheme.spacingMd
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: AppTheme.spacingSm
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
-                        Text { text: qsTr("全部记录"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
-                        Text { text: qsTr("显示 ") + root.filteredIdeas.length + " / " + root.ideaRows.length + " 条"; color: AppTheme.dim; font.pixelSize: 11 }
+                        spacing: AppTheme.spacingXs
+                        Text { text: qsTr("全部记录"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle4; font.bold: true }
+                        Text { text: qsTr("显示 ") + root.filteredIdeas.length + " / " + root.ideaRows.length + " 条"; color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeBodySmall }
                     }
                     QQC.TextField {
                         objectName: "ideaSearch"
                         Layout.preferredWidth: 190
                         placeholderText: qsTr("搜索标题、内容或分类")
-                        color: AppTheme.text
-                        placeholderTextColor: AppTheme.dim
-                        font.pixelSize: 11
+                        color: AppTheme.textPrimary
+                        placeholderTextColor: AppTheme.textTertiary
+                        font.pixelSize: AppTheme.fontSizeBodySmall
                         background: Rectangle {
-                            color: AppTheme.inputBackground
-                            border.color: AppTheme.borderStrong
+                            color: AppTheme.surfaceContainer
+                            border.color: AppTheme.outline
                             radius: AppTheme.panelRadius
                         }
                         onTextChanged: root.query = text
@@ -282,7 +282,7 @@ Item {
                     DK.ComboBox {
                         Layout.preferredWidth: 125
                         model: ["全部类型"].concat(root.types)
-                        font.pixelSize: 11
+                        font.pixelSize: AppTheme.fontSizeBodySmall
                         onActivated: root.typeFilter = currentText
                     }
                 }
@@ -294,7 +294,7 @@ Item {
                     contentWidth: width
                     Flow {
                         width: libraryScroll.width - 12
-                        spacing: 10
+                        spacing: AppTheme.spacingSm
                         Repeater {
                             model: root.filteredIdeas.length
                             delegate: Panel {
@@ -311,46 +311,46 @@ Item {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.top: parent.top
-                                    anchors.margins: 14
-                                    spacing: 8
+                                    anchors.margins: AppTheme.spacingMd
+                                    spacing: AppTheme.spacingSm
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Rectangle {
                                             Layout.preferredWidth: typeText.implicitWidth + 12
-                                            Layout.preferredHeight: 21
+                                            Layout.preferredHeight: AppTheme.iconSizeMd
                                             radius: Math.min(AppTheme.controlRadius, height / 2)
-                                            color: AppTheme.blueWash
-                                            border.color: AppTheme.selectionBorder
-                                            Text { id: typeText; anchors.centerIn: parent; text: ideaCard.idea.type || "其他"; color: AppTheme.blue; font.pixelSize: 10 }
+                                            color: AppTheme.accentContainer
+                                            border.color: AppTheme.accent
+                                            Text { id: typeText; anchors.centerIn: parent; text: ideaCard.idea.type || "其他"; color: AppTheme.accent; font.pixelSize: AppTheme.fontSizeCaption }
                                         }
                                         Item { Layout.fillWidth: true }
                                         Text {
                                             text: ideaCard.idea.createdAt ? Qt.formatDateTime(new Date(Number(ideaCard.idea.createdAt)), "yyyy/M/d HH:mm") : "旧记录"
-                                            color: AppTheme.dim; font.pixelSize: 10
+                                            color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption
                                         }
                                     }
-                                    Text { Layout.fillWidth: true; text: ideaCard.idea.title || "未命名灵感"; color: AppTheme.text; font.pixelSize: 14; font.bold: true; wrapMode: Text.Wrap }
+                                    Text { Layout.fillWidth: true; text: ideaCard.idea.title || "未命名灵感"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true; wrapMode: Text.Wrap }
                                     Text {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: Math.min(110, Math.max(36, implicitHeight))
                                         text: ideaCard.idea.content || ""
-                                        color: AppTheme.muted; font.pixelSize: 12; lineHeight: 1.5
+                                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody; lineHeight: AppTheme.lineHeightRelaxed
                                         wrapMode: Text.Wrap; elide: Text.ElideRight
                                     }
                                     DK.Chip {
                                         visible: !!ideaCard.idea.category
                                         text: ideaCard.idea.category || ""
-                                        height: 20
-                                        outlineColor: AppTheme.borderStrong
+                                        height: AppTheme.iconSizeMd
+                                        outlineColor: AppTheme.outline
                                     }
-                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
                                             Layout.fillWidth: true
                                             text: ideaCard.idea.status || "待整理"
-                                            color: ideaCard.idea.status === "已采用" ? AppTheme.mint : AppTheme.amber
-                                            font.pixelSize: 10
+                                            color: ideaCard.idea.status === "已采用" ? AppTheme.success : AppTheme.warning
+                                            font.pixelSize: AppTheme.fontSizeCaption
                                         }
                                         CompactButton { text: qsTr("编辑"); onClicked: root.editIdea(ideaCard.idea) }
                                         CompactButton {
@@ -373,8 +373,8 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: root.loadError
-                        color: AppTheme.dangerText
-                        font.pixelSize: 11
+                        color: AppTheme.errorColor
+                        font.pixelSize: AppTheme.fontSizeBodySmall
                         wrapMode: Text.Wrap
                     }
                     DK.Button {
@@ -386,7 +386,7 @@ Item {
                     visible: root.filteredIdeas.length === 0 && root.loadError === ""
                     Layout.fillWidth: true
                     text: qsTr("没有符合条件的灵感。换个筛选条件，或先记下一条。")
-                    color: AppTheme.muted; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter
+                    color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody; horizontalAlignment: Text.AlignHCenter
                 }
             }
         }
@@ -400,18 +400,18 @@ Item {
         modal: true
         focus: true
         closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
-        background: Rectangle { color: AppTheme.panel; border.color: AppTheme.borderStrong; radius: AppTheme.panelRadius }
+        background: Rectangle { color: AppTheme.surfaceContainerLow; border.color: AppTheme.outline; radius: AppTheme.panelRadius }
         contentItem: ColumnLayout {
-            anchors.margins: 16
-            spacing: 12
-            Text { text: qsTr("删除灵感"); color: AppTheme.text; font.pixelSize: 16; font.bold: true }
-            Text { Layout.fillWidth: true; text: qsTr("确定删除这条灵感？此操作不可恢复。"); color: AppTheme.muted; font.pixelSize: 12; wrapMode: Text.Wrap }
+            anchors.margins: AppTheme.spacingLg
+            spacing: AppTheme.spacingMd
+            Text { text: qsTr("删除灵感"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle2; font.bold: true }
+            Text { Layout.fillWidth: true; text: qsTr("确定删除这条灵感？此操作不可恢复。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody; wrapMode: Text.Wrap }
             Text {
                 visible: root.deleteError !== ""
                 Layout.fillWidth: true
                 text: root.deleteError
-                color: AppTheme.dangerText
-                font.pixelSize: 11
+                color: AppTheme.errorColor
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 wrapMode: Text.Wrap
             }
             Item { Layout.fillHeight: true }

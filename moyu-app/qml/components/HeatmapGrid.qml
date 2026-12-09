@@ -8,16 +8,16 @@ Flickable {
     property var columns: []
     property var rows: []
     property string cornerText: ""
-    property int rowHeadingWidth: 190
-    property int columnWidth: 76
-    property int headingHeight: 46
-    property int rowHeight: 43
+    property int rowHeadingWidth: 160
+    property int columnWidth: 72
+    property int headingHeight: 48
+    property int rowHeight: 44
     property var columnTitle: column => String(column)
     property var columnSubtitle: column => ""
     property var rowTitle: row => String(row)
     property var valueFor: (row, column) => 0
-    property var toneFor: row => AppTheme.blueWash
-    property var textToneFor: row => AppTheme.text
+    property var toneFor: row => AppTheme.accentContainer
+    property var textToneFor: row => AppTheme.textPrimary
     property var markedFor: (row, column) => false
     signal columnActivated(var column)
 
@@ -36,9 +36,9 @@ Flickable {
             Rectangle {
                 width: root.rowHeadingWidth
                 height: root.headingHeight
-                color: AppTheme.panel
-                border.color: AppTheme.border
-                Text { anchors.centerIn: parent; text: root.cornerText; color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(11) }
+                color: AppTheme.surfaceContainerLow
+                border.color: AppTheme.outlineVariant
+                Text { anchors.centerIn: parent; text: root.cornerText; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
             }
             Repeater {
                 model: root.columns
@@ -47,13 +47,13 @@ Flickable {
                     required property var modelData
                     width: root.columnWidth
                     height: root.headingHeight
-                    color: AppTheme.panelRaised
-                    border.color: AppTheme.border
+                    color: AppTheme.surfaceContainerHigh
+                    border.color: AppTheme.outlineVariant
                     Column {
                         anchors.centerIn: parent
-                        spacing: 2
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.columnTitle(heading.modelData); color: AppTheme.text; font.pixelSize: AppTheme.scaledFont(12); font.bold: true }
-                        Text { width: root.columnWidth - 8; text: root.columnSubtitle(heading.modelData); color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(9); elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
+                        spacing: AppTheme.spacingXs
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.columnTitle(heading.modelData); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true }
+                        Text { width: root.columnWidth - AppTheme.spacingSm; text: root.columnSubtitle(heading.modelData); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeMicro; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
                     }
                     TapHandler { onTapped: root.columnActivated(heading.modelData) }
                 }
@@ -68,9 +68,9 @@ Flickable {
                 Rectangle {
                     width: root.rowHeadingWidth
                     height: root.rowHeight
-                    color: AppTheme.panel
-                    border.color: AppTheme.border
-                    Text { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: root.rowTitle(dataRow.modelData); color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(11) }
+                    color: AppTheme.surfaceContainerLow
+                    border.color: AppTheme.outlineVariant
+                    Text { anchors.left: parent.left; anchors.leftMargin: AppTheme.spacingSm; anchors.verticalCenter: parent.verticalCenter; text: root.rowTitle(dataRow.modelData); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
                 }
                 Repeater {
                     model: root.columns
@@ -80,9 +80,9 @@ Flickable {
                         readonly property var value: root.valueFor(dataRow.modelData, modelData)
                         width: root.columnWidth
                         height: root.rowHeight
-                        color: value ? root.toneFor(dataRow.modelData) : AppTheme.inputBackground
-                        border.color: root.markedFor(dataRow.modelData, modelData) ? AppTheme.amber : AppTheme.border
-                        Text { anchors.centerIn: parent; text: cell.value || "·"; color: cell.value ? root.textToneFor(dataRow.modelData) : AppTheme.dim; font.pixelSize: AppTheme.scaledFont(11); font.bold: cell.value > 0 }
+                        color: value ? root.toneFor(dataRow.modelData) : AppTheme.surfaceContainer
+                        border.color: root.markedFor(dataRow.modelData, modelData) ? AppTheme.warning : AppTheme.outlineVariant
+                        Text { anchors.centerIn: parent; text: cell.value || "·"; color: cell.value ? root.textToneFor(dataRow.modelData) : AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: cell.value > 0 }
                         TapHandler { onTapped: root.columnActivated(cell.modelData) }
                     }
                 }

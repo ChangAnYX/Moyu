@@ -155,14 +155,14 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.pageMargin
-        spacing: AppTheme.pageSpacing
+        anchors.margins: AppTheme.spacingLg
+        spacing: AppTheme.spacingLg
 
         RowLayout {
             visible: root.loadError !== "" || root.saveError !== ""
             Layout.fillWidth: true
             Text { Layout.fillWidth: true; text: root.saveError || root.loadError;
-                color: AppTheme.dangerText; wrapMode: Text.Wrap }
+                color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { text: qsTr("重试"); onClicked: {
                 if (root.bodyDirty) root.flushPendingEdits()
                 else { root.reloadList(); root.reloadCurrent() }
@@ -202,20 +202,20 @@ Item {
             Layout.fillHeight: true
             RowLayout {
                 anchors.fill: parent
-                spacing: AppTheme.sectionSpacing
+                spacing: AppTheme.spacingMd
             Panel {
                 Layout.preferredWidth: root.width < 1320 ? 155 : 185
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.panelPadding
-                    spacing: AppTheme.controlSpacing
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingSm
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
                             text: qsTr("章节正文")
-                            color: AppTheme.text
-                            font.pixelSize: 13
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle4
                             font.bold: true
                         }
                         Item {
@@ -223,8 +223,8 @@ Item {
                         }
                         Text {
                             text: root.chapterCount
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                     }
                     ListView {
@@ -233,7 +233,7 @@ Item {
                         Layout.fillHeight: true
                         model: root.chapters()
                         clip: true
-                        spacing: 3
+                        spacing: AppTheme.spacingXs
                         delegate: Rectangle {
                             required property string itemId
                             required property string title
@@ -241,20 +241,20 @@ Item {
                             width: chapterList.width
                             height: 52
                             radius: AppTheme.panelRadius
-                            color: itemId === UiState.selectedChapterId ? AppTheme.blueWash : chapterMouse.containsMouse ? AppTheme.panelRaised : "transparent"
+                            color: itemId === UiState.selectedChapterId ? AppTheme.accentContainer : chapterMouse.containsMouse ? AppTheme.surfaceContainerHigh : AppTheme.transparent
                             Column {
                                 anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 3
+                                anchors.margins: AppTheme.spacingSm
+                                spacing: AppTheme.spacingXs
                                 Text {
                                     text: qsTr("第 ") + number + " 章"
-                                    color: AppTheme.dim
-                                    font.pixelSize: 9
+                                    color: AppTheme.textTertiary
+                                    font.pixelSize: AppTheme.fontSizeMicro
                                 }
                                 Text {
                                     text: title
-                                    color: AppTheme.text
-                                    font.pixelSize: 11
+                                    color: AppTheme.textPrimary
+                                    font.pixelSize: AppTheme.fontSizeBodySmall
                                     elide: Text.ElideRight
                                     width: parent.width
                                 }
@@ -269,8 +269,8 @@ Item {
                     }
                     Text {
                         text: qsTr("新增与排序请前往「大纲 > 章节大纲」")
-                        color: AppTheme.dim
-                        font.pixelSize: 9
+                        color: AppTheme.textTertiary
+                        font.pixelSize: AppTheme.fontSizeMicro
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                     }
@@ -281,20 +281,20 @@ Item {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: 0
+                    spacing: AppTheme.spacingNone
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.margins: 13
-                        spacing: 7
+                        Layout.margins: AppTheme.spacingMd
+                        spacing: AppTheme.spacingSm
                         QQC.TextField {
                             Layout.fillWidth: true
                             text: root.chapterTitle
                             onTextEdited: root.updateChapterField("title", text)
-                            color: AppTheme.text
-                            font.pixelSize: 14
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle3
                             font.bold: true
                             background: Rectangle {
-                                color: "transparent"
+                                color: AppTheme.transparent
                             }
                         }
                         CompactButton {
@@ -313,28 +313,28 @@ Item {
                     }
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: AppTheme.border
+                        Layout.preferredHeight: AppTheme.dividerWidth
+                        color: AppTheme.outlineVariant
                     }
                     DK.TextArea {
                         id: bodyEditor
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.leftMargin: 22
-                        Layout.rightMargin: 22
-                        Layout.topMargin: 16
-                        Layout.bottomMargin: 10
+                        Layout.leftMargin: AppTheme.spacingXl
+                        Layout.rightMargin: AppTheme.spacingXl
+                        Layout.topMargin: AppTheme.spacingLg
+                        Layout.bottomMargin: AppTheme.spacingSm
                         text: root.draftBody
-                        color: AppTheme.text
-                        font.pixelSize: 15
+                        color: AppTheme.textPrimary
+                        font.pixelSize: AppTheme.fontSizeTitle3
                         font.family: "Microsoft YaHei"
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         persistentSelection: true
                         placeholderText: qsTr("从这里开始写正文…")
-                        placeholderTextColor: AppTheme.dim
+                        placeholderTextColor: AppTheme.textTertiary
                         background: Rectangle {
-                            color: "transparent"
+                            color: AppTheme.transparent
                         }
                         onTextChanged: {
                             if (text !== root.draftBody) {
@@ -346,18 +346,17 @@ Item {
                     }
                     Panel {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 43
-                        color: AppTheme.sidebar
-                        topLeftRadius :0
-                        topRightRadius:0
+                        color: AppTheme.surfaceContainerLowest
+                        topLeftRadius :AppTheme.radiusNone
+                        topRightRadius:AppTheme.radiusNone
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 15
-                            anchors.rightMargin: 15
+                            anchors.leftMargin: AppTheme.spacingLg
+                            anchors.rightMargin: AppTheme.spacingLg
                             Text {
                                 text: root.currentChapterWords + " 字 · 当前会话暂存"
-                                color: AppTheme.dim
-                                font.pixelSize: 10
+                                color: AppTheme.textTertiary
+                                font.pixelSize: AppTheme.fontSizeCaption
                             }
                             Item {
                                 Layout.fillWidth: true
@@ -367,7 +366,6 @@ Item {
                                 model: ["草稿", "待审阅", "已定稿"]
                                 currentIndex: Math.max(0, model.indexOf(root.chapterStatus))
                                 onActivated: root.updateChapterField("status_code", currentText)
-                                implicitWidth: 115
                                 implicitHeight: 30
                             }
                         }
@@ -379,7 +377,6 @@ Item {
                 visible: UiState.outlineDrawerState === UiState.drawerOpen
                 anchors.fill: parent
                 color: AppTheme.scrim
-                z: 2
                 MouseArea {
                     anchors.fill: parent
                     onClicked: UiState.outlineDrawerState = UiState.drawerClosed
@@ -392,18 +389,17 @@ Item {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
-                anchors.margins: 8
-                z: 3
+                anchors.margins: AppTheme.spacingSm
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.panelPadding
-                    spacing: AppTheme.controlSpacing
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingSm
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
                             text: qsTr("本章大纲")
-                            color: AppTheme.text
-                            font.pixelSize: 15
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle3
                             font.bold: true
                         }
                         Item { Layout.fillWidth: true }
@@ -416,8 +412,8 @@ Item {
                     }
                     Text {
                         text: qsTr("与大纲模块共享同一章节身份")
-                        color: AppTheme.dim
-                        font.pixelSize: 10
+                        color: AppTheme.textTertiary
+                        font.pixelSize: AppTheme.fontSizeCaption
                     }
                     DK.ScrollView {
                         id: drawerScroll
@@ -430,7 +426,7 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            spacing: AppTheme.controlSpacing
+                            spacing: AppTheme.spacingSm
                             FieldMultiLine {
                                 Layout.fillWidth: true
                                 label: "章节内容 / 目标"
@@ -447,15 +443,15 @@ Item {
                             }
                             Text {
                                 text: qsTr("登场人物")
-                                color: AppTheme.muted
-                                font.pixelSize: 11
+                                color: AppTheme.textSecondary
+                                font.pixelSize: AppTheme.fontSizeBodySmall
                                 font.bold: true
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: root.selectedChapter.cast || "尚未设置登场人物"
-                                color: AppTheme.blue
-                                font.pixelSize: 11
+                                color: AppTheme.accent
+                                font.pixelSize: AppTheme.fontSizeBodySmall
                                 wrapMode: Text.Wrap
                             }
                             CompactButton {

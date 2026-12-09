@@ -11,10 +11,10 @@ Panel {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 13
-        spacing: 2
-        Text { text: root.label; color: AppTheme.muted; font.pixelSize: AppTheme.scaledFont(11) }
-        Text { text: root.value; color: AppTheme.text; font.pixelSize: AppTheme.scaledFont(24); font.bold: true }
-        Text { text: root.note; color: AppTheme.dim; font.pixelSize: AppTheme.scaledFont(10); elide: Text.ElideRight; Layout.fillWidth: true }
+        anchors.margins: AppTheme.spacingMd
+        spacing: AppTheme.spacingXs
+        Text { text: root.label; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBodySmall }
+        Text { text: root.value; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle1; font.bold: true }
+        Text { text: root.note; color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; elide: Text.ElideRight; Layout.fillWidth: true }
     }
 }

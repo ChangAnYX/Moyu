@@ -93,8 +93,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.pageMargin
-        spacing: AppTheme.pageSpacing
+        anchors.margins: AppTheme.spacingLg
+        spacing: AppTheme.spacingLg
 
         PageHeader {
             Layout.alignment: Qt.AlignTop
@@ -114,94 +114,90 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: 1
+                height: AppTheme.dividerWidth
                 z: -1
-                color: AppTheme.border
+                color: AppTheme.outlineVariant
             }
         }
 
         RowLayout {
             visible: root.loadError !== ""
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.dangerText; wrapMode: Text.Wrap }
+            Text { Layout.fillWidth: true; text: root.loadError; color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { text: qsTr("重试"); onClicked: root.reload() }
         }
 
         RowLayout {
             visible: root.viewIndex === ProjectPage.Overview
             Layout.fillWidth: true
-            Layout.preferredHeight: 170
-            Layout.minimumHeight: 170
-            spacing: AppTheme.sectionSpacing
+            spacing: AppTheme.spacingMd
             Panel {
                 Layout.fillWidth: true
-                Layout.minimumWidth: 260
-                Layout.preferredWidth: (root.width - 2 * AppTheme.pageMargin) * 0.64
+                Layout.preferredWidth: (root.width - 2 * AppTheme.spacingLg) * 0.64
                 Layout.preferredHeight: 170
                 gradient: Gradient {
                     GradientStop {
                         position: 0
-                        color: AppTheme.selection
+                        color: AppTheme.accentContainer
                     }
                     GradientStop {
                         position: 1
-                        color: AppTheme.panel
+                        color: AppTheme.surfaceContainerLow
                     }
                 }
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.panelPadding
-                    spacing: AppTheme.controlSpacing
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingSm
                     RowLayout {
-                        spacing: 8
+                        spacing: AppTheme.spacingSm
                         Text {
                             text: qsTr("CURRENT PROJECT")
-                            color: AppTheme.blue
-                            font.pixelSize: 10
+                            color: AppTheme.accent
+                            font.pixelSize: AppTheme.fontSizeCaption
                             font.bold: true
-                            font.letterSpacing: 1.2
+                            font.letterSpacing: AppTheme.labelLetterSpacing
                         }
                         Rectangle {
                             radius: Math.min(AppTheme.controlRadius, height / 2)
-                            color: AppTheme.successSurface
-                            Layout.preferredHeight: 23
+                            color: AppTheme.successContainer
+                            Layout.preferredHeight: AppTheme.iconSizeMd
                             Layout.preferredWidth: statusText.implicitWidth + 18
                             Text {
                                 id: statusText
                                 anchors.centerIn: parent
                                 text: qsTr("创作中")
-                                color: AppTheme.mint
-                                font.pixelSize: 10
+                                color: AppTheme.success
+                                font.pixelSize: AppTheme.fontSizeCaption
                             }
                         }
                     }
                     Text {
                         text: root.projectTitle
-                        color: AppTheme.text
-                        font.pixelSize: 26
+                        color: AppTheme.textPrimary
+                        font.pixelSize: AppTheme.fontSizeTitle1
                         font.bold: true
                     }
                     Text {
                         text: root.projectSynopsis
-                        color: AppTheme.muted
-                        font.pixelSize: 12
+                        color: AppTheme.textSecondary
+                        font.pixelSize: AppTheme.fontSizeBody
                         wrapMode: Text.Wrap
                         Layout.fillWidth: true
                         maximumLineCount: 2
                         elide: Text.ElideRight
                     }
                     RowLayout {
-                        spacing: 8
+                        spacing: AppTheme.spacingSm
                         Repeater {
                             model: [root.projectGenre, root.projectPov]
                             delegate: DK.Chip {
                                 required property string modelData
-                                height: 25
-                                horizontalPadding: 8
+                                horizontalPadding: AppTheme.spacingSm
                                 text: modelData
-                                surfaceColor: AppTheme.selection
-                                outlineColor: AppTheme.selectionBorder
-                                textColor: AppTheme.text
+                                surfaceColor: AppTheme.accentContainer
+                                outlineColor: AppTheme.accent
+                                textColor: AppTheme.textPrimary
                             }
                         }
                     }
@@ -209,12 +205,10 @@ Item {
             }
             GridLayout {
                 columns: 2
-                columnSpacing: AppTheme.controlSpacing
-                rowSpacing: AppTheme.controlSpacing
+                columnSpacing: AppTheme.spacingSm
+                rowSpacing: AppTheme.spacingSm
                 Layout.preferredWidth: Math.min(300, Math.max(220,
-                                          (root.width - 2 * AppTheme.pageMargin) * 0.32))
-                Layout.minimumWidth: 220
-                Layout.maximumWidth: 310
+                                          (root.width - 2 * AppTheme.spacingLg) * 0.32))
                 Repeater {
                     model: [
                         {
@@ -222,28 +216,28 @@ Item {
                             value: root.totalWords.toLocaleString(),
                             unit: qsTr("字"),
                             iconName: "edit",
-                            tone: AppTheme.blue
+                            tone: AppTheme.accent
                         },
                         {
                             label: qsTr("章节大纲"),
                             value: root.chapterCount,
                             unit: qsTr("章"),
                             iconName: "document",
-                            tone: AppTheme.mint
+                            tone: AppTheme.success
                         },
                         {
                             label: qsTr("人物档案"),
                             value: root.characterCount,
                             unit: qsTr("人"),
                             iconName: "contact",
-                            tone: AppTheme.violet
+                            tone: AppTheme.secondaryAccent
                         },
                         {
                             label: qsTr("世界设定"),
                             value: root.loreCount,
                             unit: qsTr("条"),
                             iconName: "globe",
-                            tone: AppTheme.amber
+                            tone: AppTheme.warning
                         }
                     ]
                     delegate: Panel {
@@ -252,21 +246,21 @@ Item {
                         Layout.minimumHeight: 80
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: AppTheme.panelPadding
-                            spacing: 0
+                            anchors.margins: AppTheme.spacingLg
+                            spacing: AppTheme.spacingNone
                             RowLayout {
                                 Layout.fillWidth: true
                                 Text {
                                     text: modelData.label
-                                    color: AppTheme.muted
-                                    font.pixelSize: 10
+                                    color: AppTheme.textSecondary
+                                    font.pixelSize: AppTheme.fontSizeCaption
                                     Layout.fillWidth: true
                                     wrapMode: Text.Wrap
                                 }
                                 DK.Icon {
                                     name: modelData.iconName
                                     color: modelData.tone
-                                    size: 14
+                                    size: AppTheme.iconSizeSm
                                 }
                             }
                             Item {
@@ -276,15 +270,15 @@ Item {
                                 Layout.fillWidth: true
                                 Text {
                                     text: modelData.value
-                                    color: AppTheme.text
-                                    font.pixelSize: 23
+                                    color: AppTheme.textPrimary
+                                    font.pixelSize: AppTheme.fontSizeTitle1
                                     Layout.fillWidth: true
                                     font.bold: true
                                 }
                                 Text {
                                     text: modelData.unit
-                                    color: AppTheme.dim
-                                    font.pixelSize: 10
+                                    color: AppTheme.textTertiary
+                                    font.pixelSize: AppTheme.fontSizeCaption
                                 }
                             }
                         }
@@ -304,37 +298,32 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: AppTheme.panelPadding
-                    spacing: AppTheme.sectionSpacing
+                    anchors.margins: AppTheme.spacingLg
+                    spacing: AppTheme.spacingMd
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
                             text: qsTr("作品基础信息")
-                            color: AppTheme.text
-                            font.pixelSize: 14
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle3
                             font.bold: true
                         }
                         Item {
                             Layout.fillWidth: true
                         }
                         Text {
-                            text: qsTr("自动保存")
-                            color: AppTheme.mint
-                            font.pixelSize: 10
+                            visible: root.projectSaveError !== ""
+                            Layout.fillWidth: true
+                            text: root.projectSaveError
+                            color: AppTheme.errorColor
+                            font.pixelSize: AppTheme.fontSizeBodySmall
+                            wrapMode: Text.Wrap
                         }
-                    }
-                    Text {
-                        visible: root.projectSaveError !== ""
-                        Layout.fillWidth: true
-                        text: root.projectSaveError
-                        color: AppTheme.dangerText
-                        font.pixelSize: 11
-                        wrapMode: Text.Wrap
                     }
                     GridLayout {
                         columns: 2
-                        columnSpacing: AppTheme.sectionSpacing
-                        rowSpacing: AppTheme.sectionSpacing
+                        columnSpacing: AppTheme.spacingMd
+                        rowSpacing: AppTheme.spacingMd
                         Layout.fillWidth: true
                         FieldSingleLine {
                             Layout.fillWidth: true
@@ -415,8 +404,8 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("正在打开数据看板…")
-                color: AppTheme.dim
-                font.pixelSize: 12
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeBody
             }
         }
     }

@@ -5,7 +5,7 @@ import DesignKit as DK
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
-    modelessScrimColor: AppTheme.scrimModeless
+    modelessScrimColor: AppTheme.scrimSoft
     id: root
     property var model: []
     property string emptyText: "没有匹配的命令"
@@ -13,7 +13,7 @@ DK.Popup {
     property alias currentIndex: results.currentIndex
     signal activated(var entry)
 
-    padding: 6
+    padding: AppTheme.spacingSm
     focus: false
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
@@ -36,26 +36,26 @@ DK.Popup {
                 required property var modelData
                 required property int index
                 width: ListView.view.width
-                height: 44
+                height: 48
                 radius: AppTheme.controlRadius
-                color: results.currentIndex === index ? AppTheme.selection : "transparent"
+                color: results.currentIndex === index ? AppTheme.accentContainer : AppTheme.transparent
                 Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: 10
+                    anchors.leftMargin: AppTheme.spacingSm
                     anchors.top: parent.top
-                    anchors.topMargin: 5
+                    anchors.topMargin: AppTheme.spacingSm
                     text: resultRow.modelData.title || ""
-                    color: AppTheme.text
-                    font.pixelSize: AppTheme.scaledFont(12)
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeBody
                 }
                 Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: 10
+                    anchors.leftMargin: AppTheme.spacingSm
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 5
+                    anchors.bottomMargin: AppTheme.spacingSm
                     text: resultRow.modelData.detail || ""
-                    color: AppTheme.muted
-                    font.pixelSize: AppTheme.scaledFont(10)
+                    color: AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeCaption
                 }
                 HoverHandler { onHoveredChanged: if (hovered) results.currentIndex = resultRow.index }
                 TapHandler { onTapped: root.activated(resultRow.modelData) }

@@ -7,7 +7,7 @@ import "FormSpecs.js" as FormSpecs
 
 DK.Popup {
     modalScrimColor: AppTheme.scrim
-    modelessScrimColor: AppTheme.scrimModeless
+    modelessScrimColor: AppTheme.scrimSoft
     id: root
     objectName: "confirmDialog"
     property string heading: ""
@@ -26,7 +26,7 @@ DK.Popup {
     y: parent ? Math.round((parent.height - height) / 2) : 0
     modal: true
     focus: true
-    padding: 0
+    padding: AppTheme.spacingNone
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
     function openFor(kind: string, id: string): void {
@@ -42,37 +42,37 @@ DK.Popup {
     }
 
     contentItem: ColumnLayout {
-        spacing: 0
+        spacing: AppTheme.spacingNone
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 55
-            Layout.leftMargin: 18
-            Layout.rightMargin: 13
+            Layout.leftMargin: AppTheme.spacingLg
+            Layout.rightMargin: AppTheme.spacingMd
             Text {
                 text: root.heading
-                color: AppTheme.text
-                font.pixelSize: AppTheme.scaledFont(16)
+                color: AppTheme.textPrimary
+                font.pixelSize: AppTheme.fontSizeTitle2
                 font.bold: true
                 Layout.fillWidth: true
             }
             CompactButton { iconName: "cancel"; onClicked: root.close() }
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; implicitHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
         Text {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: 18
+            Layout.margins: AppTheme.spacingLg
             text: root.errorMessage || root.message
-            color: AppTheme.muted
-            font.pixelSize: AppTheme.scaledFont(12)
+            color: AppTheme.textSecondary
+            font.pixelSize: AppTheme.fontSizeBody
             wrapMode: Text.Wrap
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: AppTheme.border }
+        Rectangle { Layout.fillWidth: true; implicitHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 60
-            Layout.leftMargin: 18
-            Layout.rightMargin: 18
+            Layout.leftMargin: AppTheme.spacingLg
+            Layout.rightMargin: AppTheme.spacingLg
             Item { Layout.fillWidth: true }
             CompactButton { text: root.cancelText; onClicked: root.close() }
             CompactButton {

@@ -10,13 +10,13 @@ DK.LeftSideBar {
     required property var catalog
     objectName: "leftSideBar"
 
-    surfaceColor: AppTheme.sidebar
-    selectedColor: AppTheme.blue
-    selectedTextColor: AppTheme.primaryText
-    textColor: AppTheme.muted
-    leadingColor: AppTheme.dim
-    hoverColor: AppTheme.panelHover
-    border.color: AppTheme.border
+    surfaceColor: AppTheme.surfaceContainerLowest
+    selectedColor: AppTheme.accent
+    selectedTextColor: AppTheme.textOnAccent
+    textColor: AppTheme.textSecondary
+    leadingColor: AppTheme.textTertiary
+    hoverColor: AppTheme.surfaceContainerHighest
+    border.color: AppTheme.outlineVariant
 
     required property int activeIndex
     signal moduleSelected(string module)
@@ -37,17 +37,17 @@ DK.LeftSideBar {
     headerContent: Component {
         ColumnLayout {
             width: parent.width
-            spacing: 7
+            spacing: AppTheme.spacingSm
             Item {
                 Layout.fillWidth: true
-                Layout.minimumWidth: 0
+                Layout.minimumWidth: AppTheme.spacingNone
                 Layout.preferredHeight: 40
                 Text {
                     anchors.fill: parent
                     visible: !root.compact
                     text: root.catalog.projectTitle
-                    color: AppTheme.text
-                    font.pixelSize: 13
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeTitle4
                     font.bold: true
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
@@ -56,18 +56,18 @@ DK.LeftSideBar {
                     anchors.centerIn: parent
                     visible: root.compact
                     text: root.catalog.projectTitle.length > 0 ? root.catalog.projectTitle.charAt(0) : "墨"
-                    color: AppTheme.blue
-                    font.pixelSize: 16
+                    color: AppTheme.accent
+                    font.pixelSize: AppTheme.fontSizeTitle2
                     font.bold: true
                 }
             }
             Text {
                 text: qsTr("创作流程  /  WORKFLOW")
                 Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                color: AppTheme.dim
-                font.pixelSize: 10
-                font.letterSpacing: 1.1
+                Layout.minimumWidth: AppTheme.spacingNone
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
+                font.letterSpacing: AppTheme.labelLetterSpacing
                 opacity: root.compact ? 0 : 1
                 Behavior on opacity {
                     NumberAnimation { duration: Math.round(DK.Theme.motionNormal * 0.75) }
@@ -79,19 +79,19 @@ DK.LeftSideBar {
     footerContent: Component {
         ColumnLayout {
             anchors.fill: parent
-            spacing: 7
+            spacing: AppTheme.spacingSm
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: AppTheme.borderStrong
+                Layout.preferredHeight: AppTheme.dividerWidth
+                color: AppTheme.outline
             }
             Text {
                 Layout.fillWidth: true
                 visible: !root.compact
                 text: qsTr("独立空间  /  INBOX")
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
             }
             Rectangle {
                 id: ideasNav
@@ -100,25 +100,25 @@ DK.LeftSideBar {
                 Layout.preferredHeight: 42
                 radius: AppTheme.controlRadius
                 readonly property bool selected: UiState.module === "ideas"
-                color: selected ? AppTheme.blue
-                     : ideasHover.hovered ? AppTheme.panelHover : "transparent"
+                color: selected ? AppTheme.accent
+                     : ideasHover.hovered ? AppTheme.surfaceContainerHighest : AppTheme.transparent
                 Behavior on color { ColorAnimation { duration: DK.Theme.motionNormal } }
                 DK.Icon {
-                    x: root.compact ? 0 : 12
+                    x: root.compact ? AppTheme.spacingNone : AppTheme.spacingMd
                     width: root.compact ? ideasNav.width : 26
                     height: parent.height
                     name: "lightbulb"
-                    size: 16
-                    color: ideasNav.selected ? AppTheme.primaryText : AppTheme.dim
+                    size: AppTheme.iconSizeSm
+                    color: ideasNav.selected ? AppTheme.textOnAccent : AppTheme.textTertiary
                 }
                 Text {
                     x: 48
-                    width: Math.max(0, parent.width - x - 12)
+                    width: Math.max(AppTheme.spacingNone, parent.width - x - AppTheme.spacingMd)
                     height: parent.height
                     visible: !root.compact
                     text: qsTr("灵感收件箱")
-                    color: ideasNav.selected ? AppTheme.primaryText : AppTheme.muted
-                    font.pixelSize: 13
+                    color: ideasNav.selected ? AppTheme.textOnAccent : AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeTitle4
                     font.weight: ideasNav.selected ? Font.DemiBold : Font.Normal
                     verticalAlignment: Text.AlignVCenter
                 }

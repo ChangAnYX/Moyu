@@ -52,7 +52,7 @@ RowLayout {
     }
     Layout.fillWidth: true
     Layout.fillHeight: true
-    spacing: AppTheme.sectionSpacing * _chapterListReveal
+    spacing: AppTheme.spacingMd * _chapterListReveal
 
     Panel {
         id: chapterListCard
@@ -64,14 +64,14 @@ RowLayout {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: AppTheme.panelPadding
-            spacing: AppTheme.controlSpacing
+            anchors.margins: AppTheme.spacingLg
+            spacing: AppTheme.spacingSm
             RowLayout {
                 Layout.fillWidth: true
                 Text {
                     text: qsTr("章节大纲")
-                    color: AppTheme.text
-                    font.pixelSize: 13
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeTitle4
                     font.bold: true
                     Layout.fillWidth: true
                 }
@@ -88,7 +88,7 @@ RowLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
                 placeholderText: qsTr("搜索章节标题、内容或章节号")
-                font.pixelSize: 11
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 onTextChanged: root.chapterSearchText = text
             }
             RowLayout {
@@ -119,7 +119,7 @@ RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                spacing: 0
+                spacing: AppTheme.spacingNone
                 model: root.outlineRows
                 delegate: Item {
                     id: chapterRow
@@ -144,8 +144,8 @@ RowLayout {
                         topRightRadius: chapterRow.collapsedGroup || chapterRow.isSection ? 8 : 0
                         bottomLeftRadius: chapterRow.collapsedGroup || chapterRow.expandedGroupEnd ? 8 : 0
                         bottomRightRadius: chapterRow.collapsedGroup || chapterRow.expandedGroupEnd ? 8 : 0
-                        color: AppTheme.panelRaised
-                        border.color: chapterRow.dropActive && chapterRow.isSection ? AppTheme.blue : AppTheme.borderStrong
+                        color: AppTheme.surfaceContainer
+                        border.color: chapterRow.dropActive && chapterRow.isSection ? AppTheme.accent : AppTheme.outline
                         Rectangle {
                             visible: chapterRow.isSection
                             anchors.fill: parent
@@ -154,7 +154,7 @@ RowLayout {
                             topRightRadius: 8
                             bottomLeftRadius: groupRow.bottomLeftRadius
                             bottomRightRadius: groupRow.bottomRightRadius
-                            color: AppTheme.panelRaised
+                            color: AppTheme.surfaceContainer
                         }
                         Rectangle {
                             visible: !chapterRow.isSection
@@ -164,8 +164,8 @@ RowLayout {
                             anchors.topMargin: 3
                             anchors.bottomMargin: 3
                             radius: AppTheme.panelRadius
-                            color: UiState.selectedChapterId === chapterRow.itemId ? AppTheme.selection : chapterMouse.containsMouse ? AppTheme.panelHover : AppTheme.panelRaised
-                            border.color: UiState.selectedChapterId === chapterRow.itemId ? AppTheme.selectionBorder : AppTheme.borderStrong
+                            color: UiState.selectedChapterId === chapterRow.itemId ? AppTheme.accentContainer : chapterMouse.containsMouse ? AppTheme.surfaceContainerHigh : AppTheme.surfaceContainer
+                            border.color: UiState.selectedChapterId === chapterRow.itemId ? AppTheme.accent : AppTheme.outline
                         }
                         RowLayout {
                             visible: chapterRow.isSection
@@ -175,13 +175,13 @@ RowLayout {
                             spacing: 7
                             DK.Icon {
                                 name: chapterRow.record.collapsed ? "chevronRight" : "chevronDown"
-                                color: AppTheme.text
-                                size: 11
+                                color: AppTheme.textPrimary
+                                size: AppTheme.iconSizeXs
                             }
                             Text {
                                 text: chapterRow.title
-                                color: AppTheme.text
-                                font.pixelSize: 11
+                                color: AppTheme.textPrimary
+                                font.pixelSize: AppTheme.fontSizeBodySmall
                                 font.bold: true
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -190,13 +190,13 @@ RowLayout {
                                 Layout.preferredWidth: 43
                                 Layout.preferredHeight: 22
                                 radius: Math.min(AppTheme.controlRadius, height / 2)
-                                color: AppTheme.panelHover
-                                border.color: AppTheme.borderStrong
+                                color: AppTheme.surfaceContainerHigh
+                                border.color: AppTheme.outline
                                 Text {
                                     anchors.centerIn: parent
                                     text: chapterRow.record.meta + " 章"
-                                    color: AppTheme.muted
-                                    font.pixelSize: 9
+                                    color: AppTheme.textSecondary
+                                    font.pixelSize: AppTheme.fontSizeMicro
                                 }
                             }
                         }
@@ -204,8 +204,8 @@ RowLayout {
                             visible: !chapterRow.isSection
                             z: 2
                             anchors.fill: parent
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 16
+                            anchors.leftMargin: AppTheme.spacingLg
+                            anchors.rightMargin: AppTheme.spacingLg
                             spacing: 7
                             Item {
                                 Layout.preferredWidth: 18
@@ -213,8 +213,8 @@ RowLayout {
                             }
                             Text {
                                 text: String(chapterRow.record.number || 0).padStart(2, "0")
-                                color: AppTheme.blue
-                                font.pixelSize: 11
+                                color: AppTheme.accent
+                                font.pixelSize: AppTheme.fontSizeBodySmall
                                 font.bold: true
                             }
                             ColumnLayout {
@@ -223,16 +223,16 @@ RowLayout {
                                 Text {
                                     Layout.fillWidth: true
                                     text: chapterRow.title
-                                    color: AppTheme.text
-                                    font.pixelSize: 11
+                                    color: AppTheme.textPrimary
+                                    font.pixelSize: AppTheme.fontSizeBodySmall
                                     font.bold: true
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: chapterRow.record.summary || "补充章节内容与节拍"
-                                    color: AppTheme.dim
-                                    font.pixelSize: 9
+                                    color: AppTheme.textTertiary
+                                    font.pixelSize: AppTheme.fontSizeMicro
                                     elide: Text.ElideRight
                                 }
                             }
@@ -278,7 +278,7 @@ RowLayout {
                             objectName: "outline-drag-handle-" + chapterRow.itemId
                             visible: !chapterRow.isSection
                             z: 4
-                            x: AppTheme.panelPadding
+                            x: AppTheme.spacingLg
                             y: Math.round((parent.height - height) / 2)
                             width: 18
                             height: 30
@@ -290,15 +290,15 @@ RowLayout {
                             Text {
                                 anchors.centerIn: parent
                                 text: qsTr("⠿")
-                                color: chapterDragHandler.active ? AppTheme.blue : AppTheme.dim
-                                font.pixelSize: 14
+                                color: chapterDragHandler.active ? AppTheme.accent : AppTheme.textTertiary
+                                font.pixelSize: AppTheme.fontSizeTitle3
                             }
                             DragHandler {
                                 id: chapterDragHandler
                                 acceptedButtons: Qt.LeftButton
                                 onActiveChanged: if (!active) {
                                     dragHandle.Drag.drop();
-                                    dragHandle.x = AppTheme.panelPadding;
+                                    dragHandle.x = AppTheme.spacingLg;
                                     dragHandle.y = Math.round((dragHandle.parent.height - dragHandle.height) / 2);
                                 }
                             }
@@ -308,15 +308,15 @@ RowLayout {
                             z: 3
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.leftMargin: AppTheme.controlSpacing
-                            anchors.rightMargin: AppTheme.controlSpacing
+                            anchors.leftMargin: AppTheme.spacingSm
+                            anchors.rightMargin: AppTheme.spacingSm
                             anchors.top: chapterRow.dropBefore ? parent.top : undefined
                             anchors.bottom: chapterRow.dropBefore ? undefined : parent.bottom
                             anchors.topMargin: 1
                             anchors.bottomMargin: 1
                             height: 2
                             radius: Math.min(AppTheme.controlRadius, height / 2)
-                            color: AppTheme.blue
+                            color: AppTheme.accent
                         }
                     }
                 }
@@ -334,28 +334,28 @@ RowLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: AppTheme.panelPadding
+            anchors.margins: AppTheme.spacingLg
             height: 30
-            spacing: 8
+            spacing: AppTheme.spacingSm
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: AppTheme.spacingXs
                 Text {
                     text: qsTr("第 ") + (root.selectedChapter.number || "—") + " 章 ·"
-                    color: AppTheme.text; font.pixelSize: 15; font.bold: true
+                    color: AppTheme.textPrimary; font.pixelSize: AppTheme.scaledFont(15); font.bold: true
                 }
                 QQC.TextField {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 27
                     text: root.selectedChapter.title || ""
                     placeholderText: qsTr("未命名")
-                    color: AppTheme.text
-                    font.pixelSize: 15
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.scaledFont(15)
                     font.bold: true
                     leftPadding: 1; rightPadding: 1
                     background: Rectangle {
                         color: "transparent"
-                        border.color: parent.activeFocus ? AppTheme.blue : "transparent"
+                        border.color: parent.activeFocus ? AppTheme.accent : "transparent"
                     }
                     onEditingFinished: root.pageModel.updateChapterField("title", text)
                 }
@@ -364,13 +364,13 @@ RowLayout {
                 Layout.preferredWidth: 66
                 Layout.preferredHeight: 23
                 radius: Math.min(AppTheme.controlRadius, height / 2)
-                color: AppTheme.blueWash
-                border.color: AppTheme.selectionBorder
+                color: AppTheme.accentContainer
+                border.color: AppTheme.accent
                 Text {
                     anchors.centerIn: parent
                     text: root.pageModel.scenesForChapter(root.selectedChapter.id || "").length + " 个场景"
-                    color: AppTheme.blue
-                    font.pixelSize: 10
+                    color: AppTheme.accent
+                    font.pixelSize: AppTheme.fontSizeCaption
                 }
             }
             CompactButton {
@@ -389,8 +389,8 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterHeading.bottom
             anchors.topMargin: 9
-            anchors.leftMargin: AppTheme.panelPadding
-            anchors.rightMargin: AppTheme.panelPadding
+            anchors.leftMargin: AppTheme.spacingLg
+            anchors.rightMargin: AppTheme.spacingLg
             height: 38
             tabHeight: 34
             model: [qsTr("章节概览"), qsTr("场景编排"), qsTr("变化记录")]
@@ -406,38 +406,38 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.leftMargin: AppTheme.panelPadding
-            anchors.rightMargin: AppTheme.panelPadding
-            anchors.topMargin: 12
-            anchors.bottomMargin: AppTheme.panelPadding
+            anchors.leftMargin: AppTheme.spacingLg
+            anchors.rightMargin: AppTheme.spacingLg
+            anchors.topMargin: AppTheme.spacingMd
+            anchors.bottomMargin: AppTheme.spacingLg
             clip: true
             contentWidth: availableWidth
             ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                spacing: AppTheme.sectionSpacing
+                spacing: AppTheme.spacingMd
                 RowLayout {
                     Layout.fillWidth: true
                     ColumnLayout {
                         spacing: 3
                         Text {
                             text: qsTr("章节概览")
-                            color: AppTheme.text
-                            font.pixelSize: 14
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeTitle3
                             font.bold: true
                         }
                         Text {
                             text: qsTr("这里只写本章发生什么，以及谁会登场。具体节奏和写作安排放在场景编排。")
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                     }
                     Item {
                         Layout.fillWidth: true
                     }
                 }
-                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AppTheme.border }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                 FieldMultiLine {
                     Layout.fillWidth: true
                     label: "章节内容"
@@ -447,8 +447,8 @@ RowLayout {
                 }
                 Text {
                     text: qsTr("登场人物")
-                    color: AppTheme.muted
-                    font.pixelSize: 11
+                    color: AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeBodySmall
                     font.bold: true
                 }
                 // RowLayout {
@@ -457,8 +457,8 @@ RowLayout {
                 Text {
                     Layout.fillWidth: true
                     text: root.selectedChapter.cast || "尚未设置登场人物"
-                    color: AppTheme.blue
-                    font.pixelSize: 11
+                    color: AppTheme.accent
+                    font.pixelSize: AppTheme.fontSizeBodySmall
                     wrapMode: Text.Wrap
                 }
                 CompactButton {
@@ -479,8 +479,8 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.margins: AppTheme.panelPadding
-            anchors.topMargin: 12
+            anchors.margins: AppTheme.spacingLg
+            anchors.topMargin: AppTheme.spacingMd
             chapterId: root.selectedChapter.id || ""
             onRecordChange: (sceneId, beatId) => {
                 root.workspaceTab = OutlineChapterPane.Changes
@@ -499,8 +499,8 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.margins: AppTheme.panelPadding
-            anchors.topMargin: 12
+            anchors.margins: AppTheme.spacingLg
+            anchors.topMargin: AppTheme.spacingMd
             chapterId: root.selectedChapter.id || ""
         }
     }

@@ -91,11 +91,11 @@ Item {
     }
     function eventTone(event) {
         const types = (event.effects || []).map(effect => effect.type)
-        if (types.includes("death")) return "#d9879a"
-        if (types.includes("capability")) return "#83dbb2"
-        if (types.includes("item")) return "#f1bd68"
-        if (types.includes("relation")) return "#b39bff"
-        return AppTheme.blue
+        if (types.includes("death")) return AppTheme.errorColor
+        if (types.includes("capability")) return AppTheme.success
+        if (types.includes("item")) return AppTheme.warning
+        if (types.includes("relation")) return AppTheme.secondaryAccent
+        return AppTheme.accent
     }
     function extraText(key, state, point) {
         if (key === "items") return (state.items || []).map(item => item.name).join("、") || "无"
@@ -136,36 +136,36 @@ Item {
             model: root.events.length
             reuseItems: true
             cacheBuffer: Math.max(0, height / 2)
-            spacing: 0
+            spacing: AppTheme.spacingNone
             header: ColumnLayout {
                 width: eventList.width
                 height: implicitHeight
-                spacing: 0
+                spacing: AppTheme.spacingNone
             RowLayout {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 14
-                spacing: 12
+                spacing: AppTheme.spacingMd
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Text { text: qsTr("人物进程"); color: AppTheme.text; font.pixelSize: 14; font.bold: true }
+                    Text { text: qsTr("人物进程"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("仅确认过的事件成为节点；右侧人物卡是节点前后解析出的状态。")
-                        color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                     }
                 }
                 Rectangle {
                     Layout.preferredWidth: countText.implicitWidth + 16
                     Layout.preferredHeight: 25
-                    radius: 12
-                    color: "#26394d"
-                    border.color: "#4a6782"
+                    radius: AppTheme.overlayRadius
+                    color: AppTheme.accentContainer
+                    border.color: AppTheme.accent
                     Text {
                         id: countText
                         anchors.centerIn: parent
                         text: root.events.length + " 件已确认"
-                        color: "#9dccff"; font.pixelSize: 10
+                        color: AppTheme.accent; font.pixelSize: AppTheme.fontSizeCaption
                     }
                 }
                 CompactButton {
@@ -179,36 +179,36 @@ Item {
                 visible: root.events.length > 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: 26
-                spacing: 0
+                spacing: AppTheme.spacingNone
                 Text {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 425
                     Layout.leftMargin: 10
                     text: qsTr("事件数据")
-                    color: AppTheme.dim; font.pixelSize: 10
+                    color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption
                 }
                 Text {
                     Layout.preferredWidth: 34
                     text: qsTr("节点")
-                    color: AppTheme.dim; font.pixelSize: 10
+                    color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption
                     horizontalAlignment: Text.AlignHCenter
                 }
                 Text {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 575
-                    Layout.leftMargin: 12
+                    Layout.leftMargin: AppTheme.spacingMd
                     text: qsTr("对应人物卡")
-                    color: AppTheme.dim; font.pixelSize: 10
+                    color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption
                 }
             }
-            Rectangle { visible: root.events.length > 0; Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40535b" }
+            Rectangle { visible: root.events.length > 0; Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
             Text {
                 visible: root.events.length === 0
                 Layout.fillWidth: true
                 Layout.topMargin: 14
                 text: qsTr("还没有已确认事件。初始资料仍是人物在故事起点的状态；人物出场不会自动产生节点。")
-                color: AppTheme.muted
-                font.pixelSize: 11
+                color: AppTheme.textSecondary
+                font.pixelSize: AppTheme.fontSizeBodySmall
                 wrapMode: Text.Wrap
             }
             }
@@ -222,12 +222,12 @@ Item {
                         ? modelData.beforeState : modelData.afterState
                     width: eventList.width
                     height: implicitHeight
-                    spacing: 0
+                    spacing: AppTheme.spacingNone
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Math.max(eventColumn.implicitHeight + 31,
                                                         eventCard.implicitHeight + 22)
-                        spacing: 0
+                        spacing: AppTheme.spacingNone
                         ColumnLayout {
                             id: eventColumn
                             Layout.fillWidth: true
@@ -235,35 +235,35 @@ Item {
                             Layout.alignment: Qt.AlignTop
                             Layout.topMargin: 14
                             Layout.bottomMargin: 17
-                            Layout.rightMargin: 8
+                            Layout.rightMargin: AppTheme.spacingSm
                             spacing: 7
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: eventCopy.implicitHeight + 20
-                                radius: 5
-                                color: eventRow.active ? "#314a46" : "#29363c"
-                                border.color: eventRow.active ? "#8ebfad" : "#43545b"
+                                radius: AppTheme.controlRadius
+                                color: eventRow.active ? AppTheme.successContainer : AppTheme.surfaceContainer
+                                border.color: eventRow.active ? AppTheme.success : AppTheme.outlineVariant
                                 ColumnLayout {
                                     id: eventCopy
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.top: parent.top
                                     anchors.margins: 10
-                                    spacing: 4
+                                    spacing: AppTheme.spacingXs
                                     Text {
                                         Layout.fillWidth: true
                                         text: qsTr("第 ") + eventRow.modelData.chapterNumber + " 章 · " + (eventRow.modelData.title || "剧情事件")
-                                        color: "#a8d0d4"; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: eventRow.modelData.title || "已确认事件"
-                                        color: AppTheme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
+                                        color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true; wrapMode: Text.Wrap
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         text: eventRow.modelData.note || "已确认的剧情事实"
-                                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                     }
                                 }
                                 MouseArea {
@@ -275,7 +275,7 @@ Item {
                             Flow {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: childrenRect.height
-                                spacing: 4
+                                spacing: AppTheme.spacingXs
                                 Repeater {
                                     model: root.effectLabels(eventRow.modelData)
                                     delegate: DK.Chip {
@@ -289,9 +289,9 @@ Item {
                                 visible: eventRow.active
                                 Layout.fillWidth: true
                                 implicitHeight: impactColumn.implicitHeight + 18
-                                radius: 4
-                                color: "#293e3b"
-                                border.color: "#54736c"
+                                radius: AppTheme.radiusSm
+                                color: AppTheme.successContainer
+                                border.color: AppTheme.success
                                 ColumnLayout {
                                     id: impactColumn
                                     anchors.left: parent.left
@@ -302,13 +302,13 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         text: qsTr("与此人物有关的变化 · ") + root.effectLabels(eventRow.modelData).length + " 项"
-                                        color: "#c7e6d5"; font.pixelSize: 10; font.bold: true
+                                        color: AppTheme.dataGreen; font.pixelSize: AppTheme.fontSizeCaption; font.bold: true
                                     }
                                     Text {
                                         Layout.fillWidth: true
                                         visible: !!eventRow.modelData.note
                                         text: eventRow.modelData.note || ""
-                                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                     }
                                     Repeater {
                                         model: eventRow.active ? root.impactRows(eventRow.modelData) : []
@@ -317,14 +317,14 @@ Item {
                                             Layout.fillWidth: true
                                             Layout.topMargin: 3
                                             spacing: 3
-                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#43535a" }
-                                            Text { Layout.fillWidth: true; text: modelData.label; color: "#b9d4e4"; font.pixelSize: 10; wrapMode: Text.Wrap }
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
+                                            Text { Layout.fillWidth: true; text: modelData.label; color: AppTheme.dataBlue; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
                                             RowLayout {
                                                 Layout.fillWidth: true
-                                                spacing: 4
-                                                Text { Layout.fillWidth: true; text: modelData.before; color: AppTheme.dim; font.pixelSize: 10; wrapMode: Text.Wrap }
-                                                DK.Icon { name: "chevronRight"; color: AppTheme.amber; size: 10 }
-                                                Text { Layout.fillWidth: true; text: modelData.after; color: "#d8e9dd"; font.pixelSize: 10; font.bold: true; wrapMode: Text.Wrap }
+                                                spacing: AppTheme.spacingXs
+                                                Text { Layout.fillWidth: true; text: modelData.before; color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
+                                                DK.Icon { name: "chevronRight"; color: AppTheme.warning; size: AppTheme.iconSizeXs }
+                                                Text { Layout.fillWidth: true; text: modelData.after; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeCaption; font.bold: true; wrapMode: Text.Wrap }
                                             }
                                         }
                                     }
@@ -349,77 +349,77 @@ Item {
                             Layout.preferredWidth: 575
                             Layout.alignment: Qt.AlignTop
                             Layout.topMargin: 10
-                            Layout.bottomMargin: 12
+                            Layout.bottomMargin: AppTheme.spacingMd
                             Layout.leftMargin: 2
                             implicitHeight: cardContent.implicitHeight + 24
-                            radius: 5
-                            color: eventRow.active ? "#30423f" : "#29373a"
-                            border.color: eventRow.active ? "#83ae9e" : "#486064"
+                            radius: AppTheme.controlRadius
+                            color: eventRow.active ? AppTheme.successContainer : AppTheme.surfaceContainer
+                            border.color: eventRow.active ? AppTheme.success : AppTheme.outlineVariant
                             ColumnLayout {
                                 id: cardContent
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                anchors.margins: 12
+                                anchors.margins: AppTheme.spacingMd
                                 spacing: 9
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 8
+                                    spacing: AppTheme.spacingSm
                                     Rectangle {
                                         Layout.preferredWidth: 33
                                         Layout.preferredHeight: 33
-                                        radius: 4
-                                        color: root.pageModel.characterById(root.characterId).color || AppTheme.blue
+                                        radius: AppTheme.radiusSm
+                                        color: root.pageModel.characterById(root.characterId).color || AppTheme.accent
                                         Text {
                                             anchors.centerIn: parent
                                             text: (eventRow.state.displayName || "?").substring(0, 1)
-                                            color: "white"; font.pixelSize: 12; font.bold: true
+                                            color: AppTheme.textOnColor; font.pixelSize: AppTheme.fontSizeBody; font.bold: true
                                         }
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 1
-                                        Text { text: eventRow.state.displayName || "人物"; color: AppTheme.text; font.pixelSize: 12; font.bold: true }
+                                        Text { text: eventRow.state.displayName || "人物"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true }
                                         Text {
                                             text: eventRow.active ? "实际人物：" + root.pageModel.characterById(root.characterId).title + " · 事件" + (root.side === "before" ? "前" : "后")
                                                   : "此节点后的状态摘要"
-                                            color: AppTheme.dim; font.pixelSize: 10
+                                            color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption
                                         }
                                     }
                                     Rectangle {
                                         Layout.preferredWidth: 37
                                         Layout.preferredHeight: 20
-                                        radius: 10
-                                        color: "#29443b"
-                                        border.color: "#507e68"
+                                        radius: AppTheme.overlayRadius
+                                        color: AppTheme.successContainer
+                                        border.color: AppTheme.success
                                         Text {
                                             anchors.centerIn: parent
                                             text: eventRow.state.lifeStatus === "deceased" ? "已故" : eventRow.state.disguise ? "伪装" : "存活"
-                                            color: "#9de4c2"; font.pixelSize: 9
+                                            color: AppTheme.success; font.pixelSize: AppTheme.fontSizeMicro
                                         }
                                     }
                                 }
-                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#485a5b" }
+                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                                 Rectangle {
                                     visible: eventRow.active
                                     Layout.fillWidth: true
                                     implicitHeight: sourceText.implicitHeight + 14
-                                    color: "#273b39"
-                                    Rectangle { width: 2; height: parent.height; color: "#8db6a8" }
+                                    color: AppTheme.successContainer
+                                    Rectangle { width: AppTheme.focusBorderWidth; height: parent.height; color: AppTheme.success }
                                     Text {
                                         id: sourceText
                                         anchors.left: parent.left; anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
                                         anchors.leftMargin: 9; anchors.rightMargin: 9
                                         text: qsTr("来源：第 ") + eventRow.modelData.chapterNumber + " 章 · " + eventRow.modelData.title
-                                        color: "#c2ded3"; font.pixelSize: 10; wrapMode: Text.Wrap
+                                        color: AppTheme.dataGreen; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                     }
                                 }
                                 Rectangle {
                                     visible: eventRow.active
                                     Layout.preferredWidth: sideButtons.implicitWidth + 4
                                     Layout.preferredHeight: 28
-                                    radius: 4; color: "#253633"; border.color: "#516c68"
+                                    radius: AppTheme.radiusSm; color: AppTheme.surfaceContainer; border.color: AppTheme.outlineVariant
                                     Row {
                                         id: sideButtons
                                         anchors.centerIn: parent
@@ -428,14 +428,14 @@ Item {
                                             model: ["before", "after"]
                                             delegate: Rectangle {
                                                 required property string modelData
-                                                width: sideLabel.implicitWidth + 14; height: 22; radius: 3
-                                                color: root.side === modelData ? "#53796a" : "transparent"
+                                                width: sideLabel.implicitWidth + 14; height: 22; radius: AppTheme.radiusXs
+                                                color: root.side === modelData ? AppTheme.surfaceContainerHigh : "transparent"
                                                 Text {
                                                     id: sideLabel
                                                     anchors.centerIn: parent
                                                     text: modelData === "before" ? "事件前" : "事件后"
-                                                    color: root.side === modelData ? "#ffffff" : "#a9c9bd"
-                                                    font.pixelSize: 9
+                                                    color: root.side === modelData ? AppTheme.textOnColor : AppTheme.textSecondary
+                                                    font.pixelSize: AppTheme.fontSizeMicro
                                                 }
                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.side = modelData }
                                             }
@@ -449,19 +449,19 @@ Item {
                                     columnSpacing: 9
                                     ColumnLayout {
                                         spacing: 3
-                                        Text { text: qsTr("阶段"); color: "#9fbcb9"; font.pixelSize: 10 }
-                                        Text { text: eventRow.state.stage || "初始阶段"; color: AppTheme.text; font.pixelSize: 11; font.bold: true }
+                                        Text { text: qsTr("阶段"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
+                                        Text { text: eventRow.state.stage || "初始阶段"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true }
                                     }
                                     ColumnLayout {
                                         spacing: 3
-                                        Text { text: qsTr("状态"); color: "#9fbcb9"; font.pixelSize: 10 }
-                                        Text { text: eventRow.state.state || "初始状态"; color: AppTheme.text; font.pixelSize: 11; font.bold: true }
+                                        Text { text: qsTr("状态"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
+                                        Text { text: eventRow.state.state || "初始状态"; color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true }
                                     }
                                 }
                                 ColumnLayout {
                                     visible: eventRow.active
                                     Layout.fillWidth: true
-                                    spacing: 0
+                                    spacing: AppTheme.spacingNone
                                     Repeater {
                                         model: eventRow.active
                                             ? [{ key: "stage", label: "剧情阶段" }, { key: "state", label: "此刻状态" },
@@ -473,21 +473,21 @@ Item {
                                                 ? eventRow.state.sources[modelData.key] : null
                                             readonly property bool hasSource: !!(fieldSource && fieldSource.chapterId && fieldSource.id)
                                             Layout.fillWidth: true
-                                            spacing: 0
+                                            spacing: AppTheme.spacingNone
                                             RowLayout {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: 27
                                                 spacing: 6
-                                                Text { Layout.preferredWidth: 75; text: modelData.label; color: "#aac5be"; font.pixelSize: 10 }
+                                                Text { Layout.preferredWidth: 75; text: modelData.label; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: root.display(eventRow.state[modelData.key])
-                                                    color: AppTheme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
+                                                    color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true; wrapMode: Text.Wrap
                                                 }
                                                 Text {
                                                     visible: !statusField.hasSource
                                                     text: qsTr("起点")
-                                                    color: AppTheme.dim; font.pixelSize: 9
+                                                    color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeMicro
                                                 }
                                                 SourceLinkButton {
                                                     Layout.preferredWidth: 60
@@ -497,7 +497,7 @@ Item {
                                                                                            statusField.fieldSource.id)
                                                 }
                                             }
-                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#455552" }
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: AppTheme.outlineVariant }
                                         }
                                     }
                                 }
@@ -507,9 +507,9 @@ Item {
                                     DK.Icon {
                                         name: root.detailState === CharacterProgressionPane.DetailsExpanded
                                               ? "chevronDown" : "chevronRight"
-                                        color: "#b5ded1"; size: 10
+                                        color: AppTheme.dataGreen; size: AppTheme.iconSizeXs
                                     }
-                                    Text { text: qsTr("完整人物卡 · 关系、道具与认知"); color: "#b5ded1"; font.pixelSize: 10 }
+                                    Text { text: qsTr("完整人物卡 · 关系、道具与认知"); color: AppTheme.dataGreen; font.pixelSize: AppTheme.fontSizeCaption }
                                     TapHandler {
                                         onTapped: root.detailState = root.detailState === CharacterProgressionPane.DetailsExpanded
                                                   ? CharacterProgressionPane.DetailsCollapsed
@@ -519,8 +519,8 @@ Item {
                                 ColumnLayout {
                                     visible: eventRow.active && root.detailState === CharacterProgressionPane.DetailsExpanded
                                     Layout.fillWidth: true
-                                    spacing: 0
-                                    Text { text: qsTr("人物资料"); color: "#d8eee5"; font.pixelSize: 10; font.bold: true; Layout.topMargin: 10 }
+                                    spacing: AppTheme.spacingNone
+                                    Text { text: qsTr("人物资料"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeCaption; font.bold: true; Layout.topMargin: 10 }
                                     Repeater {
                                         model: eventRow.active && root.detailState === CharacterProgressionPane.DetailsExpanded ? root.fields : []
                                         delegate: ColumnLayout {
@@ -531,14 +531,14 @@ Item {
                                             readonly property bool hasSource: !!(fieldSource && fieldSource.chapterId && fieldSource.id)
                                             Layout.fillWidth: true
                                             spacing: 3
-                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#425651" }
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: AppTheme.outlineVariant }
                                             RowLayout {
                                                 Layout.fillWidth: true
-                                                Text { Layout.fillWidth: true; text: modelData.label; color: "#adcbc2"; font.pixelSize: 10 }
+                                                Text { Layout.fillWidth: true; text: modelData.label; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                                                 Text {
                                                     visible: !detailField.hasSource
                                                     text: qsTr("起点")
-                                                    color: AppTheme.dim; font.pixelSize: 9
+                                                    color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeMicro
                                                 }
                                                 SourceLinkButton {
                                                     visible: detailField.hasSource
@@ -551,7 +551,7 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: root.display(eventRow.state[modelData.key])
-                                                color: AppTheme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                                color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; wrapMode: Text.Wrap
                                             }
                                         }
                                     }
@@ -562,13 +562,13 @@ Item {
                                         delegate: RowLayout {
                                             required property var modelData
                                             Layout.fillWidth: true
-                                            Layout.topMargin: 8
-                                            Text { Layout.preferredWidth: 80; text: modelData.label; color: "#adcbc2"; font.pixelSize: 10 }
+                                            Layout.topMargin: AppTheme.spacingSm
+                                            Text { Layout.preferredWidth: 80; text: modelData.label; color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: root.extraText(modelData.key, eventRow.state,
                                                      root.eventPoint(eventRow.modelData, root.side))
-                                                color: AppTheme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                                color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; wrapMode: Text.Wrap
                                             }
                                         }
                                     }
@@ -576,7 +576,7 @@ Item {
                             }
                         }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: "#3b4a51" }
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; z:-1; color: AppTheme.outlineVariant }
                 }
         }
     }

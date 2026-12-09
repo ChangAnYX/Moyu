@@ -14,14 +14,14 @@ Panel {
         id: fullScroll
         scrollBarEdgeItem: root
         anchors.fill: parent
-        anchors.margins: AppTheme.panelPadding
+        anchors.margins: AppTheme.spacingLg
         clip: true
         contentWidth: availableWidth
         ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            spacing: AppTheme.sectionSpacing
+            spacing: AppTheme.spacingMd
             FieldMultiLine {
                 Layout.fillWidth: true
                 label: "全文大纲 · 故事主线"
@@ -31,8 +31,8 @@ Panel {
             }
             Text {
                 text: qsTr("全文大纲定义故事整体方向；具体写作拆解放到卷与章节。")
-                color: AppTheme.dim
-                font.pixelSize: 10
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeCaption
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -41,14 +41,14 @@ Panel {
                     spacing: 2
                     Text {
                         text: qsTr("卷结构")
-                        color: AppTheme.text
-                        font.pixelSize: 13
+                        color: AppTheme.textPrimary
+                        font.pixelSize: AppTheme.fontSizeTitle4
                         font.bold: true
                     }
                     Text {
                         text: qsTr("每卷承接主线中的一个阶段")
-                        color: AppTheme.dim
-                        font.pixelSize: 10
+                        color: AppTheme.textTertiary
+                        font.pixelSize: AppTheme.fontSizeCaption
                     }
                 }
                 Item {
@@ -71,8 +71,8 @@ Panel {
                     required property int index
                     Layout.fillWidth: true
                     Layout.preferredHeight: 163
-                    color: AppTheme.panelRaised
-                    border.color: AppTheme.borderStrong
+                    color: AppTheme.surfaceContainer
+                    border.color: AppTheme.outline
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
@@ -83,19 +83,19 @@ Panel {
                                 Layout.preferredWidth: 29
                                 Layout.preferredHeight: 29
                                 radius: AppTheme.panelRadius
-                                color: AppTheme.selection
+                                color: AppTheme.accentContainer
                                 Text {
                                     anchors.centerIn: parent
                                     text: String(volumeCard.index + 1).padStart(2, "0")
-                                    color: AppTheme.blue
-                                    font.pixelSize: 11
+                                    color: AppTheme.accent
+                                    font.pixelSize: AppTheme.fontSizeBodySmall
                                     font.bold: true
                                 }
                             }
                             Text {
                                 text: volumeCard.title
-                                color: AppTheme.text
-                                font.pixelSize: 13
+                                color: AppTheme.textPrimary
+                                font.pixelSize: AppTheme.fontSizeTitle4
                                 font.bold: true
                                 Layout.fillWidth: true
                             }
@@ -108,22 +108,22 @@ Panel {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 65
                             text: volumeCard.body
-                            color: AppTheme.text
-                            font.pixelSize: 11
+                            color: AppTheme.textPrimary
+                            font.pixelSize: AppTheme.fontSizeBodySmall
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
                             onTextChanged: if (activeFocus)
                                 root.pageModel.updateVolumeField(volumeCard.itemId, "body", text)
                             background: Rectangle {
                                 radius: AppTheme.panelRadius
-                                color: AppTheme.sidebar
-                                border.color: AppTheme.borderStrong
+                                color: AppTheme.surfaceContainerLowest
+                                border.color: AppTheme.outline
                             }
                         }
                         Text {
                             text: qsTr("章节大纲 · 章节号全书连续")
-                            color: AppTheme.dim
-                            font.pixelSize: 10
+                            color: AppTheme.textTertiary
+                            font.pixelSize: AppTheme.fontSizeCaption
                         }
                     }
                 }

@@ -16,9 +16,9 @@ Rectangle {
         Layout.preferredWidth: 430
         Layout.alignment: Qt.AlignTop
         implicitHeight: createContents.implicitHeight + 26
-        radius: 7
-        color: "#28343b"
-        border.color: "#43565b"
+        radius: AppTheme.panelRadius
+        color: AppTheme.surfaceContainer
+        border.color: AppTheme.outlineVariant
         ColumnLayout {
             id: createContents
             anchors.left: parent.left
@@ -35,13 +35,13 @@ Rectangle {
                 visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
                 text: qsTr("创建关系类型不等于确认剧情变化；起点不存在的关系需在变化记录中建立。")
-                color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
             }
             RowLayout {
                 visible: root.viewIndex === RelationTypeEditor.Expanded
                 Layout.fillWidth: true
                 DK.ComboBox { id: fromPicker; Layout.fillWidth: true; model: root.nodes; textRole: "title"; valueRole: "key" }
-                DK.Icon { name: "chevronRight"; color: AppTheme.dim; size: 12 }
+                DK.Icon { name: "chevronRight"; color: AppTheme.textTertiary; size: AppTheme.iconSizeXs }
                 DK.ComboBox { id: toPicker; Layout.fillWidth: true; model: root.nodes; textRole: "title"; valueRole: "key" }
             }
             DK.ComboBox {

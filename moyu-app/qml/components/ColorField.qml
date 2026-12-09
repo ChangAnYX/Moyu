@@ -10,33 +10,33 @@ RowLayout {
     property string value: "#000000"
     property string inputObjectName: ""
     signal colorCommitted(string color)
-    spacing: AppTheme.controlSpacing
+    spacing: AppTheme.spacingSm
 
     Text {
         Layout.preferredWidth: 72
         text: root.label
-        color: AppTheme.muted
-        font.pixelSize: AppTheme.scaledFont(12)
+        color: AppTheme.textSecondary
+        font.pixelSize: AppTheme.fontSizeBody
     }
     Rectangle {
-        implicitWidth: 18
-        implicitHeight: 18
+        implicitWidth: AppTheme.iconSizeSm
+        implicitHeight: AppTheme.iconSizeSm
         radius: AppTheme.controlRadius
         color: root.value
-        border.color: AppTheme.borderStrong
+        border.color: AppTheme.outline
     }
     QQC.TextField {
         id: input
         objectName: root.inputObjectName
         Layout.fillWidth: true
         text: root.value
-        color: AppTheme.text
-        font.pixelSize: AppTheme.scaledFont(12)
+        color: AppTheme.textPrimary
+        font.pixelSize: AppTheme.fontSizeBody
         validator: RegularExpressionValidator { regularExpression: /^#[0-9A-Fa-f]{6}$/ }
         onEditingFinished: root.colorCommitted(text)
         background: Rectangle {
-            color: AppTheme.inputBackground
-            border.color: parent.activeFocus ? AppTheme.blue : AppTheme.borderStrong
+            color: AppTheme.surfaceContainer
+            border.color: parent.activeFocus ? AppTheme.accent : AppTheme.outline
             radius: AppTheme.controlRadius
         }
         Connections {

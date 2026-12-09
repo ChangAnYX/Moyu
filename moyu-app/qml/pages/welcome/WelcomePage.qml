@@ -17,15 +17,15 @@ Item {
         anchors.centerIn: parent
         width: Math.min(1160, parent.width - 64)
         height: Math.min(720, parent.height - 64)
-        spacing: 20
+        spacing: AppTheme.spacingLg
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: AppTheme.spacingSm
             Text {
                 text: qsTr("墨语")
-                color: AppTheme.text
-                font.pixelSize: 32
+                color: AppTheme.textPrimary
+                font.pixelSize: AppTheme.fontSizeDisplay
                 font.bold: true
             }
         }
@@ -44,7 +44,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: root.catalog.loadError
-                color: AppTheme.dangerText
+                color: AppTheme.errorColor
                 wrapMode: Text.Wrap
             }
             DK.Button { text: qsTr("重试"); onClicked: root.catalog.reload() }
@@ -54,19 +54,19 @@ Item {
             visible: root.viewIndex === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 48
+            spacing: AppTheme.spacingXl + AppTheme.spacingXl
 
             ColumnLayout {
                 Layout.preferredWidth: 250
                 Layout.maximumWidth: 250
                 Layout.alignment: Qt.AlignTop
-                spacing: 10
+                spacing: AppTheme.spacingSm
                 Text {
                     text: qsTr("开始")
-                    color: AppTheme.text
-                    font.pixelSize: 15
+                    color: AppTheme.textPrimary
+                    font.pixelSize: AppTheme.fontSizeTitle3
                     font.bold: true
-                    Layout.bottomMargin: 8
+                    Layout.bottomMargin: AppTheme.spacingSm
                 }
                 DK.Button {
                     objectName: "welcomeContinue"
@@ -96,27 +96,27 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                spacing: AppTheme.spacingSm
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 34
                     Text {
                         text: qsTr("作品")
-                        color: AppTheme.text
-                        font.pixelSize: 15
+                        color: AppTheme.textPrimary
+                        font.pixelSize: AppTheme.fontSizeTitle3
                         font.bold: true
                         Layout.fillWidth: true
                     }
                     Text {
                         text: projectList.count + qsTr(" 部")
-                        color: AppTheme.dim
-                        font.pixelSize: 11
+                        color: AppTheme.textTertiary
+                        font.pixelSize: AppTheme.fontSizeBodySmall
                     }
                 }
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: AppTheme.border
+                    Layout.preferredHeight: AppTheme.dividerWidth
+                    color: AppTheme.outlineVariant
                 }
                 ListView {
                     id: projectList
@@ -125,7 +125,7 @@ Item {
                     Layout.fillHeight: true
                     model: root.catalog.projects()
                     clip: true
-                    spacing: 4
+                    spacing: AppTheme.spacingXs
                     delegate: Rectangle {
                         id: projectRow
                         objectName: "welcomeProjectRow-" + itemId
@@ -134,43 +134,43 @@ Item {
                         required property string subtitle
                         width: projectList.width
                         height: 66
-                        radius: 5
-                        color: projectMouse.containsMouse ? AppTheme.panelHover : "transparent"
+                        radius: AppTheme.radiusSm
+                        color: projectMouse.containsMouse ? AppTheme.surfaceContainerHighest : AppTheme.transparent
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 12
+                            anchors.leftMargin: AppTheme.spacingMd
+                            anchors.rightMargin: AppTheme.spacingMd
+                            spacing: AppTheme.spacingMd
                             DK.Icon {
                                 name: "document"
-                                size: 18
-                                color: AppTheme.blue
+                                size: AppTheme.iconSizeSm
+                                color: AppTheme.accent
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                spacing: 4
+                                Layout.minimumWidth: AppTheme.spacingNone
+                                spacing: AppTheme.spacingXs
                                 Text {
                                     Layout.fillWidth: true
                                     text: projectRow.title
-                                    color: AppTheme.text
-                                    font.pixelSize: 13
+                                    color: AppTheme.textPrimary
+                                    font.pixelSize: AppTheme.fontSizeTitle4
                                     font.bold: true
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: projectRow.subtitle.length > 0 ? projectRow.subtitle : qsTr("未设置类型")
-                                    color: AppTheme.muted
-                                    font.pixelSize: 11
+                                    color: AppTheme.textSecondary
+                                    font.pixelSize: AppTheme.fontSizeBodySmall
                                     elide: Text.ElideRight
                                 }
                             }
                             DK.Icon {
                                 name: "chevronRight"
-                                size: 15
-                                color: AppTheme.dim
+                                size: AppTheme.iconSizeSm
+                                color: AppTheme.textTertiary
                             }
                         }
                         MouseArea {
@@ -185,8 +185,8 @@ Item {
                 Text {
                     visible: projectList.count === 0 && root.catalog.loadError === ""
                     text: qsTr("还没有作品")
-                    color: AppTheme.muted
-                    font.pixelSize: 12
+                    color: AppTheme.textSecondary
+                    font.pixelSize: AppTheme.fontSizeBody
                     Layout.alignment: Qt.AlignHCenter
                 }
                 RowLayout {
@@ -195,8 +195,8 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: root.catalog.loadError
-                        color: AppTheme.dangerText
-                        font.pixelSize: 12
+                        color: AppTheme.errorColor
+                        font.pixelSize: AppTheme.fontSizeBody
                         wrapMode: Text.Wrap
                     }
                     DK.Button {

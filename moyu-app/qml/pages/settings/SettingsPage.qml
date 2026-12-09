@@ -270,7 +270,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.pageMargin
+        anchors.margins: AppTheme.spacingLg
 
         PageHeader {
             Layout.alignment: Qt.AlignTop
@@ -284,7 +284,7 @@ Item {
             visible: root.loadError !== "" || root.storySaveError !== ""
             Layout.fillWidth: true
             Text { Layout.fillWidth: true; text: root.storySaveError || root.loadError;
-                color: AppTheme.dangerText; wrapMode: Text.Wrap }
+                color: AppTheme.errorColor; wrapMode: Text.Wrap }
             DK.Button { text: qsTr("重试"); onClicked: root.reload() }
         }
 
@@ -320,8 +320,8 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            Layout.bottomMargin: 12
-            color: AppTheme.border
+            Layout.bottomMargin: AppTheme.spacingMd
+            color: AppTheme.outlineVariant
         }
 
         Loader {
@@ -393,8 +393,8 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: qsTr("正在打开设定…")
-                color: AppTheme.dim
-                font.pixelSize: 12
+                color: AppTheme.textTertiary
+                font.pixelSize: AppTheme.fontSizeBody
             }
         }
     }

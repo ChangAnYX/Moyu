@@ -51,18 +51,18 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            spacing: 0
+            spacing: AppTheme.spacingNone
             RowLayout {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 17
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
-                    Text { text: qsTr("设定进程"); color: AppTheme.text; font.pixelSize: 13; font.bold: true }
+                    spacing: AppTheme.spacingXs
+                    Text { text: qsTr("设定进程"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle4; font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("只显示已确认变化；没有节点的章节沿用此前状态。")
-                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                     }
                 }
                 CompactButton {
@@ -88,8 +88,8 @@ Item {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
                         Layout.preferredHeight: 28
-                        DK.Icon { name: "circleFill"; color: "#99bbae"; size: 13 }
-                        Text { text: qsTr("故事起点"); color: "#a6c5b8"; font.pixelSize: 10 }
+                        DK.Icon { name: "circleFill"; color: AppTheme.textSecondary; size: AppTheme.iconSizeXs }
+                        Text { text: qsTr("故事起点"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }
                     }
                     Repeater {
                         model: root.events
@@ -99,8 +99,8 @@ Item {
                             readonly property bool active: root.selectedEventId === modelData.id
                             Layout.fillWidth: true
                             implicitHeight: eventTexts.implicitHeight + 18
-                            color: active ? "#344b44" : "#2b393f"
-                            border.color: active ? "#91bda9" : "#45575d"
+                            color: active ? AppTheme.successContainer : AppTheme.surfaceContainer
+                            border.color: active ? AppTheme.textSecondary : AppTheme.outlineVariant
                             ColumnLayout {
                                 id: eventTexts
                                 anchors.left: parent.left
@@ -111,17 +111,17 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: qsTr("第 %1 章 · %2").arg(eventCard.modelData.chapterNumber).arg(eventCard.modelData.title)
-                                    color: "#a8c9c7"; font.pixelSize: 10; wrapMode: Text.Wrap
+                                    color: AppTheme.dataTeal; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: eventCard.modelData.title
-                                    color: AppTheme.text; font.pixelSize: 11; font.bold: true; wrapMode: Text.Wrap
+                                    color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true; wrapMode: Text.Wrap
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     text: eventCard.modelData.note || qsTr("已确认的剧情事实")
-                                    color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                                    color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                                 }
                             }
                             MouseArea {
@@ -135,7 +135,7 @@ Item {
                         visible: root.events.length === 0
                         Layout.fillWidth: true
                         text: qsTr("尚无已确认变化。提到这条设定不等于它发生了变化。")
-                        color: AppTheme.muted; font.pixelSize: 10; wrapMode: Text.Wrap
+                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                     }
                 }
                 Rectangle {
@@ -143,28 +143,28 @@ Item {
                     Layout.preferredWidth: 550
                     implicitHeight: resolvedContent.implicitHeight + 15
                     color: "transparent"
-                    Rectangle { width: 1; height: parent.height; color: "#4a605d" }
+                    Rectangle { width: 1; height: parent.height; color: AppTheme.outlineVariant }
                     ColumnLayout {
                         id: resolvedContent
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.leftMargin: 17
-                        spacing: 0
+                        spacing: AppTheme.spacingNone
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.bottomMargin: 10
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 3
-                                Text { text: qsTr("该位置的设定结果"); color: "#a8c8bc"; font.pixelSize: 9 }
+                                Text { text: qsTr("该位置的设定结果"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeMicro }
                                 Text {
                                     Layout.fillWidth: true
                                     text: root.selectedEvent
                                           ? qsTr("第 %1 章 · %2").arg(root.selectedEvent.chapterNumber)
                                               .arg(root.side === "before" ? qsTr("事件前") : qsTr("事件后"))
                                           : root.timelineAnchor === "start" ? qsTr("故事起点") : qsTr("最新位置")
-                                    color: AppTheme.text; font.pixelSize: 12; font.bold: true; wrapMode: Text.Wrap
+                                    color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true; wrapMode: Text.Wrap
                                 }
                             }
                             DK.SegmentedControl {
@@ -173,21 +173,21 @@ Item {
                                 inset: 2
                                 model: [qsTr("事件前"), qsTr("事件后")]
                                 currentIndex: root.side === "before" ? 0 : 1
-                                surfaceColor: AppTheme.panel
-                                selectedColor: AppTheme.blueWash
-                                selectedTextColor: AppTheme.blue
-                                unselectedTextColor: AppTheme.muted
+                                surfaceColor: AppTheme.surfaceContainerLow
+                                selectedColor: AppTheme.accentContainer
+                                selectedTextColor: AppTheme.accent
+                                unselectedTextColor: AppTheme.textSecondary
                                 onActivated: index => root.side = index === 0 ? "before" : "after"
                             }
                         }
-                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#435751" }
+                        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                         Text {
                             visible: !!root.selectedEvent
                             Layout.fillWidth: true
                             Layout.topMargin: 9
                             Layout.bottomMargin: 3
                             text: root.selectedEvent ? root.selectedEvent.note || qsTr("已确认的剧情事实") : ""
-                            color: "#aecbc1"; font.pixelSize: 10; wrapMode: Text.Wrap
+                            color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap
                         }
                         Repeater {
                             model: root.fields
@@ -206,12 +206,12 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.label
-                                        color: "#a8cabe"; font.pixelSize: 10
+                                        color: AppTheme.dataGreen; font.pixelSize: AppTheme.fontSizeCaption
                                     }
                                     Text {
                                         visible: !loreField.hasSource
                                         text: qsTr("起点")
-                                        color: AppTheme.dim; font.pixelSize: 9
+                                        color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeMicro
                                     }
                                     SourceLinkButton {
                                         visible: loreField.hasSource
@@ -223,14 +223,14 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: root.display(root.shownState[modelData.key])
-                                    color: AppTheme.text; font.pixelSize: 11; wrapMode: Text.Wrap
+                                    color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; wrapMode: Text.Wrap
                                 }
-                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#40524d" }
+                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                             }
                         }
                         CompactButton {
                             visible: !!root.selectedEvent
-                            Layout.topMargin: 12
+                            Layout.topMargin: AppTheme.spacingMd
                             iconName: "chevronRight"; iconOnRight: true; text: qsTr("查看本章变化记录");
                             onClicked: UiState.openEventSource(root.selectedEvent.chapterId, root.selectedEvent.id)
                         }

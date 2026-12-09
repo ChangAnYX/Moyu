@@ -1,8 +1,6 @@
 #include "ApplicationRuntime.h"
 
-#include <utility>
-
-ApplicationRuntime::ApplicationRuntime(ParamRuntime params)
-    : m_params(std::move(params))
+ApplicationRuntime::ApplicationRuntime()
+    : m_params(ParamRuntime()), m_log(LogRuntime())
 {
 }

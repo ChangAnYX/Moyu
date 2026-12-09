@@ -6,7 +6,7 @@
 class ApplicationRuntime final
 {
 public:
-    explicit ApplicationRuntime(ParamRuntime params = ParamRuntime{});
+    explicit ApplicationRuntime();
 
     ParamRuntime &params() noexcept { return m_params; }
     const ParamRuntime &params() const noexcept { return m_params; }

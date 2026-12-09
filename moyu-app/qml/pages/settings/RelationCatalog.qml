@@ -12,16 +12,16 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: catalogContents.implicitHeight + 20
-    radius: 7
-    color: "#263139"
-    border.color: "#405259"
+    radius: AppTheme.panelRadius
+    color: AppTheme.surfaceContainer
+    border.color: AppTheme.outlineVariant
     ColumnLayout {
         id: catalogContents
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 10
-        spacing: 8
+        spacing: AppTheme.spacingSm
         CompactButton {
             iconName: root.viewIndex === RelationCatalog.Expanded ? "chevronDown" : "chevronRight"
             text: qsTr("所有关系类型 · %1").arg(root.relations.length)

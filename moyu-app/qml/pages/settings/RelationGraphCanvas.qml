@@ -84,17 +84,21 @@ Rectangle {
         return segments
     }
     function nodeColor(node, index) {
-        if (node.type === "character") return ["#4a91c6", "#549b91", "#8975ba", "#b87578", "#668db7"][index % 5]
-        return ["#bc8b62", "#a77974", "#8d9789", "#b09a66"][nodes.slice(0, index).filter(item => item.type === "lore").length % 4]
+        if (node.type === "character") return [AppTheme.dataBlue, AppTheme.dataTeal, AppTheme.secondaryAccent, AppTheme.dataRose, AppTheme.accent][index % 5]
+        return [AppTheme.dataOrange, AppTheme.dataRose, AppTheme.dataGreen, AppTheme.dataOrange][nodes.slice(0, index).filter(item => item.type === "lore").length % 4]
     }
     onEdgeSegmentsChanged: linkCanvas.requestPaint()
     onSelectedRelationIdChanged: linkCanvas.requestPaint()
+    Connections {
+        target: AppTheme
+        function onConfigChanged() { linkCanvas.requestPaint() }
+    }
 
     Layout.fillWidth: true
     Layout.preferredHeight: root.graphHeight
-    radius: 7
-    color: "#202d34"
-    border.color: "#47606a"
+    radius: AppTheme.panelRadius
+    color: AppTheme.surfaceContainer
+    border.color: AppTheme.outline
     clip: true
     Flickable {
         id: graphViewport
@@ -119,7 +123,7 @@ Rectangle {
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
-                    ctx.fillStyle = "#42545a"
+                    ctx.fillStyle = AppTheme.outlineVariant
                     for (let x = 0; x < width; x += 24)
                         for (let y = 0; y < height; y += 24)
                             ctx.fillRect(x, y, 1, 1)
@@ -127,7 +131,7 @@ Rectangle {
                         ctx.beginPath()
                         ctx.moveTo(segment.fromX, segment.fromY)
                         ctx.lineTo(segment.toX, segment.toY)
-                        ctx.strokeStyle = segment.id === root.selectedRelationId ? "#e1b478" : "#718991"
+                        ctx.strokeStyle = segment.id === root.selectedRelationId ? AppTheme.warning : AppTheme.textTertiary
                         ctx.lineWidth = segment.id === root.selectedRelationId ? 3.5 : 2.2
                         ctx.stroke()
                         const arrow = (x, y, forward) => {
@@ -173,14 +177,14 @@ Rectangle {
                     y: (modelData.fromY + modelData.toY) / 2 - height / 2
                     width: Math.min(125, labelText.implicitWidth + 20)
                     height: 26
-                    radius: 12
-                    color: root.selectedRelationId === modelData.id ? "#594737" : "#263940"
-                    border.color: root.selectedRelationId === modelData.id ? "#d4aa72" : "#5b7076"
+                    radius: AppTheme.overlayRadius
+                    color: root.selectedRelationId === modelData.id ? AppTheme.warningContainer : AppTheme.dataTealContainer
+                    border.color: root.selectedRelationId === modelData.id ? AppTheme.warning : AppTheme.outline
                     Text {
                         id: labelText
                         anchors.centerIn: parent
                         text: edgeLabel.modelData.label.length > 8 ? edgeLabel.modelData.label.slice(0, 7) + "…" : edgeLabel.modelData.label
-                        color: "#e1e9e8"; font.pixelSize: 12; font.bold: true
+                        color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBody; font.bold: true
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.relationSelected(edgeLabel.modelData.id) }
                 }
@@ -198,41 +202,41 @@ Rectangle {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 0
-                        width: 98; height: 98; radius: 49
+                        width: 98; height: 98; radius: height / 2
                         color: "transparent"
                         border.width: 3
-                        border.color: root.selectedNodeKey === graphNode.modelData.key ? "#e3b779" : "transparent"
+                        border.color: root.selectedNodeKey === graphNode.modelData.key ? AppTheme.warning : "transparent"
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 13
-                        width: 72; height: 72; radius: 36
+                        width: 72; height: 72; radius: height / 2
                         color: root.nodeColor(graphNode.modelData, graphNode.index)
                         border.width: 2
-                        border.color: graphNode.modelData.type === "lore" ? "#e0c19b" : "#b9d2d3"
+                        border.color: graphNode.modelData.type === "lore" ? AppTheme.warning : AppTheme.dataTeal
                         Text {
                             anchors.centerIn: parent
                             visible: graphNode.modelData.type !== "lore"
                             text: String(graphNode.modelData.title || "?").slice(0, 1)
-                            color: "#f9faf8"; font.pixelSize: 27; font.bold: true
+                            color: AppTheme.textOnColor; font.pixelSize: AppTheme.scaledFont(27); font.bold: true
                         }
                         DK.Icon {
                             anchors.centerIn: parent
                             visible: graphNode.modelData.type === "lore"
                             name: "globe"
-                            color: "#f9faf8"
-                            size: 27
+                            color: AppTheme.textOnColor
+                            size: AppTheme.iconSizeLg
                         }
                     }
                     Rectangle {
                         x: 0; y: 91
-                        width: 132; height: 28; radius: 8
-                        color: root.selectedNodeKey === graphNode.modelData.key ? "#514437" : "#25343a"
-                        border.color: root.selectedNodeKey === graphNode.modelData.key ? "#d5ac76" : "#667a7d"
+                        width: 132; height: 28; radius: AppTheme.panelRadius
+                        color: root.selectedNodeKey === graphNode.modelData.key ? AppTheme.warningContainer : AppTheme.surfaceContainer
+                        border.color: root.selectedNodeKey === graphNode.modelData.key ? AppTheme.warning : AppTheme.textTertiary
                         Text {
                             anchors.centerIn: parent
                             text: graphNode.modelData.title || "对象"
-                            color: "#f0f5f3"; font.pixelSize: 13; font.bold: true
+                            color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle4; font.bold: true
                             elide: Text.ElideRight
                             width: parent.width - 10
                             horizontalAlignment: Text.AlignHCenter
@@ -242,7 +246,7 @@ Rectangle {
                         x: 0; y: 123
                         width: 132
                         text: graphNode.modelData.kind || (graphNode.modelData.type === "lore" ? "世界设定" : "人物")
-                        color: "#a5bbbd"; font.pixelSize: 10
+                        color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -258,14 +262,14 @@ Rectangle {
         anchors.bottomMargin: 17
         implicitWidth: noLinks.implicitWidth + 22
         height: 28
-        radius: 6
-        color: "#27363c"
-        border.color: "#4d6066"
+        radius: AppTheme.controlRadius
+        color: AppTheme.surfaceContainer
+        border.color: AppTheme.outline
         Text {
             id: noLinks
             anchors.centerIn: parent
             text: qsTr("此位置还没有已建立的关系。人物和设定仍可作为节点查看。")
-            color: "#bbcbce"; font.pixelSize: 10
+            color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption
         }
     }
 }
