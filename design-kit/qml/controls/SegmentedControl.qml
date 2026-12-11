@@ -4,6 +4,7 @@ import QtQuick
 
 Item {
     id: root
+
     property var model: []
     property int currentIndex: 0
     property int tabHeight: 30
@@ -11,10 +12,13 @@ Item {
     property int tabPadding: 12
     property int inset: 2
     property string tabObjectNamePrefix: ""
-    property color surfaceColor: Theme.neutralSurface
-    property color selectedColor: Theme.accentSurface
-    property color selectedTextColor: Theme.accentText
-    property color unselectedTextColor: Theme.neutralText
+    property color backgroundColor: Theme.neutralSurface
+    property color selectedBackgroundColor: Theme.accentSurface
+    property color selectedContentColor: Theme.accentText
+    property color contentColor: Theme.neutralText
+    property color borderColor: Theme.neutralBorder
+    property color backgroundHoverColor: Theme.neutralHover
+    property real controlRadius: Theme.controlRadius
 
     signal activated(int index)
 
@@ -31,9 +35,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius
-        color: root.surfaceColor
-        border.color: Theme.neutralBorder
+        radius: root.controlRadius
+        color: root.backgroundColor
+        border.color: root.borderColor
     }
 
     Rectangle {
@@ -44,8 +48,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: root.selectedTab ? root.selectedTab.width : 0
         height: root.tabHeight
-        radius: Theme.controlRadius
-        color: root.selectedColor
+        radius: root.controlRadius
+        color: root.selectedBackgroundColor
 
         readonly property real targetX: tabs.x + (root.selectedTab ? root.selectedTab.x : 0)
         property bool ready: false
@@ -94,17 +98,19 @@ Item {
                 hoverEnabled: true
                 onClicked: root.activated(index)
                 primary: root.currentIndex === tab.index
+                contentColor: root.contentColor
+                primaryContentColor: root.selectedContentColor
                 TextMetrics {
                     id: labelMetrics
                     text: tab.text
                     font.pixelSize: tab.font.pixelSize
                 }
                 background: Rectangle {
-                    radius: Theme.controlRadius
+                    radius: root.controlRadius
                     color: widthAnim.running || xAnim.running ? "transparent"
-                        : root.currentIndex === tab.index && !selection.ready ? root.selectedColor
+                        : root.currentIndex === tab.index && !selection.ready ? root.selectedBackgroundColor
                         : tab.hovered && root.currentIndex !== tab.index
-                        ? Theme.neutralHover : "transparent"
+                        ? root.backgroundHoverColor : "transparent"
                 }
             }
         }

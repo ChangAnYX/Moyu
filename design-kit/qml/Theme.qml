@@ -17,7 +17,7 @@ QtObject {
         return metricOverrides[name] !== undefined ? metricOverrides[name] : defaultValue
     }
 
-    readonly property color neutralSurface: colorToken("neutralSurface", "#25282c", "#f5f8fc")              // 中性色的常态背景
+    readonly property color neutralSurface: colorToken("neutralSurface", "#2b2b2b", "#f5f8fc")              // 中性色的常态背景
     readonly property color neutralHover: colorToken("neutralHover", "#30353b", "#eaf0f7")                  // 中性色的鼠标经过背景
     readonly property color neutralPressed: colorToken("neutralPressed", "#383e45", "#dce6f2")              // 中性色的按下背景
     readonly property color neutralDisabled: colorToken("neutralDisabled", "#202327", "#eef1f5")            // 中性色的禁用背景

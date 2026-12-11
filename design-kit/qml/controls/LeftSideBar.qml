@@ -17,17 +17,21 @@ Rectangle {
     property int sectionSpacing: 7
     property int indicatorWidth: 3
     property int indicatorHeight: 22
+    property int borderWidth: 1
     property string itemObjectNamePrefix: ""
     property string indicatorObjectName: ""
-    property color surfaceColor: Theme.neutralSurface
-    property color selectedColor: Theme.accentSurface
-    property color selectedTextColor: Theme.accentText
-    property color textColor: Theme.neutralTextMuted
-    property color leadingColor: Theme.neutralTextDisabled
-    property color hoverColor: Theme.neutralHover
+    property color backgroundColor: Theme.neutralSurface
+    property color selectedBackgroundColor: Theme.accentSurface
+    property color selectedContentColor: Theme.accentText
+    property color contentMutedColor: Theme.neutralTextMuted
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color backgroundHoverColor: Theme.neutralHover
+    property color borderColor: Theme.neutralBorder
+    property real controlRadius: Theme.controlRadius
     property Component headerContent: null
     property Component footerContent: null
     signal itemActivated(string itemId, int index)
+    property int fontSize: 13
 
     readonly property Item selectedItem: root.navigationItems !== null
                                          && root.selectedIndex >= 0
@@ -35,8 +39,9 @@ Rectangle {
                                          ? navigationRepeater.itemAt(root.selectedIndex) : null
 
     clip: true
-    color: surfaceColor
-    border.color: Theme.neutralBorder
+    color: backgroundColor
+    border.color: root.borderColor
+    border.width: root.borderWidth
 
     ColumnLayout {
         anchors.fill: parent
@@ -80,8 +85,8 @@ Rectangle {
                                     ? root.itemObjectNamePrefix + String(modelData.id) : ""
                         width: navigationSlot.width
                         height: root.itemHeight
-                        radius: Theme.controlRadius
-                        color: selected ? root.selectedColor : "transparent"
+                        radius: root.controlRadius
+                        color: selected ? root.selectedBackgroundColor : "transparent"
                         scale: navigationTap.pressed ? 0.97 : 1
                         Behavior on scale {
                             NumberAnimation {
@@ -93,7 +98,7 @@ Rectangle {
                         Rectangle {
                             anchors.fill: parent
                             radius: parent.radius
-                            color: root.hoverColor
+                            color: root.backgroundHoverColor
                             opacity: navigationHover.hovered && !navigationItem.selected ? 0.65 : 0
                             Behavior on opacity {
                                 NumberAnimation { duration: Theme.motionFast }
@@ -105,7 +110,7 @@ Rectangle {
                             height: parent.height
                             name: navigationItem.modelData.icon === undefined
                                   ? "" : String(navigationItem.modelData.icon)
-                            color: navigationItem.selected ? root.selectedTextColor : root.leadingColor
+                            color: navigationItem.selected ? root.selectedContentColor : root.contentDisabledColor
                             size: 16
                         }
                         Text {
@@ -114,8 +119,8 @@ Rectangle {
                             height: parent.height
                             text: navigationItem.modelData.leadingText === undefined
                                   ? "" : String(navigationItem.modelData.leadingText)
-                            color: navigationItem.selected ? root.selectedTextColor : root.textColor
-                            font.pixelSize: 13
+                            color: navigationItem.selected ? root.selectedContentColor : root.contentMutedColor
+                            font.pixelSize: root.fontSize
                             font.weight: navigationItem.selected ? Font.DemiBold : Font.Normal
                             verticalAlignment: Text.AlignVCenter
                             opacity: root.compact ? 0 : 1
@@ -146,7 +151,7 @@ Rectangle {
                 width: root.indicatorWidth
                 height: Math.max(0, bottomEdge - topEdge)
                 radius: width / 2
-                color: root.selectedColor
+                color: root.selectedBackgroundColor
 
                 readonly property real targetY: root.selectedItem
                                                 ? root.selectedItem.y

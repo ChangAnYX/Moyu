@@ -11,6 +11,19 @@ T.Button {
     property var candidateCMD: []
     property int currentIndex: 0
     property bool popupOpensUpward: false
+    property color contentColor: Theme.neutralText
+    property color contentMutedColor: Theme.neutralTextMuted
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color backgroundDisabledColor: Theme.neutralDisabled
+    property color backgroundPressedColor: Theme.neutralPressed
+    property color backgroundHoverColor: Theme.neutralHover
+    property color backgroundColor: Theme.neutralSurface
+    property color accentColor: Theme.accentSurface
+    property real controlRadius: Theme.controlRadius
+    property real panelRadius: Theme.panelRadius
+    property int borderWidth: 1
+    property color borderColor: Theme.neutralBorder
+
     readonly property var currentCommand: candidateCMD && currentIndex >= 0 && currentIndex < candidateCMD.length
                                           ? candidateCMD[currentIndex] : null
     readonly property var otherCommands: {
@@ -78,7 +91,7 @@ T.Button {
             size: 16
             width: 16
             height: 16
-            color: control.enabled ? Theme.neutralText : Theme.neutralTextDisabled
+            color: control.enabled ? control.contentColor : control.contentDisabledColor
         }
         Text {
             id: commandLabel
@@ -87,24 +100,25 @@ T.Button {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: control.text
-            color: control.enabled ? Theme.neutralText : Theme.neutralTextDisabled
+            color: control.enabled ? control.contentColor : control.contentDisabledColor
             font: control.font
             elide: Text.ElideRight
         }
     }
     background: Rectangle {
-        color: !control.enabled ? Theme.neutralDisabled
-               : control.down ? Theme.neutralPressed
-               : control.hovered ? Theme.neutralHover : Theme.neutralSurface
-        radius: Theme.controlRadius
-        border.color: Theme.neutralBorder
+        color: !control.enabled ? control.backgroundDisabledColor
+               : control.down ? control.backgroundPressedColor
+               : control.hovered ? control.backgroundHoverColor : control.backgroundColor
+        radius: control.controlRadius
+        border.color: control.borderColor
+        border.width: control.borderWidth
         Rectangle {
             width: parent.width * control._accentProgress
             height: 2
             x: (parent.width - width) / 2
             y: parent.height - height
-            radius: Math.min(Theme.controlRadius, height / 2)
-            color: Theme.accentSurface
+            radius: Math.min(control.controlRadius, height / 2)
+            color: control.accentColor
         }
     }
 
@@ -124,13 +138,13 @@ T.Button {
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: parent.height * 0.80
-            color: Theme.neutralBorder
+            color: control.borderColor
         }
         Icon {
             anchors.centerIn: parent
             name: commandPopup.visible ? "chevronUp" : "chevronDown"
             size: 12
-            color: arrowArea.enabled ? Theme.neutralTextMuted : Theme.neutralTextDisabled
+            color: arrowArea.enabled ? control.contentMutedColor : control.contentDisabledColor
         }
     }
 
@@ -205,7 +219,7 @@ T.Button {
                         size: 16
                         width: 16
                         height: 16
-                        color: Theme.neutralText
+                        color: control.contentColor
                     }
                     Text {
                         id: optionText
@@ -214,23 +228,23 @@ T.Button {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: String(optionDelegate.modelData.command.text)
-                        color: Theme.neutralText
+                        color: control.contentColor
                         font: control.font
                         elide: Text.ElideRight
                     }
                 }
                 background: Rectangle {
-                    color: optionDelegate.down ? Theme.neutralPressed
-                           : optionDelegate.hovered ? Theme.neutralHover : "transparent"
-                    radius: Theme.controlRadius
+                    color: optionDelegate.down ? control.backgroundPressedColor
+                           : optionDelegate.hovered ? control.backgroundHoverColor : "transparent"
+                    radius: control.controlRadius
                 }
             }
         }
         background: Rectangle {
             id: popupBackground
-            color: Theme.neutralSurface
-            border.color: Theme.neutralBorder
-            radius: Theme.panelRadius
+            color: control.backgroundColor
+            border.color: control.borderColor
+            radius: control.panelRadius
             transform: [
                 Scale {
                     id: popupBackgroundScale

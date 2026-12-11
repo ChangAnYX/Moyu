@@ -5,14 +5,32 @@ import QtQuick.Templates as T
 
 T.Button {
     id: control
+
     property bool primary: false
     property bool active: false
+
+    property int borderWidth: 1
+    property color borderColor: Theme.neutralBorder
+    property color primaryContentColor: Theme.accentText
+    property color primaryDisabledContentColor: Theme.accentTextDisabled
+    property color contentColor: Theme.neutralText
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color accentHoverColor: Theme.accentHover
+    property color accentColor: Theme.accentSurface
+    property color accentDisabledColor: Theme.accentDisabled
+    property color accentPressedColor: Theme.accentPressed
+    property color backgroundColor: Theme.neutralSurface
+    property color backgroundHoverColor: Theme.neutralHover
+    property color backgroundPressedColor: Theme.neutralPressed
+    property color backgroundDisabledColor: Theme.neutralDisabled
+    property real controlRadius: Theme.controlRadius
 
     property string iconName: ""
     property bool iconOnRight: false
 
-    property color contentColor: !enabled ? (primary ? Theme.accentTextDisabled : Theme.neutralTextDisabled)
-                                 : primary ? Theme.accentText : Theme.neutralText
+    readonly property color resolvedContentColor: !enabled
+                                                 ? (primary ? primaryDisabledContentColor : contentDisabledColor)
+                                                 : primary ? primaryContentColor : contentColor
     readonly property bool iconOnly: (iconName.length > 0 || icon.source.toString().length > 0)
                                      && text.length === 0
 
@@ -58,7 +76,7 @@ T.Button {
                     anchors.fill: parent
                     name: control.iconName
                     size: width
-                    color: control.contentColor
+                    color: control.resolvedContentColor
                 }
             }
 
@@ -69,7 +87,7 @@ T.Button {
                 anchors.verticalCenter: contents.verticalCenter
                 width: Math.min(implicitWidth, Math.max(0, control.availableWidth
                            - (buttonIconSlot.visible ? buttonIconSlot.width + contents.spacing : 0)))
-                color: control.contentColor
+                color: control.resolvedContentColor
                 font: control.font
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -78,16 +96,16 @@ T.Button {
         }
     }
     background: Rectangle {
-        radius: Theme.controlRadius
-        border.width: 1
-        border.color: !control.enabled ? Theme.neutralBorder
-                      : control.active ? Theme.accentHover
-                      : control.primary ? Theme.accentSurface : Theme.neutralBorder
-        color: !control.enabled ? (control.primary ? Theme.accentDisabled : Theme.neutralDisabled)
-               : control.primary ? (control.down ? Theme.accentPressed
-                                  : control.hovered ? Theme.accentHover : Theme.accentSurface)
-               : control.down ? Theme.neutralPressed
-               : control.active ? Theme.neutralPressed
-               : control.hovered ? Theme.neutralHover : Theme.neutralSurface
+        radius: control.controlRadius
+        border.width: control.borderWidth
+        border.color: !control.enabled ? control.borderColor
+                      : control.active ? control.accentHoverColor
+                      : control.primary ? control.accentColor : control.borderColor
+        color: !control.enabled ? (control.primary ? control.accentDisabledColor : control.backgroundDisabledColor)
+               : control.primary ? (control.down ? control.accentPressedColor
+                                  : control.hovered ? control.accentHoverColor : control.accentColor)
+               : control.down ? control.backgroundPressedColor
+               : control.active ? control.backgroundPressedColor
+               : control.hovered ? control.backgroundHoverColor : control.backgroundColor
     }
 }

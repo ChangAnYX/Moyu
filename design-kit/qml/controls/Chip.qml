@@ -2,25 +2,28 @@ import QtQuick
 
 Rectangle {
     id: root
+
     property string text: ""
-    property color surfaceColor: Theme.neutralSurface
-    property color outlineColor: Theme.neutralBorder
-    property color textColor: Theme.neutralTextMuted
+
+    property color backgroundColor: Theme.neutralSurface
+    property color borderColor: Theme.neutralBorder
+    property color contentColor: Theme.neutralTextMuted
+    property real controlRadius: Theme.controlRadius
     property int fontSize: 10
     property bool strong: false
     property int horizontalPadding: 6
 
     implicitWidth: label.implicitWidth + horizontalPadding * 2
     implicitHeight: 22
-    radius: Math.min(Theme.controlRadius, height / 2)
-    color: surfaceColor
-    border.color: outlineColor
+    radius: Math.min(root.controlRadius, height / 2)
+    color: backgroundColor
+    border.color: borderColor
 
     Text {
         id: label
         anchors.centerIn: parent
         text: root.text
-        color: root.textColor
+        color: root.contentColor
         font.pixelSize: root.fontSize
         font.bold: root.strong
     }

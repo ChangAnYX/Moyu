@@ -3,11 +3,20 @@ import QtQuick.Templates as T
 
 T.Button {
     id: root
+
     property string glyph: ""
     property string iconName: ""
     property int iconSize: 17
     property string hint: ""
     property bool selected: false
+    property int borderWidth: 0
+    property color borderColor: Theme.neutralBorder
+    property color contentColor: Theme.neutralText
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color backgroundDisabledColor: Theme.neutralDisabled
+    property color backgroundPressedColor: Theme.neutralPressed
+    property color backgroundHoverColor: Theme.neutralHover
+    property real controlRadius: Theme.controlRadius
 
     implicitWidth: 32
     implicitHeight: 42
@@ -29,13 +38,13 @@ T.Button {
             anchors.fill: parent
             name: root.iconName
             size: root.iconSize
-            color: root.enabled ? Theme.neutralText : Theme.neutralTextDisabled
+            color: root.enabled ? root.contentColor : root.contentDisabledColor
         }
         Text {
             anchors.fill: parent
             visible: root.iconName.length === 0 && root.icon.source.toString().length === 0
             text: root.glyph
-            color: root.enabled ? Theme.neutralText : Theme.neutralTextDisabled
+            color: root.enabled ? root.contentColor : root.contentDisabledColor
             font.family: "Segoe UI Symbol"
             font.pixelSize: root.iconSize
             horizontalAlignment: Text.AlignHCenter
@@ -43,11 +52,13 @@ T.Button {
         }
     }
     background: Rectangle {
-        radius: Theme.controlRadius
-        color: !root.enabled ? Theme.neutralDisabled
-             : root.down ? Theme.neutralPressed
-             : root.hovered ? Theme.neutralHover
-             : root.selected ? Theme.neutralPressed : "transparent"
+        border.width: root.borderWidth
+        border.color: root.borderColor
+        radius: root.controlRadius
+        color: !root.enabled ? root.backgroundDisabledColor
+             : root.down ? root.backgroundPressedColor
+             : root.hovered ? root.backgroundHoverColor
+             : root.selected ? root.backgroundPressedColor : "transparent"
     }
     ToolTip {
         parent: root

@@ -9,11 +9,11 @@ Item {
     property bool active: false
     property bool filled: false
     property bool showTrack: true
-    property color tone: Theme.accentSurface
-    property color inactiveTone: Theme.neutralTextMuted
-    property color trackTone: Theme.neutralBorder
-    property color activeBorder: Theme.accentHover
-    property color inactiveBorder: Theme.neutralBorder
+    property color activeColor: Theme.accentSurface
+    property color inactiveColor: Theme.neutralTextMuted
+    property color trackColor: Theme.neutralBorder
+    property color activeBorderColor: Theme.accentHover
+    property color inactiveBorderColor: Theme.neutralBorder
     property color innerBorderColor: Theme.neutralSurface
     property int markerDiameter: active ? 19 : 17
     property int innerDiameter: 13
@@ -34,7 +34,7 @@ Item {
         y: root.vertical ? root.trackStart : root.trackCrossOffset
         width: root.vertical ? root.trackThickness : Math.max(0, root.trackEnd - root.trackStart)
         height: root.vertical ? Math.max(0, root.trackEnd - root.trackStart) : root.trackThickness
-        color: root.trackTone
+        color: root.trackColor
     }
 
     Rectangle {
@@ -44,8 +44,8 @@ Item {
         width: root.markerDiameter
         height: root.markerDiameter
         radius: width / 2
-        color: root.filled ? (root.active ? root.tone : root.inactiveTone) : "transparent"
-        border.color: root.active ? root.activeBorder : root.inactiveBorder
+        color: root.filled ? (root.active ? root.activeColor : root.inactiveColor) : "transparent"
+        border.color: root.active ? root.activeBorderColor : root.inactiveBorderColor
         border.width: root.markerBorderWidth
 
         Rectangle {
@@ -54,7 +54,7 @@ Item {
             width: root.innerDiameter
             height: width
             radius: width / 2
-            color: root.active ? root.tone : root.inactiveTone
+            color: root.active ? root.activeColor : root.inactiveColor
             border.color: root.innerBorderColor
             border.width: 3
         }

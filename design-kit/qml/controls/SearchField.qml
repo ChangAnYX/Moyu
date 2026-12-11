@@ -8,6 +8,16 @@ T.TextField {
     property bool clearable: true
     property bool searchSuggestionsEnabled: false
     property var searchSuggestions: []
+    property color contentColor: Theme.neutralText
+    property color contentMutedColor: Theme.neutralTextMuted
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color backgroundDisabledColor: Theme.neutralDisabled
+    property color backgroundHoverColor: Theme.neutralHover
+    property color backgroundColor: Theme.neutralSurface
+    property color borderColor: Theme.neutralBorder
+    property color accentColor: Theme.accentSurface
+    property real controlRadius: Theme.controlRadius
+    property real panelRadius: Theme.panelRadius
     readonly property var filteredSearchSuggestions: {
         const query = text.trim().toLowerCase()
         return Array.isArray(searchSuggestions)
@@ -39,8 +49,8 @@ T.TextField {
     leftPadding: 30
     rightPadding: clearable && text.length ? 28 : 10
     verticalAlignment: TextInput.AlignVCenter
-    color: enabled ? Theme.neutralText : Theme.neutralTextDisabled
-    placeholderTextColor: Theme.neutralTextMuted
+    color: enabled ? contentColor : contentDisabledColor
+    placeholderTextColor: contentMutedColor
     Keys.priority: Keys.BeforeItem
     Keys.onPressed: event => {
         if (!suggestionsPopup.visible)
@@ -70,12 +80,12 @@ T.TextField {
     }
 
     background: Rectangle {
-        radius: Theme.controlRadius
-        color: !root.enabled ? Theme.neutralDisabled
-               : root.activeFocus ? Theme.neutralSurface
-               : root.hovered ? Theme.neutralHover : Theme.neutralSurface
+        radius: root.controlRadius
+        color: !root.enabled ? root.backgroundDisabledColor
+               : root.activeFocus ? root.backgroundColor
+               : root.hovered ? root.backgroundHoverColor : root.backgroundColor
         border.width: root.activeFocus ? 1.5 : 1
-        border.color: root.activeFocus ? Theme.accentSurface : Theme.neutralBorder
+        border.color: root.activeFocus ? root.accentColor : root.borderColor
         Text {
             anchors.fill: parent
             anchors.leftMargin: root.leftPadding
@@ -93,7 +103,7 @@ T.TextField {
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         name: "search"
-        color: root.activeFocus ? Theme.accentSurface :Theme.neutralTextMuted
+        color: root.activeFocus ? root.accentColor : root.contentMutedColor
         size: 17
     }
 
@@ -115,7 +125,7 @@ T.TextField {
             anchors.fill: parent
             visible: root.clearable && root.text.length > 0
             name: "cancel"
-            color: Theme.neutralTextMuted
+            color: root.contentMutedColor
             size: parent.width
         }
 
@@ -169,23 +179,23 @@ T.TextField {
                 onClicked: root.acceptSuggestion(modelData)
                 contentItem: Text {
                     text: suggestionDelegate.modelData
-                    color: Theme.neutralText
+                    color: root.contentColor
                     font: root.font
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                 }
                 background: Rectangle {
                     color: suggestionDelegate.highlighted || suggestionDelegate.hovered
-                           ? Theme.neutralHover : "transparent"
-                    radius: Theme.controlRadius
+                           ? root.backgroundHoverColor : "transparent"
+                    radius: root.controlRadius
                 }
             }
         }
         background: Rectangle {
             id: suggestionBackground
-            color: Theme.neutralSurface
-            border.color: Theme.neutralBorder
-            radius: Theme.panelRadius
+            color: root.backgroundColor
+            border.color: root.borderColor
+            radius: root.panelRadius
             transform: Scale { id: suggestionBackgroundScale; origin.y: 0 }
         }
     }

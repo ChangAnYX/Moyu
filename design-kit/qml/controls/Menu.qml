@@ -3,6 +3,11 @@ import QtQuick.Templates as T
 
 T.Menu {
     id: control
+
+    property color backgroundColor: Theme.neutralSurface
+    property color borderColor: Theme.neutralBorder
+    property real panelRadius: Theme.panelRadius
+
     implicitWidth: Math.max(170, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
     padding: 5
@@ -16,8 +21,8 @@ T.Menu {
         clip: true
     }
     background: Rectangle {
-        color: Theme.neutralSurface
-        border.color: Theme.neutralBorder
-        radius: Theme.panelRadius
+        color: control.backgroundColor
+        border.color: control.borderColor
+        radius: control.panelRadius
     }
 }

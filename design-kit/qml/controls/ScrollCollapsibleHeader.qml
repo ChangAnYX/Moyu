@@ -3,12 +3,14 @@ import QtQuick.Layouts
 
 Item {
     id: root
+
     default property alias expandedContent: expandedHeader.data
 
-    // Pass a Flickable, such as a ScrollView's contentItem.
+    // 传入一个可滑动组件，例如 ScrollView 的 contentItem。
     property var scrollTarget: null
     property string compactTitle: ""
-    property color compactTitleColor: Theme.neutralText
+    property color compactContentColor: Theme.neutralText
+    property color separatorColor: Theme.neutralBorder
     property int compactTitlePixelSize: 14
     property real collapseThreshold: 64
     property real expandThreshold: 8
@@ -67,7 +69,7 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: 2
         text: root.compactTitle
-        color: root.compactTitleColor
+        color: root.compactContentColor
         font.pixelSize: root.compactTitlePixelSize
         font.bold: true
         horizontalAlignment: Text.AlignHCenter
@@ -81,7 +83,7 @@ Item {
             anchors.top: parent.bottom
             anchors.topMargin: 3
             height: 1
-            color: Theme.neutralBorder
+            color: root.separatorColor
         }
         Behavior on opacity { NumberAnimation { duration: Theme.motionSlow } }
     }

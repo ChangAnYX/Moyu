@@ -5,7 +5,6 @@ T.ScrollView {
     id: control
     clip: true
     rightPadding: 0
-    // The chosen ancestor supplies only the right edge; the track keeps this view's vertical bounds.
     property Item scrollBarEdgeItem: control
 
     function scrollBarTop() {

@@ -1,30 +1,45 @@
-﻿import QtQuick
+﻿pragma ComponentBehavior: Bound
+
+import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
 
 T.TextArea {
     id: control
+
     property bool resizable: false
     property Item resizeHandleHost: control
     property int minimumResizeHeight: 36
     property int maximumResizeHeight: 480
     property real _resizedHeight: 0
+    property color contentColor: Theme.neutralText
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color selectionBackgroundColor: Theme.neutralPressed
+    property color selectedContentColor: Theme.neutralText
+    property color backgroundColor: Theme.neutralSurface
+    property color backgroundHoverColor: Theme.neutralHover
+    property color backgroundDisabledColor: Theme.neutralDisabled
+    property color borderColor: Theme.neutralBorder
+    property color activeBorderColor: Theme.accentSurface
+    property real controlRadius: Theme.controlRadius
     signal resizeRequested(real height)
 
     implicitWidth: Math.max(140, contentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(36, contentHeight + topPadding + bottomPadding, _resizedHeight)
     padding: 9
     wrapMode: TextEdit.Wrap
-    color: enabled ? Theme.neutralText : Theme.neutralTextDisabled
-    placeholderTextColor: Theme.neutralTextDisabled
-    selectionColor: Theme.neutralPressed
-    selectedTextColor: Theme.neutralText
+    color: enabled ? contentColor : contentDisabledColor
+    placeholderTextColor: contentDisabledColor
+    selectionColor: selectionBackgroundColor
+    selectedTextColor: selectedContentColor
 
     background: Rectangle {
-        color: control.enabled ? Theme.neutralSurface : Theme.neutralDisabled
-        radius: Theme.controlRadius
+        radius: control.controlRadius
         border.width: control.activeFocus ? 1.5 : 1
-        border.color: control.activeFocus ? Theme.accentSurface : Theme.neutralBorder
+        border.color: control.activeFocus ? control.activeBorderColor : control.borderColor
+        color: !control.enabled ? control.backgroundDisabledColor
+               : control.activeFocus ? control.backgroundColor
+               : control.hovered ? control.backgroundHoverColor : control.backgroundColor
         Text {
             anchors.fill: parent
             anchors.margins: control.padding
@@ -73,7 +88,7 @@ T.TextArea {
             anchors.centerIn: parent
             name: "gripperResize"
             size: 12
-            color: Theme.neutralTextDisabled
+            color: control.contentDisabledColor
             opacity: resizeHandle.containsMouse ? 0.9 : 0.6
         }
     }

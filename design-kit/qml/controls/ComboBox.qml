@@ -6,9 +6,23 @@ import QtQuick.Window
 
 T.ComboBox {
     id: control
+
     property bool popupOpensUpward: false
     property bool multiSelect: false
     property int borderWidth: 1
+    property color contentColor: Theme.neutralText
+    property color contentMutedColor: Theme.neutralTextMuted
+    property color contentDisabledColor: Theme.neutralTextDisabled
+    property color backgroundDisabledColor: Theme.neutralDisabled
+    property color backgroundPressedColor: Theme.neutralPressed
+    property color backgroundHoverColor: Theme.neutralHover
+    property color backgroundColor: Theme.neutralSurface
+    property color borderColor: Theme.neutralBorder
+    property color accentColor: Theme.accentSurface
+    property color accentContentColor: Theme.accentText
+    property real controlRadius: Theme.controlRadius
+    property real panelRadius: Theme.panelRadius
+
     property var selectedIndices: []
     property string multiSelectPlaceholder: qsTr("请选择")
     readonly property var selectedTexts: selectedIndices.filter(index => index >= 0 && index < count)
@@ -69,14 +83,14 @@ T.ComboBox {
         text: control.multiSelect
               ? (control.selectedTexts.length > 0 ? control.selectedTexts.join(", ") : control.multiSelectPlaceholder)
               : control.displayText
-        color: control.enabled ? Theme.neutralText : Theme.neutralTextDisabled
+        color: control.enabled ? control.contentColor : control.contentDisabledColor
         font: control.font
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }
     indicator: Icon {
         name: control.popup.visible ? "chevronUp" : "chevronDown"
-        color: control.enabled ? Theme.neutralTextMuted : Theme.neutralTextDisabled
+        color: control.enabled ? control.contentMutedColor : control.contentDisabledColor
         size: 12
         width: 16
         height: 16
@@ -84,19 +98,19 @@ T.ComboBox {
         y: (control.height - height) / 2
     }
     background: Rectangle {
-        color: !control.enabled ? Theme.neutralDisabled
-               : control.down ? Theme.neutralPressed
-               : control.hovered ? Theme.neutralHover : Theme.neutralSurface
-        radius: Theme.controlRadius
+        color: !control.enabled ? control.backgroundDisabledColor
+               : control.down ? control.backgroundPressedColor
+               : control.hovered ? control.backgroundHoverColor : control.backgroundColor
+        radius: control.controlRadius
         border.width: control.borderWidth
-        border.color: Theme.neutralBorder
+        border.color: control.borderColor
         Rectangle {
             width: parent.width * control._accentProgress
             height: 2
             x: (parent.width - width) / 2
             y: parent.height - height
-            radius: Math.min(Theme.controlRadius, height / 2)
-            color: Theme.accentSurface
+            radius: Math.min(control.controlRadius, height / 2)
+            color: control.accentColor
         }
     }
     delegate: T.ItemDelegate {
@@ -116,21 +130,21 @@ T.ComboBox {
             x: optionDelegate.leftPadding
             y: (optionDelegate.height - height) / 2
             visible: control.multiSelect
-            radius: Math.min(Theme.controlRadius, 4)
-            color: optionDelegate.checked ? Theme.accentSurface : Theme.neutralSurface
+            radius: Math.min(control.controlRadius, 4)
+            color: optionDelegate.checked ? control.accentColor : control.backgroundColor
             border.width: optionDelegate.checked ? 0 : 1
-            border.color: Theme.neutralBorder
+            border.color: control.borderColor
             Icon {
                 anchors.centerIn: parent
                 name: "checkMark"
                 size: 12
-                color: Theme.accentText
+                color: control.accentContentColor
                 visible: optionDelegate.checked
             }
         }
         contentItem: Text {
             text: control.textAt(optionDelegate.index)
-            color: Theme.neutralText
+            color: control.contentColor
             font: control.font
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -138,8 +152,8 @@ T.ComboBox {
         }
         background: Rectangle {
             color: optionDelegate.highlighted || optionDelegate.hovered || multiClickArea.containsMouse
-                   ? Theme.neutralHover : "transparent"
-            radius: Theme.controlRadius
+                   ? control.backgroundHoverColor : "transparent"
+            radius: control.controlRadius
         }
         MouseArea {
             id: multiClickArea
@@ -197,9 +211,9 @@ T.ComboBox {
         }
         background: Rectangle {
             id: popupBackground
-            color: Theme.neutralSurface
-            border.color: Theme.neutralBorder
-            radius: Theme.panelRadius
+            color: control.backgroundColor
+            border.color: control.borderColor
+            radius: control.panelRadius
             transform: [
                 Scale {
                     id: popupBackgroundScale

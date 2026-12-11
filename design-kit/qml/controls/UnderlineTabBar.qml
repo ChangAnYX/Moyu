@@ -4,10 +4,16 @@ import QtQuick
 
 Item {
     id: root
+
     property var model: []
     property int currentIndex: 0
     property int spacing: 18
     property int tabHeight: 38
+    property color contentColor: Theme.neutralText
+    property color contentMutedColor: Theme.neutralTextMuted
+    property color accentColor: Theme.accentSurface
+    property int fontSize: 12
+
     signal activated(int index)
 
     property Item selectedTab: null
@@ -49,8 +55,8 @@ Item {
                 contentItem: Text {
                     id: label
                     text: tab.text
-                    color: root.currentIndex === tab.index ? Theme.neutralText : Theme.neutralTextMuted
-                    font.pixelSize: 12
+                    color: root.currentIndex === tab.index ? root.contentColor : root.contentMutedColor
+                    font.pixelSize: root.fontSize
                     font.bold: true
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
@@ -62,7 +68,7 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: 2
-                    color: Theme.accentSurface
+                    color: root.accentColor
                     visible: !selectionLine.ready && root.currentIndex === tab.index
                 }
             }
@@ -77,7 +83,7 @@ Item {
         y: tabs.y + root.tabHeight - height
         width: Math.max(0, rightEdge - leftEdge)
         height: 2
-        color: Theme.accentSurface
+        color: root.accentColor
 
         readonly property real targetX: tabs.x + (root.selectedTab ? root.selectedTab.x : 0)
         readonly property real targetRight: targetX + (root.selectedTab ? root.selectedTab.width : 0)
