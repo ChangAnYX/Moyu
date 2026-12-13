@@ -413,7 +413,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.spacingLg
+        anchors.margins: AppTheme.spacingMd
         spacing: AppTheme.spacingMd
 
         PageHeader {

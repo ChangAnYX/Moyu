@@ -18,7 +18,6 @@ Rectangle {
     signal workspaceRequested()
     property bool welcomeVisible: false
     property bool inboxVisible: false
-    implicitHeight: 42
     color: AppTheme.surfaceContainerLowest
 
     component MenuButton: DK.Button {
@@ -42,8 +41,8 @@ Rectangle {
 
     component TitleActionButton: DK.IconButton {
         id: actionButton
-        implicitWidth: 46
-        implicitHeight: 42
+        implicitWidth: root.height
+        implicitHeight: root.height
         iconSize: AppTheme.iconSizeSm
         background: Rectangle {
             radius: AppTheme.radiusNone
@@ -167,7 +166,7 @@ Rectangle {
                 id: commandField
                 objectName: "titleCommandField"
                 anchors.fill: parent
-                leftPadding: AppTheme.spacingXl + AppTheme.spacingLg
+                leftPadding: AppTheme.spacingXl + AppTheme.spacingMd
                 rightPadding: AppTheme.spacingXl + AppTheme.spacingXl
                 topPadding: AppTheme.spacingNone
                 bottomPadding: AppTheme.spacingNone

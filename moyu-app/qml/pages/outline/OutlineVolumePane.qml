@@ -20,7 +20,7 @@ Panel {
         id: volumeScroll
         scrollBarEdgeItem: root
         anchors.fill: parent
-        anchors.margins: AppTheme.spacingLg
+        anchors.margins: AppTheme.spacingMd
         clip: true
         contentWidth: availableWidth
         ColumnLayout {

@@ -101,7 +101,7 @@ Rectangle {
         parent: root
         x: Math.max(AppTheme.spacingSm, root.width - width - AppTheme.spacingSm)
         y: -height - AppTheme.spacingSm
-        width: Math.min(360, root.width - AppTheme.spacingLg)
+        width: Math.min(360, root.width - AppTheme.spacingMd)
         height: Math.min(340, root.Window.window ? root.Window.window.height - 100 : 340)
         padding: AppTheme.spacingNone
         closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
@@ -187,7 +187,7 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.rightMargin: AppTheme.spacingMd
                             anchors.top: parent.top
-                            anchors.topMargin: AppTheme.spacingLg
+                            anchors.topMargin: AppTheme.spacingMd
                             text: time
                             color: AppTheme.textTertiary
                             font.pixelSize: AppTheme.fontSizeCaption

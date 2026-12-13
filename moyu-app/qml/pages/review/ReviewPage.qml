@@ -99,8 +99,8 @@ Item {
     }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.spacingLg
-        spacing: AppTheme.spacingLg
+        anchors.margins: AppTheme.spacingMd
+        spacing: AppTheme.spacingMd
         RowLayout {
             visible: root.chapterLoadError !== "" || root.chapterSaveError !== ""
             Layout.fillWidth: true
@@ -162,7 +162,7 @@ Item {
                     Layout.preferredHeight: 78
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: AppTheme.spacingLg
+                        anchors.margins: AppTheme.spacingMd
                         spacing: AppTheme.spacingXs
                         Text {
                             text: modelData.count
@@ -188,7 +188,7 @@ Item {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingMd
                     RowLayout {
                         Text {
@@ -272,7 +272,7 @@ Item {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingMd
                     RowLayout {
                         Layout.fillWidth: true

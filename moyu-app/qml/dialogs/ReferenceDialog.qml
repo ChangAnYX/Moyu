@@ -200,8 +200,8 @@ DK.Popup {
         RowLayout {
             visible: root.loadError !== ""
             Layout.fillWidth: true
-            Layout.leftMargin: AppTheme.spacingLg
-            Layout.rightMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
+            Layout.rightMargin: AppTheme.spacingMd
             Text {
                 Layout.fillWidth: true
                 text: root.loadError
@@ -215,7 +215,7 @@ DK.Popup {
             Layout.preferredHeight: 70
             Column {
                 anchors.left: parent.left
-                anchors.leftMargin: AppTheme.spacingLg
+                anchors.leftMargin: AppTheme.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
                 spacing: AppTheme.spacingXs
@@ -466,8 +466,8 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 62
-            Layout.leftMargin: AppTheme.spacingLg
-            Layout.rightMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
+            Layout.rightMargin: AppTheme.spacingMd
             Text {
                 Layout.fillWidth: true
                 text: qsTr("已选 ") + root.dialog.selectedCount + " 项 · 约 " + root.dialog.wordCount

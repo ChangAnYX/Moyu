@@ -82,8 +82,8 @@ Item {
                         showTrack: index < root.scenes.length - 1
                         filled: true
                         active: parent.selected
-                        tone: AppTheme.success
-                        inactiveTone: AppTheme.surfaceContainer
+                        activeColor: AppTheme.success
+                        inactiveColor: AppTheme.surfaceContainer
                         markerBorderWidth: active ? 1 : 2
                     }
                     Rectangle {

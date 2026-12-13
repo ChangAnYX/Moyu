@@ -7,6 +7,6 @@ DK.Button {
     icon.height: AppTheme.iconSizeXs
     spacing: AppTheme.spacingXs
     implicitHeight: 28
-    implicitWidth: Math.max(implicitContentWidth + AppTheme.spacingLg,
+    implicitWidth: Math.max(implicitContentWidth + AppTheme.spacingMd,
                             iconOnly ? 36 : AppTheme.spacingNone)
 }

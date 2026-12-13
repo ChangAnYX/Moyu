@@ -337,7 +337,7 @@ Item {
                             DK.TimelineNode {
                                 anchors.fill: parent
                                 active: eventRow.active
-                                tone: root.eventTone(eventRow.modelData)
+                                activeColor: root.eventTone(eventRow.modelData)
                                 markerOffset: eventRow.active ? 24 : 25
                                 trackStart: eventRow.index === 0 ? 32 : 0
                                 trackEnd: eventRow.index === root.events.length - 1 ? 33 : height

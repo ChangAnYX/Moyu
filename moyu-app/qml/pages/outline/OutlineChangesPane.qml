@@ -501,9 +501,9 @@ Item {
                                     text: root.effectTypes.find(item => item.type === modelData.type)?.title || qsTr("影响")
                                     height: 21
                                     fontSize: 9
-                                    surfaceColor: AppTheme.successContainer
-                                    outlineColor: AppTheme.success
-                                    textColor: AppTheme.success
+                                    backgroundColor: AppTheme.successContainer
+                                    borderColor: AppTheme.success
+                                    contentColor: AppTheme.success
                                 }
                             }
                         }

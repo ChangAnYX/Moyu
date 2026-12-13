@@ -54,7 +54,7 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 58
-            Layout.leftMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
             Layout.rightMargin: AppTheme.spacingMd
             Text {
                 text: root.heading
@@ -74,7 +74,7 @@ DK.Popup {
             scrollBarEdgeItem: root.contentItem
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: AppTheme.spacingLg
+            Layout.margins: AppTheme.spacingMd
             clip: true
             contentWidth: availableWidth
             ColumnLayout {
@@ -115,8 +115,8 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 61
-            Layout.leftMargin: AppTheme.spacingLg
-            Layout.rightMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
+            Layout.rightMargin: AppTheme.spacingMd
             Text {
                 text: root.errorMessage || qsTr("输入后确认保存")
                 color: root.errorMessage ? AppTheme.errorColor : AppTheme.textTertiary

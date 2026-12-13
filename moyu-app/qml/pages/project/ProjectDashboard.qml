@@ -171,7 +171,7 @@ DK.ScrollView {
                     spacing: AppTheme.spacingNone
                     ColumnLayout {
                         Layout.fillWidth: true
-                        Layout.margins: AppTheme.spacingLg
+                        Layout.margins: AppTheme.spacingMd
                         spacing: AppTheme.spacingXs
                         Text { text: qsTr("章节密度"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
                         Text { text: qsTr("蓝色为登场人数，橙色为确认事件；点击进入章节大纲"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
@@ -180,8 +180,8 @@ DK.ScrollView {
                         scrollBarEdgeItem: chapterDensityCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.leftMargin: AppTheme.spacingLg
-                        Layout.rightMargin: AppTheme.spacingLg
+                        Layout.leftMargin: AppTheme.spacingMd
+                        Layout.rightMargin: AppTheme.spacingMd
                         Layout.bottomMargin: AppTheme.spacingMd
                         contentWidth: availableWidth
                         Column {
@@ -215,7 +215,7 @@ DK.ScrollView {
                             }
                         }
                     }
-                    EmptyState { visible: root.chapters.length === 0; text: qsTr("尚无章节，请先在大纲创建。"); Layout.margins: AppTheme.spacingLg }
+                    EmptyState { visible: root.chapters.length === 0; text: qsTr("尚无章节，请先在大纲创建。"); Layout.margins: AppTheme.spacingMd }
                 }
             }
             Panel {
@@ -225,7 +225,7 @@ DK.ScrollView {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingSm
                     ColumnLayout {
                         spacing: AppTheme.spacingXs
@@ -256,7 +256,7 @@ DK.ScrollView {
                 anchors.fill: parent
                 spacing: AppTheme.spacingNone
                 ColumnLayout {
-                    Layout.fillWidth: true; Layout.margins: AppTheme.spacingLg; spacing: AppTheme.spacingXs
+                    Layout.fillWidth: true; Layout.margins: AppTheme.spacingMd; spacing: AppTheme.spacingXs
                     Text { text: qsTr("人物时间线"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
                     Text { text: qsTr("实心数字 = 已确认变化次数；浅点 = 登场但无变化；空格 = 无记录"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption }
                 }
@@ -335,10 +335,10 @@ DK.ScrollView {
                         }
                     }
                 }
-                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: AppTheme.spacingLg; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody }
+                Text { visible: !root.people.length || !root.chapters.length; Layout.margins: AppTheme.spacingMd; text: qsTr("先创建人物卡和章节，才能绘制人物时间线。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody }
                 Rectangle {
                     visible: root.people.length > 0 && root.chapters.length > 0
-                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: AppTheme.spacingLg; Layout.rightMargin: AppTheme.spacingLg; Layout.bottomMargin: AppTheme.spacingMd
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: AppTheme.spacingMd; Layout.rightMargin: AppTheme.spacingMd; Layout.bottomMargin: AppTheme.spacingMd
                     radius: AppTheme.controlRadius; color: AppTheme.surfaceContainerHigh; border.color: AppTheme.outlineVariant
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: AppTheme.spacingMd; spacing: AppTheme.spacingSm
@@ -388,7 +388,7 @@ DK.ScrollView {
             ColumnLayout {
                 anchors.fill: parent; spacing: AppTheme.spacingNone
                 ColumnLayout {
-                    Layout.fillWidth: true; Layout.margins: AppTheme.spacingLg; spacing: AppTheme.spacingXs
+                    Layout.fillWidth: true; Layout.margins: AppTheme.spacingMd; spacing: AppTheme.spacingXs
                     Text { text: qsTr("剧情交汇热图"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle3; font.bold: true }
                     Text { text: qsTr("人物、关系、设定按章节汇总；多个人物被确认事件涉及，或单次事件有多项效果时标记交汇"); color: AppTheme.textTertiary; font.pixelSize: AppTheme.fontSizeCaption; wrapMode: Text.Wrap }
                 }
@@ -408,10 +408,10 @@ DK.ScrollView {
                     markedFor: (measure, chapter) => chapter.crossing
                     onColumnActivated: chapter => root.openChapter(chapter.id)
                 }
-                Text { visible: !root.chapters.length; Layout.margins: AppTheme.spacingLg; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody }
+                Text { visible: !root.chapters.length; Layout.margins: AppTheme.spacingMd; text: qsTr("先创建章节大纲，交汇热图会自动生成。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody }
                 RowLayout {
                     visible: root.chapters.length > 0
-                    Layout.fillWidth: true; Layout.leftMargin: AppTheme.spacingLg; Layout.rightMargin: AppTheme.spacingLg; Layout.bottomMargin: AppTheme.spacingMd
+                    Layout.fillWidth: true; Layout.leftMargin: AppTheme.spacingMd; Layout.rightMargin: AppTheme.spacingMd; Layout.bottomMargin: AppTheme.spacingMd
                     spacing: AppTheme.spacingSm
                     Text { text: qsTr("重点交汇"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeBodySmall; font.bold: true }
                     Text { visible: root.crossings.length === 0; text: qsTr("尚无确认事件构成的交汇。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeCaption }

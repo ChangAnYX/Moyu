@@ -93,8 +93,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.spacingLg
-        spacing: AppTheme.spacingLg
+        anchors.margins: AppTheme.spacingMd
+        spacing: AppTheme.spacingMd
 
         PageHeader {
             Layout.alignment: Qt.AlignTop
@@ -133,7 +133,7 @@ Item {
             spacing: AppTheme.spacingMd
             Panel {
                 Layout.fillWidth: true
-                Layout.preferredWidth: (root.width - 2 * AppTheme.spacingLg) * 0.64
+                Layout.preferredWidth: (root.width - 2 * AppTheme.spacingMd) * 0.64
                 Layout.preferredHeight: 170
                 gradient: Gradient {
                     GradientStop {
@@ -147,7 +147,7 @@ Item {
                 }
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingSm
                     RowLayout {
                         spacing: AppTheme.spacingSm
@@ -195,9 +195,9 @@ Item {
                                 required property string modelData
                                 horizontalPadding: AppTheme.spacingSm
                                 text: modelData
-                                surfaceColor: AppTheme.accentContainer
-                                outlineColor: AppTheme.accent
-                                textColor: AppTheme.textPrimary
+                                backgroundColor: AppTheme.accentContainer
+                                borderColor: AppTheme.accent
+                                contentColor: AppTheme.textPrimary
                             }
                         }
                     }
@@ -205,10 +205,10 @@ Item {
             }
             GridLayout {
                 columns: 2
-                columnSpacing: AppTheme.spacingSm
-                rowSpacing: AppTheme.spacingSm
+                columnSpacing: AppTheme.spacingMd
+                rowSpacing: AppTheme.spacingMd
                 Layout.preferredWidth: Math.min(300, Math.max(220,
-                                          (root.width - 2 * AppTheme.spacingLg) * 0.32))
+                                          (root.width - 2 * AppTheme.spacingMd) * 0.32))
                 Repeater {
                     model: [
                         {
@@ -216,28 +216,28 @@ Item {
                             value: root.totalWords.toLocaleString(),
                             unit: qsTr("字"),
                             iconName: "edit",
-                            tone: AppTheme.accent
+                            activeColor: AppTheme.accent
                         },
                         {
                             label: qsTr("章节大纲"),
                             value: root.chapterCount,
                             unit: qsTr("章"),
                             iconName: "document",
-                            tone: AppTheme.success
+                            activeColor: AppTheme.success
                         },
                         {
                             label: qsTr("人物档案"),
                             value: root.characterCount,
                             unit: qsTr("人"),
                             iconName: "contact",
-                            tone: AppTheme.secondaryAccent
+                            activeColor: AppTheme.secondaryAccent
                         },
                         {
                             label: qsTr("世界设定"),
                             value: root.loreCount,
                             unit: qsTr("条"),
                             iconName: "globe",
-                            tone: AppTheme.warning
+                            activeColor: AppTheme.warning
                         }
                     ]
                     delegate: Panel {
@@ -246,7 +246,7 @@ Item {
                         Layout.minimumHeight: 80
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: AppTheme.spacingLg
+                            anchors.margins: AppTheme.spacingMd
                             spacing: AppTheme.spacingNone
                             RowLayout {
                                 Layout.fillWidth: true
@@ -259,7 +259,7 @@ Item {
                                 }
                                 DK.Icon {
                                     name: modelData.iconName
-                                    color: modelData.tone
+                                    color: AppTheme.textSecondary
                                     size: AppTheme.iconSizeSm
                                 }
                             }
@@ -298,7 +298,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingMd
                     RowLayout {
                         Layout.fillWidth: true

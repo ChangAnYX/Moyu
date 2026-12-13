@@ -10,8 +10,8 @@ ListView {
         required property var record
         width: root.width
         height: Math.max(36,
-                         leftText.implicitHeight + AppTheme.spacingLg,
-                         rightText.implicitHeight + AppTheme.spacingLg)
+                         leftText.implicitHeight + AppTheme.spacingMd,
+                         rightText.implicitHeight + AppTheme.spacingMd)
         Row {
             anchors.fill: parent
             spacing: AppTheme.spacingSm

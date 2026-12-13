@@ -116,8 +116,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: root.embedded ? 0 : AppTheme.spacingLg
-        spacing: AppTheme.spacingLg
+        anchors.margins: root.embedded ? 0 : AppTheme.spacingMd
+        spacing: AppTheme.spacingMd
 
         PageHeader {
             Layout.fillWidth: true
@@ -139,7 +139,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: AppTheme.spacingLg
+            spacing: AppTheme.spacingMd
             Panel {
                 Layout.preferredWidth: Math.max(270, Math.min(385, root.width * 0.36))
                 Layout.preferredHeight: captureContent.implicitHeight + 34
@@ -149,7 +149,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingMd
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -341,7 +341,7 @@ Item {
                                         visible: !!ideaCard.idea.category
                                         text: ideaCard.idea.category || ""
                                         height: AppTheme.iconSizeMd
-                                        outlineColor: AppTheme.outline
+                                        borderColor: AppTheme.outline
                                     }
                                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: AppTheme.dividerWidth; color: AppTheme.outlineVariant }
                                     RowLayout {
@@ -402,7 +402,7 @@ Item {
         closePolicy: QQC.Popup.CloseOnEscape | QQC.Popup.CloseOnPressOutside
         background: Rectangle { color: AppTheme.surfaceContainerLow; border.color: AppTheme.outline; radius: AppTheme.panelRadius }
         contentItem: ColumnLayout {
-            anchors.margins: AppTheme.spacingLg
+            anchors.margins: AppTheme.spacingMd
             spacing: AppTheme.spacingMd
             Text { text: qsTr("删除灵感"); color: AppTheme.textPrimary; font.pixelSize: AppTheme.fontSizeTitle2; font.bold: true }
             Text { Layout.fillWidth: true; text: qsTr("确定删除这条灵感？此操作不可恢复。"); color: AppTheme.textSecondary; font.pixelSize: AppTheme.fontSizeBody; wrapMode: Text.Wrap }

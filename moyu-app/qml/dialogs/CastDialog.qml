@@ -192,8 +192,8 @@ DK.Popup {
         RowLayout {
             visible: root.loadError !== "" || root.saveError !== ""
             Layout.fillWidth: true
-            Layout.leftMargin: AppTheme.spacingLg
-            Layout.rightMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
+            Layout.rightMargin: AppTheme.spacingMd
             Text {
                 Layout.fillWidth: true
                 text: root.saveError || root.loadError
@@ -211,7 +211,7 @@ DK.Popup {
             Layout.preferredHeight: 70
             Column {
                 anchors.left: parent.left
-                anchors.leftMargin: AppTheme.spacingLg
+                anchors.leftMargin: AppTheme.spacingMd
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
                 spacing: AppTheme.spacingXs
@@ -499,8 +499,8 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 62
-            Layout.leftMargin: AppTheme.spacingLg
-            Layout.rightMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
+            Layout.rightMargin: AppTheme.spacingMd
             Text {
                 Layout.fillWidth: true
                 text: qsTr("人物卡与临时角色均可跨章选用")

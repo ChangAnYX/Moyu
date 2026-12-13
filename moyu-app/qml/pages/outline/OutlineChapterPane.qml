@@ -64,7 +64,7 @@ RowLayout {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: AppTheme.spacingLg
+            anchors.margins: AppTheme.spacingMd
             spacing: AppTheme.spacingSm
             RowLayout {
                 Layout.fillWidth: true
@@ -204,8 +204,8 @@ RowLayout {
                             visible: !chapterRow.isSection
                             z: 2
                             anchors.fill: parent
-                            anchors.leftMargin: AppTheme.spacingLg
-                            anchors.rightMargin: AppTheme.spacingLg
+                            anchors.leftMargin: AppTheme.spacingMd
+                            anchors.rightMargin: AppTheme.spacingMd
                             spacing: 7
                             Item {
                                 Layout.preferredWidth: 18
@@ -278,7 +278,7 @@ RowLayout {
                             objectName: "outline-drag-handle-" + chapterRow.itemId
                             visible: !chapterRow.isSection
                             z: 4
-                            x: AppTheme.spacingLg
+                            x: AppTheme.spacingMd
                             y: Math.round((parent.height - height) / 2)
                             width: 18
                             height: 30
@@ -298,7 +298,7 @@ RowLayout {
                                 acceptedButtons: Qt.LeftButton
                                 onActiveChanged: if (!active) {
                                     dragHandle.Drag.drop();
-                                    dragHandle.x = AppTheme.spacingLg;
+                                    dragHandle.x = AppTheme.spacingMd;
                                     dragHandle.y = Math.round((dragHandle.parent.height - dragHandle.height) / 2);
                                 }
                             }
@@ -334,7 +334,7 @@ RowLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: AppTheme.spacingLg
+            anchors.margins: AppTheme.spacingMd
             height: 30
             spacing: AppTheme.spacingSm
             RowLayout {
@@ -389,8 +389,8 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterHeading.bottom
             anchors.topMargin: 9
-            anchors.leftMargin: AppTheme.spacingLg
-            anchors.rightMargin: AppTheme.spacingLg
+            anchors.leftMargin: AppTheme.spacingMd
+            anchors.rightMargin: AppTheme.spacingMd
             height: 38
             tabHeight: 34
             model: [qsTr("章节概览"), qsTr("场景编排"), qsTr("变化记录")]
@@ -406,10 +406,10 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.leftMargin: AppTheme.spacingLg
-            anchors.rightMargin: AppTheme.spacingLg
+            anchors.leftMargin: AppTheme.spacingMd
+            anchors.rightMargin: AppTheme.spacingMd
             anchors.topMargin: AppTheme.spacingMd
-            anchors.bottomMargin: AppTheme.spacingLg
+            anchors.bottomMargin: AppTheme.spacingMd
             clip: true
             contentWidth: availableWidth
             ColumnLayout {
@@ -479,7 +479,7 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.margins: AppTheme.spacingLg
+            anchors.margins: AppTheme.spacingMd
             anchors.topMargin: AppTheme.spacingMd
             chapterId: root.selectedChapter.id || ""
             onRecordChange: (sceneId, beatId) => {
@@ -499,7 +499,7 @@ RowLayout {
             anchors.right: parent.right
             anchors.top: chapterTabs.bottom
             anchors.bottom: parent.bottom
-            anchors.margins: AppTheme.spacingLg
+            anchors.margins: AppTheme.spacingMd
             anchors.topMargin: AppTheme.spacingMd
             chapterId: root.selectedChapter.id || ""
         }

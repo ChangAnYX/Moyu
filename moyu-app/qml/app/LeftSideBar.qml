@@ -10,13 +10,13 @@ DK.LeftSideBar {
     required property var catalog
     objectName: "leftSideBar"
 
-    surfaceColor: AppTheme.surfaceContainerLowest
-    selectedColor: AppTheme.accent
-    selectedTextColor: AppTheme.textOnAccent
-    textColor: AppTheme.textSecondary
-    leadingColor: AppTheme.textTertiary
-    hoverColor: AppTheme.surfaceContainerHighest
-    border.color: AppTheme.outlineVariant
+    backgroundColor: AppTheme.surfaceContainerLowest
+    selectedBackgroundColor: AppTheme.accent
+    selectedContentColor: AppTheme.textOnAccent
+    contentMutedColor: AppTheme.textSecondary
+    contentDisabledColor: AppTheme.textTertiary
+    backgroundHoverColor: AppTheme.surfaceContainerHighest
+    borderColor: AppTheme.outlineVariant
 
     required property int activeIndex
     signal moduleSelected(string module)

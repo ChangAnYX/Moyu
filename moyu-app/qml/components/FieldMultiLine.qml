@@ -5,6 +5,7 @@ import DesignKit as DK
 
 Item {
     id: root
+
     Layout.alignment: Qt.AlignTop
     implicitWidth: AppTheme.spacingNone
     property string label: ""
@@ -16,6 +17,7 @@ Item {
     property int maximumMultilineHeight: 425
     property int fieldHeight: 80
     property bool synchronizingValue: false
+
     signal edited(string text)
     function synchronizeValue() {
         if (input.text === value) return
@@ -44,9 +46,16 @@ Item {
         width: root.width
         height: root.fieldHeight
         radius: AppTheme.controlRadius
-        color: AppTheme.surfaceContainer
+        color: !input.enabled ? DK.Theme.neutralDisabled
+               : input.activeFocus ? AppTheme.surfaceContainer
+               : fieldHover.hovered ? DK.Theme.neutralHover
+               : AppTheme.surfaceContainer
         border.width: input.activeFocus  ? AppTheme.focusBorderWidth : AppTheme.controlBorderWidth
         border.color: input.activeFocus ? AppTheme.accent : AppTheme.outline
+
+        HoverHandler {
+            id: fieldHover
+        }
 
         Flickable {
             id: textScroll

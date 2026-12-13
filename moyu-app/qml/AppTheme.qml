@@ -121,7 +121,7 @@ QtObject {
     // 警告状态容器色。
     readonly property color warningContainer: colorToken("warningContainer", "#49391f", "#fff0cf")
     // 错误状态前景色。
-    readonly property color errorColor: colorToken("errorColor", "#ffb4ab", "#ba1a1a")
+    readonly property color errorColor: colorToken("errorColor", "#ff1111", "#ff1111")
     // 错误状态容器色。
     readonly property color errorContainer: colorToken("errorContainer", "#403036", "#ffdad6")
     // 次级装饰色。

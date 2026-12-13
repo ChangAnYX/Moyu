@@ -46,7 +46,7 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 55
-            Layout.leftMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
             Layout.rightMargin: AppTheme.spacingMd
             Text {
                 text: root.heading
@@ -61,7 +61,7 @@ DK.Popup {
         Text {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.margins: AppTheme.spacingLg
+            Layout.margins: AppTheme.spacingMd
             text: root.errorMessage || root.message
             color: AppTheme.textSecondary
             font.pixelSize: AppTheme.fontSizeBody
@@ -71,8 +71,8 @@ DK.Popup {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 60
-            Layout.leftMargin: AppTheme.spacingLg
-            Layout.rightMargin: AppTheme.spacingLg
+            Layout.leftMargin: AppTheme.spacingMd
+            Layout.rightMargin: AppTheme.spacingMd
             Item { Layout.fillWidth: true }
             CompactButton { text: root.cancelText; onClicked: root.close() }
             CompactButton {

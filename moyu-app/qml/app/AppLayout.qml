@@ -28,11 +28,16 @@ Item {
     }
     property real sidebarWidth: UiState.railVisible
                                 ? (width < 1320 ? 190 : 218) : 64
-    property real preferredDockWidth: width < 1320 ? 290 : 320
-    readonly property real maxDockWidth: Math.max(260, Math.min(700, width - sidebarWidth - 500))
+    readonly property real workspaceMinimumWidth: 800
+    readonly property real aiDockMinimumWidth: 350
+    readonly property real aiDockMaximumWidth: Math.max(aiDockMinimumWidth,
+        width - sidebarWidth - workspaceMinimumWidth)
+    readonly property real aiDockDefaultWidth: width < 1320
+                                               ? aiDockMinimumWidth : 350
+    property real preferredDockWidth: aiDockDefaultWidth
     property bool resizingAi: false
     property real dockWidth: UiState.aiVisible
-                             ? Math.min(Math.max(260, preferredDockWidth), maxDockWidth)
+                             ? constrainAiDockWidth(preferredDockWidth)
                              : AppTheme.spacingNone
     property int shownPage: UiState.projectModule
     readonly property string shownModule: moduleName(shownPage)
@@ -48,6 +53,10 @@ Item {
     Behavior on dockWidth {
         enabled: !root.resizingAi
         NumberAnimation { duration: AppTheme.motionSlow; easing.type: Easing.OutCubic }
+    }
+
+    function constrainAiDockWidth(value: real): real {
+        return Math.min(Math.max(aiDockMinimumWidth, value), aiDockMaximumWidth)
     }
 
     function moduleName(page: int): string {
@@ -343,7 +352,6 @@ Item {
     }
     Timer {
         id: pagePrewarmTimer
-        // Incubate one page at a time while navigation is idle.
         interval: AppTheme.motionNormal
         repeat: true
         running: false
@@ -410,10 +418,11 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: AppTheme.spacingNone
+
         TitleBar {
             catalog: root.catalog
             Layout.fillWidth: true
-            Layout.preferredHeight: 42
+            Layout.preferredHeight: 38
             welcomeVisible: root.welcomeVisible
             inboxVisible: root.inboxVisible
             onAppearanceRequested: root.appearanceRequested()
@@ -439,6 +448,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: AppTheme.spacingNone
+
             LeftSideBar {
                 catalog: root.catalog
                 activeIndex: UiState.moduleIndex
@@ -450,9 +460,11 @@ Item {
                 onModuleSelected: module => UiState.module = module
                 border.width:AppTheme.spacingNone
             }
+
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: root.workspaceMinimumWidth
                 clip: true
                 Rectangle {
                     id: projectHost
@@ -570,10 +582,9 @@ Item {
                     font.pixelSize: AppTheme.fontSizeBody
                 }
             }
+
             Item {
                 Layout.preferredWidth: root.dockWidth
-                Layout.minimumWidth: AppTheme.spacingNone
-                Layout.maximumWidth: 700
                 Layout.fillHeight: true
                 visible: root.dockWidth > 0
 
@@ -616,21 +627,25 @@ Item {
                             if (!pressed)
                                 return;
                             const currentX = mapToItem(root, mouse.x, mouse.y).x;
-                            root.preferredDockWidth = Math.max(260,
-                                Math.min(root.maxDockWidth, startWidth + startX - currentX));
+                            root.preferredDockWidth = root.constrainAiDockWidth(
+                                startWidth + startX - currentX);
                         }
                         onReleased: root.resizingAi = false
                         onCanceled: root.resizingAi = false
-                        onDoubleClicked: root.preferredDockWidth = root.width < 1320 ? 290 : 320
+                        onDoubleClicked: root.preferredDockWidth = root.aiDockDefaultWidth
                     }
                     DK.ToolTip {
                         parent: resizeHandle
+                        x: resizeArea.mapToItem(resizeHandle, resizeArea.mouseX, resizeArea.mouseY).x + 16
+                        y: resizeArea.mapToItem(resizeHandle, resizeArea.mouseX, resizeArea.mouseY).y + 16
+
                         visible: resizeArea.containsMouse && !resizeArea.pressed
                         text: qsTr("拖动调整 AI 工作台宽度；双击重置")
                     }
                 }
             }
         }
+
         StatusBar {
             catalog: root.catalog
             visible: root.inProject

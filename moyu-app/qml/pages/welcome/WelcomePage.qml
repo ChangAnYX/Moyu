@@ -17,7 +17,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(1160, parent.width - 64)
         height: Math.min(720, parent.height - 64)
-        spacing: AppTheme.spacingLg
+        spacing: AppTheme.spacingMd
 
         ColumnLayout {
             Layout.fillWidth: true
@@ -61,13 +61,9 @@ Item {
                 Layout.maximumWidth: 250
                 Layout.alignment: Qt.AlignTop
                 spacing: AppTheme.spacingSm
-                Text {
-                    text: qsTr("开始")
-                    color: AppTheme.textPrimary
-                    font.pixelSize: AppTheme.fontSizeTitle3
-                    font.bold: true
-                    Layout.bottomMargin: AppTheme.spacingSm
-                }
+
+                Item { Layout.preferredHeight: 30 }
+
                 DK.Button {
                     objectName: "welcomeContinue"
                     Layout.fillWidth: true
@@ -99,7 +95,7 @@ Item {
                 spacing: AppTheme.spacingSm
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 34
+                    Layout.preferredHeight: 30
                     Text {
                         text: qsTr("作品")
                         color: AppTheme.textPrimary
@@ -135,7 +131,20 @@ Item {
                         width: projectList.width
                         height: 66
                         radius: AppTheme.radiusSm
-                        color: projectMouse.containsMouse ? AppTheme.surfaceContainerHighest : AppTheme.transparent
+                        color: projectHover.hovered ? AppTheme.surfaceContainerHighest : AppTheme.transparent
+
+                        HoverHandler {
+                            id: projectHover
+                        }
+
+                        // Keep this behind the row's action controls so their MouseAreas
+                        // receive clicks and can own the pointing-hand cursor.
+                        MouseArea {
+                            id: projectMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: root.projectOpened(projectRow.itemId)
+                        }
 
                         RowLayout {
                             anchors.fill: parent
@@ -171,14 +180,31 @@ Item {
                                 name: "chevronRight"
                                 size: AppTheme.iconSizeSm
                                 color: AppTheme.textTertiary
+                                visible: !projectHover.hovered
                             }
-                        }
-                        MouseArea {
-                            id: projectMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.projectOpened(projectRow.itemId)
+                            RowLayout {
+                                visible: projectHover.hovered
+                                spacing: AppTheme.spacingXs
+                                CompactButton {
+                                    iconName: "package"
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {}
+                                    }
+                                }
+                                CompactButton {
+                                    iconName: "delete"
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {}
+                                    }
+                                }
+                            }
+
                         }
                     }
                 }

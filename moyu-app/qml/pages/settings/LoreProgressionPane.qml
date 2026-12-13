@@ -173,10 +173,10 @@ Item {
                                 inset: 2
                                 model: [qsTr("事件前"), qsTr("事件后")]
                                 currentIndex: root.side === "before" ? 0 : 1
-                                surfaceColor: AppTheme.surfaceContainerLow
-                                selectedColor: AppTheme.accentContainer
-                                selectedTextColor: AppTheme.accent
-                                unselectedTextColor: AppTheme.textSecondary
+                                backgroundColor: AppTheme.surfaceContainerLow
+                                selectedBackgroundColor: AppTheme.accentContainer
+                                selectedContentColor: AppTheme.accent
+                                contentColor: AppTheme.textSecondary
                                 onActivated: index => root.side = index === 0 ? "before" : "after"
                             }
                         }

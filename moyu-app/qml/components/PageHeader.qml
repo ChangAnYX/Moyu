@@ -14,7 +14,7 @@ Item {
     RowLayout {
         id: headerLayout
         anchors.fill: parent
-        spacing: AppTheme.spacingLg
+        spacing: AppTheme.spacingMd
 
         ColumnLayout {
             Layout.fillWidth: true

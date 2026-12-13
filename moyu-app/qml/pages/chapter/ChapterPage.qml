@@ -155,8 +155,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.spacingLg
-        spacing: AppTheme.spacingLg
+        anchors.margins: AppTheme.spacingMd
+        spacing: AppTheme.spacingMd
 
         RowLayout {
             visible: root.loadError !== "" || root.saveError !== ""
@@ -208,7 +208,7 @@ Item {
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingSm
                     RowLayout {
                         Layout.fillWidth: true
@@ -322,7 +322,7 @@ Item {
                         Layout.fillHeight: true
                         Layout.leftMargin: AppTheme.spacingXl
                         Layout.rightMargin: AppTheme.spacingXl
-                        Layout.topMargin: AppTheme.spacingLg
+                        Layout.topMargin: AppTheme.spacingMd
                         Layout.bottomMargin: AppTheme.spacingSm
                         text: root.draftBody
                         color: AppTheme.textPrimary
@@ -351,8 +351,8 @@ Item {
                         topRightRadius:AppTheme.radiusNone
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: AppTheme.spacingLg
-                            anchors.rightMargin: AppTheme.spacingLg
+                            anchors.leftMargin: AppTheme.spacingMd
+                            anchors.rightMargin: AppTheme.spacingMd
                             Text {
                                 text: root.currentChapterWords + " 字 · 当前会话暂存"
                                 color: AppTheme.textTertiary
@@ -392,7 +392,7 @@ Item {
                 anchors.margins: AppTheme.spacingSm
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: AppTheme.spacingLg
+                    anchors.margins: AppTheme.spacingMd
                     spacing: AppTheme.spacingSm
                     RowLayout {
                         Layout.fillWidth: true

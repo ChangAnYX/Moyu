@@ -47,10 +47,10 @@ Rectangle {
                     markerOffset: 13
                     markerDiameter: 7
                     trackCrossOffset: 0
-                    trackTone: root.selectedEventId === modelData.id ? AppTheme.warning : AppTheme.outline
+                    trackColor: root.selectedEventId === modelData.id ? AppTheme.warning : AppTheme.outline
                     filled: true
                     active: root.selectedEventId === modelData.id
-                    tone: AppTheme.warning
+                    activeColor: AppTheme.warning
                     markerBorderWidth: 0
                 }
                 ColumnLayout {

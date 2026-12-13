@@ -118,7 +118,7 @@ QQC.ApplicationWindow {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: AppTheme.spacingMd
-        anchors.bottomMargin: AppTheme.spacingXl + AppTheme.spacingLg
+        anchors.bottomMargin: AppTheme.spacingXl + AppTheme.spacingMd
         width: 72
         height: AppTheme.iconSizeMd
         radius: AppTheme.radiusSm

@@ -7,6 +7,7 @@ Item {
     id: root
     Layout.alignment: Qt.AlignTop
     implicitWidth: AppTheme.spacingNone
+
     property string label: ""
     property string value: ""
     property alias currentText: input.text

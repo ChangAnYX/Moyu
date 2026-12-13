@@ -165,6 +165,44 @@ Item {
         return !!write(() => EntityAPI.update("lore_entries", id, { [column]: value },
             { project_id: UiState.currentProjectId }), qsTr("保存设定失败"))
     }
+    function createCharacter(draft) {
+        const name = String(draft.name || "").trim()
+        if (!name) {
+            storySaveError = qsTr("姓名不能为空")
+            UiState.notifyUser(storySaveError)
+            return ""
+        }
+        const created = write(() => EntityAPI.create("personas", {
+            profile_kind: "character", name: name, role: draft.role || "",
+            tags_text: draft.tags || "", identity_text: draft.identity || "",
+            appearance: draft.appearance || "", physique: draft.physique || "",
+            personality: draft.personality || "", habits: draft.habits || "",
+            speech: draft.speech || "", background: draft.background || "",
+            ability: draft.ability || ""
+        }, { project_id: UiState.currentProjectId }), qsTr("新建人物失败"))
+        if (!created?.id) return ""
+        reloadStory()
+        UiState.selectedCharacterId = created.id
+        return created.id
+    }
+    function createLore(draft) {
+        const name = String(draft.name || "").trim()
+        if (!name) {
+            storySaveError = qsTr("设定名称不能为空")
+            UiState.notifyUser(storySaveError)
+            return ""
+        }
+        const created = write(() => EntityAPI.create("lore_entries", {
+            name: name, category: draft.category || "",
+            initial_state: draft.initialState || "", description: draft.description || "",
+            rule_text: draft.rule || "", limits_text: draft.limits || "",
+            examples: draft.examples || "", author_notes: draft.authorNotes || ""
+        }, { project_id: UiState.currentProjectId }), qsTr("新建设定失败"))
+        if (!created?.id) return ""
+        reloadStory()
+        selectedLoreId = created.id
+        return created.id
+    }
     function updateRelationField(id, field, value) {
         if (!["label", "direction", "note"].includes(field)) return false
         const old = relationRows.find(row => row.id === id)
@@ -270,7 +308,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: AppTheme.spacingLg
+        anchors.margins: AppTheme.spacingMd
 
         PageHeader {
             Layout.alignment: Qt.AlignTop

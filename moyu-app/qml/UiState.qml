@@ -58,6 +58,9 @@ QtObject {
     property string readerChapterId: ""
 
     property var aiReferenceIds: []
+    // AI dock can be unloaded when hidden; keep its in-memory sessions here.
+    property var aiSessionsByProject: ({})
+    property var aiActiveSessionByProject: ({})
 
 
     signal toastRequested(string message)
