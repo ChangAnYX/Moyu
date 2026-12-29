@@ -7,35 +7,20 @@
 #include <QStandardPaths>
 #include <QStringList>
 #include <QUuid>
+#include <stdexcept>
 
-QString SqliteConnection::s_configuredPath;
-bool SqliteConnection::s_connectionRequested = false;
-
-bool SqliteConnection::configurePath(const QString &path)
+SqliteConnection::SqliteConnection(const QString &path)
 {
-    if (s_connectionRequested) return path == s_configuredPath;
-    s_configuredPath = path;
-    return true;
-}
-
-SqliteConnection &SqliteConnection::instance()
-{
-    s_connectionRequested = true;
-    static SqliteConnection connection;
-    static const bool opened = connection.open(s_configuredPath);
-    if (!opened)
-        qFatal("SQLite initialization failed: %s", qPrintable(connection.error()));
-    return connection;
+    if (!open(path)) {
+        const QString message = error();
+        close();
+        throw std::runtime_error(message.toStdString());
+    }
 }
 
 SqliteConnection::~SqliteConnection()
 {
     close();
-}
-
-void SqliteConnection::shutdown()
-{
-    if (s_connectionRequested) instance().close();
 }
 
 void SqliteConnection::close()
@@ -50,7 +35,7 @@ bool SqliteConnection::open(const QString &path)
 {
     if (m_db.isOpen()) return true;
     m_path = path.isEmpty()
-        ? QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+        ? QDir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation))
               .filePath(QStringLiteral("moyu.sqlite")) : path;
     if (m_path != QLatin1String(":memory:")
         && !QDir().mkpath(QFileInfo(m_path).absolutePath())) {

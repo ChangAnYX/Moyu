@@ -285,7 +285,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.margins: AppTheme.spacingMd
-                        spacing: AppTheme.spacingSm
+                        spacing: AppTheme.spacingXs
                         QQC.TextField {
                             Layout.fillWidth: true
                             text: root.chapterTitle
@@ -297,19 +297,6 @@ Item {
                                 color: AppTheme.transparent
                             }
                         }
-                        CompactButton {
-                            objectName: "outlineDrawerClose"
-                            text: qsTr("B")
-                            onClicked: UiState.notifyUser("段落加粗格式由编辑控件提供")
-                        }
-                        CompactButton {
-                            text: qsTr("I")
-                            onClicked: UiState.notifyUser("斜体格式由编辑控件提供")
-                        }
-                        CompactButton {
-                            text: qsTr("❝")
-                            onClicked: UiState.notifyUser("引用格式由编辑控件提供")
-                        }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -320,10 +307,7 @@ Item {
                         id: bodyEditor
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.leftMargin: AppTheme.spacingXl
-                        Layout.rightMargin: AppTheme.spacingXl
-                        Layout.topMargin: AppTheme.spacingMd
-                        Layout.bottomMargin: AppTheme.spacingSm
+                        Layout.margins: AppTheme.spacingSm
                         text: root.draftBody
                         color: AppTheme.textPrimary
                         font.pixelSize: AppTheme.fontSizeTitle3
@@ -345,7 +329,9 @@ Item {
                         }
                     }
                     Panel {
+                        Layout.alignment: Qt.AlignBottom
                         Layout.fillWidth: true
+                        implicitHeight:50
                         color: AppTheme.surfaceContainerLowest
                         topLeftRadius :AppTheme.radiusNone
                         topRightRadius:AppTheme.radiusNone
@@ -354,7 +340,7 @@ Item {
                             anchors.leftMargin: AppTheme.spacingMd
                             anchors.rightMargin: AppTheme.spacingMd
                             Text {
-                                text: root.currentChapterWords + " 字 · 当前会话暂存"
+                                text: root.currentChapterWords + " 字"
                                 color: AppTheme.textTertiary
                                 font.pixelSize: AppTheme.fontSizeCaption
                             }

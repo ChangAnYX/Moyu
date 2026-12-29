@@ -1,5 +1,5 @@
 #include "ProjectRepository.h"
-#include "conn/SqliteConnection.h"
+#include "service/store/runtime/RepositoryRuntime.h"
 
 #include <QDateTime>
 #include <QSet>
@@ -9,24 +9,25 @@
 using moyu_generated::Project;
 using moyu_generated::Volume;
 
-ProjectRepository::ProjectRepository() : m_connection(SqliteConnection::instance()) {}
+ProjectRepository::ProjectRepository(RepositoryRuntime &runtime)
+    : IRepository(runtime) {}
 
-QString ProjectRepository::error() const { return m_connection.error(); }
+QString ProjectRepository::error() const { return connect().error(); }
 
 QVector<Project> ProjectRepository::projects(bool include_archived)
 {
-    auto query = m_connection.query(QStringLiteral(
+    auto query = connect().query(QStringLiteral(
         "SELECT * FROM projects %1 ORDER BY sort_order, created_at_ms, id")
         .arg(include_archived ? QString() : QStringLiteral("WHERE is_archive=0")));
-    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    if (!query.isActive()) throw std::runtime_error(connect().error().toStdString());
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::projectFromRecord);
 }
 
 std::optional<Project> ProjectRepository::project(const QString &project_id)
 {
-    auto query = m_connection.query(
+    auto query = connect().query(
         QStringLiteral("SELECT * FROM projects WHERE id=? LIMIT 1"), {project_id});
-    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    if (!query.isActive()) throw std::runtime_error(connect().error().toStdString());
     const auto rows = moyu_generated::mapping::mapAll(
         query, moyu_generated::mapping::projectFromRecord);
     if (rows.isEmpty()) return std::nullopt;
@@ -47,7 +48,7 @@ std::optional<Project> ProjectRepository::createProject(Project value)
                            &value.writing_status}) {
         if (field->isNull()) *field = QStringLiteral("");
     }
-    if (!m_connection.execute(QStringLiteral(
+    if (!connect().execute(QStringLiteral(
             "INSERT INTO projects (id,title,genre,theme,pov,writing_style,synopsis,"
             "ai_rules,master_outline,target_word_count,writing_status,sort_order,"
             "last_opened_at_ms,created_at_ms,updated_at_ms) "
@@ -68,27 +69,27 @@ bool ProjectRepository::setProjectArchived(const QString &project_id, bool archi
     if (!old) return false;
     if (old->is_archive == archived) return true;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
+    return connect().execute(QStringLiteral(
         "UPDATE projects SET is_archive=?,archived_at_ms=?,updated_at_ms=? WHERE id=?"),
         {archived ? 1 : 0, archived ? QVariant(now) : QVariant{}, now, project_id});
 }
 
 QVector<Volume> ProjectRepository::volumes(const QString &project_id, bool include_archived)
 {
-    auto query = m_connection.query(QStringLiteral(
+    auto query = connect().query(QStringLiteral(
         "SELECT * FROM volumes WHERE project_id=? %1 "
         "ORDER BY sort_order, created_at_ms, id")
         .arg(include_archived ? QString() : QStringLiteral("AND is_archive=0")),
         {project_id});
-    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    if (!query.isActive()) throw std::runtime_error(connect().error().toStdString());
     return moyu_generated::mapping::mapAll(query, moyu_generated::mapping::volumeFromRecord);
 }
 
 std::optional<Volume> ProjectRepository::volume(const QString &volume_id)
 {
-    auto query = m_connection.query(
+    auto query = connect().query(
         QStringLiteral("SELECT * FROM volumes WHERE id=? LIMIT 1"), {volume_id});
-    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    if (!query.isActive()) throw std::runtime_error(connect().error().toStdString());
     const auto rows = moyu_generated::mapping::mapAll(
         query, moyu_generated::mapping::volumeFromRecord);
     if (rows.isEmpty()) return std::nullopt;
@@ -101,7 +102,7 @@ std::optional<Volume> ProjectRepository::createVolume(Volume value)
     if (value.project_id.isEmpty() || value.title.trimmed().isEmpty()
         || !parent || parent->is_archive)
         return std::nullopt;
-    auto order = m_connection.query(QStringLiteral(
+    auto order = connect().query(QStringLiteral(
         "SELECT COALESCE(MAX(sort_order),-1)+1 FROM volumes WHERE project_id=?"),
         {value.project_id});
     if (!order.next()) return std::nullopt;
@@ -113,7 +114,7 @@ std::optional<Volume> ProjectRepository::createVolume(Volume value)
     value.is_archive = false;
     value.archived_at_ms.reset();
     if (value.outline_text.isNull()) value.outline_text = QStringLiteral("");
-    if (!m_connection.execute(QStringLiteral(
+    if (!connect().execute(QStringLiteral(
             "INSERT INTO volumes (id,project_id,title,outline_text,sort_order,"
             "created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?)"),
             {value.id, value.project_id, value.title, value.outline_text,
@@ -126,13 +127,13 @@ std::optional<Volume> ProjectRepository::createVolume(Volume value)
 bool ProjectRepository::createProjectWithFirstVolume(Project project_value,
     Volume volume_value, Project &created_project, Volume &created_volume)
 {
-    if (!m_connection.begin()) return false;
+    if (!connect().begin()) return false;
     const auto new_project = createProject(project_value);
-    if (!new_project) { m_connection.rollback(); return false; }
+    if (!new_project) { connect().rollback(); return false; }
     volume_value.project_id = new_project->id;
     const auto new_volume = createVolume(volume_value);
-    if (!new_volume) { m_connection.rollback(); return false; }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
+    if (!new_volume) { connect().rollback(); return false; }
+    if (!connect().commit()) { connect().rollback(); return false; }
     created_project = *new_project;
     created_volume = *new_volume;
     return true;
@@ -150,16 +151,16 @@ bool ProjectRepository::reorderVolumes(const QString &project_id, const QStringL
         if (!expected.contains(id) || seen.contains(id)) return false;
         seen.insert(id);
     }
-    if (!m_connection.begin()) return false;
+    if (!connect().begin()) return false;
     for (int i = 0; i < volume_ids.size(); ++i) {
-        if (!m_connection.execute(QStringLiteral(
+        if (!connect().execute(QStringLiteral(
                 "UPDATE volumes SET sort_order=?,updated_at_ms=? WHERE id=?"),
                 {i, QDateTime::currentMSecsSinceEpoch(), volume_ids.at(i)})) {
-            m_connection.rollback();
+            connect().rollback();
             return false;
         }
     }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
+    if (!connect().commit()) { connect().rollback(); return false; }
     return true;
 }
 
@@ -167,14 +168,14 @@ bool ProjectRepository::markProjectOpened(const QString &project_id)
 {
     if (!project(project_id)) return false;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    return m_connection.execute(QStringLiteral(
+    return connect().execute(QStringLiteral(
         "UPDATE projects SET last_opened_at_ms=?,updated_at_ms=? WHERE id=?"),
         {now, now, project_id});
 }
 
 bool ProjectRepository::deleteVolume(const QString &volume_id)
 {
-    if (!volume(volume_id) || !m_connection.begin()) return false;
+    if (!volume(volume_id) || !connect().begin()) return false;
     const QString child = QStringLiteral("SELECT id FROM chapters WHERE volume_id=?");
     const QStringList statements{
         QStringLiteral("DELETE FROM event_effects WHERE event_id IN (SELECT id FROM story_events WHERE chapter_id IN (%1))").arg(child),
@@ -191,9 +192,9 @@ bool ProjectRepository::deleteVolume(const QString &volume_id)
         QStringLiteral("DELETE FROM chapters WHERE volume_id=?"),
         QStringLiteral("DELETE FROM volumes WHERE id=?")};
     for (const QString &sql : statements) {
-        if (!m_connection.execute(sql, {volume_id})) { m_connection.rollback(); return false; }
+        if (!connect().execute(sql, {volume_id})) { connect().rollback(); return false; }
     }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
+    if (!connect().commit()) { connect().rollback(); return false; }
     return true;
 }
 
@@ -203,21 +204,21 @@ bool ProjectRepository::moveChaptersAndDeleteVolume(const QString &volume_id,
     const auto source = volume(volume_id);
     const auto target = volume(replacement_volume_id);
     if (!source || !target || volume_id == replacement_volume_id
-        || source->project_id != target->project_id || !m_connection.begin()) return false;
-    if (!m_connection.execute(QStringLiteral(
+        || source->project_id != target->project_id || !connect().begin()) return false;
+    if (!connect().execute(QStringLiteral(
             "UPDATE chapters SET volume_id=?,updated_at_ms=? WHERE volume_id=?"),
             {replacement_volume_id, QDateTime::currentMSecsSinceEpoch(), volume_id})
-        || !m_connection.execute(QStringLiteral("DELETE FROM volumes WHERE id=?"), {volume_id})) {
-        m_connection.rollback();
+        || !connect().execute(QStringLiteral("DELETE FROM volumes WHERE id=?"), {volume_id})) {
+        connect().rollback();
         return false;
     }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
+    if (!connect().commit()) { connect().rollback(); return false; }
     return true;
 }
 
 bool ProjectRepository::deleteProject(const QString &project_id)
 {
-    if (!project(project_id) || !m_connection.begin()) return false;
+    if (!project(project_id) || !connect().begin()) return false;
     const QStringList statements{
         QStringLiteral("DELETE FROM idea_usages WHERE project_id=?"),
         QStringLiteral("UPDATE ideas SET project_id=NULL WHERE project_id=?"),
@@ -239,8 +240,8 @@ bool ProjectRepository::deleteProject(const QString &project_id)
         QStringLiteral("DELETE FROM personas WHERE project_id=?"),
         QStringLiteral("DELETE FROM projects WHERE id=?")};
     for (const QString &sql : statements) {
-        if (!m_connection.execute(sql, {project_id})) { m_connection.rollback(); return false; }
+        if (!connect().execute(sql, {project_id})) { connect().rollback(); return false; }
     }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
+    if (!connect().commit()) { connect().rollback(); return false; }
     return true;
 }

@@ -34,13 +34,4 @@ private:
     bool m_attached = false;
 };
 
-struct FpsMonitorQml
-{
-    Q_GADGET
-    QML_FOREIGN(FpsMonitor)
-    QML_NAMED_ELEMENT(FpsMonitor)
-    QML_SINGLETON
-public:
-    static FpsMonitor *instance;
-    static FpsMonitor *create(QQmlEngine *engine, QJSEngine *scriptEngine);
-};
+

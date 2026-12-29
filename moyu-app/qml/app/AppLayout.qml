@@ -7,7 +7,12 @@ Item {
     id: root
     objectName: "appLayout"
     required property var catalog
-    signal appearanceRequested()
+    property bool applicationSettingsVisible: false
+    function openApplicationSettings(): void { applicationSettingsVisible = true }
+    function closeApplicationSettings(): void {
+        const result = ParamController.flush()
+        if (result.code === 200) applicationSettingsVisible = false
+    }
     property bool startupWelcome: true
     property bool settingsPrewarmEnabled: true
     property bool welcomeVisible: startupWelcome
@@ -425,7 +430,9 @@ Item {
             Layout.preferredHeight: 38
             welcomeVisible: root.welcomeVisible
             inboxVisible: root.inboxVisible
-            onAppearanceRequested: root.appearanceRequested()
+            applicationSettingsVisible: root.applicationSettingsVisible
+            onApplicationSettingsRequested: root.openApplicationSettings()
+            onApplicationSettingsBackRequested: root.closeApplicationSettings()
             onWelcomeRequested: root.showWelcome()
             onProjectSelected: id => root.openProject(id)
             onNewProjectRequested: root.startNewProject()
@@ -436,7 +443,7 @@ Item {
         WelcomePage {
             id: welcomePage
             catalog: root.catalog
-            visible: root.welcomeVisible
+            visible: root.welcomeVisible && !root.applicationSettingsVisible
             Layout.fillWidth: true
             Layout.fillHeight: true
             onProjectOpened: id => root.openProject(id)
@@ -444,7 +451,7 @@ Item {
         }
 
         RowLayout {
-            visible: root.inProject
+            visible: root.inProject && !root.applicationSettingsVisible
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: AppTheme.spacingNone
@@ -648,9 +655,15 @@ Item {
 
         StatusBar {
             catalog: root.catalog
-            visible: root.inProject
+            visible: root.inProject && !root.applicationSettingsVisible
             Layout.fillWidth: true
             Layout.preferredHeight: 30
+        }
+
+        ApplicationSettingsPage {
+            visible: root.applicationSettingsVisible
+            Layout.fillWidth: true
+            Layout.fillHeight: true
         }
     }
 

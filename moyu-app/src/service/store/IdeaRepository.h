@@ -1,18 +1,20 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include "../../../generated/idea.hpp"
 #include "../../../generated/idea_usage.hpp"
 
 #include <QVector>
 #include <optional>
 
-class SqliteConnection;
+class RepositoryRuntime;
 class IdeaController;
 
-class IdeaRepository final
+class IdeaRepository final : public IRepository
 {
 public:
-    IdeaRepository();
+    explicit IdeaRepository(RepositoryRuntime &runtime);
 
     bool deleteIdea(const QString &idea_id);
 
@@ -26,5 +28,4 @@ public:
 private:
     friend class IdeaController;
     std::optional<moyu_generated::Idea> idea(const QString &idea_id);
-    SqliteConnection &m_connection;
 };

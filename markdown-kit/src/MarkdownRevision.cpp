@@ -1,0 +1,19 @@
+#include "MarkdownRevision.h"
+#include "MarkdownDocument.h"
+#include <QUuid>
+#include <QSet>
+
+MarkdownRevision::MarkdownRevision(QObject *parent):QObject(parent){}
+void MarkdownRevision::setDocument(MarkdownDocument*d){if(m_document==d)return;if(m_document)disconnect(m_document,nullptr,this,nullptr);m_document=d;if(d)connect(d,&MarkdownDocument::changed,this,[this]{if(m_baseRevision>=0&&m_document&&m_document->revision()!=m_baseRevision)m_stale=true;emit changed();});m_baseRevision=-1;m_changes.clear();emit changed();}
+QString MarkdownRevision::begin(int start,int end){if(!m_document||start<0||end<start||end>m_document->markdown().size())return {};m_start=start;m_end=end;m_baseText=m_document->markdown().mid(start,end-start);m_baseRevision=m_document->revision();m_documentId=m_document->documentId();m_proposed.clear();m_changes.clear();m_stale=false;m_running=true;m_token=QUuid::createUuid().toString(QUuid::WithoutBraces);emit changed();return m_token;}
+bool MarkdownRevision::append(const QString&t,const QString&text){if(!m_running||t!=m_token)return false;m_proposed+=text;emit changed();return true;}
+bool MarkdownRevision::finish(const QString&t){if(!m_running||t!=m_token)return false;m_running=false;if(!m_document||m_document->documentId()!=m_documentId||m_document->revision()!=m_baseRevision)m_stale=true;buildChanges();emit changed();return true;}
+bool MarkdownRevision::cancel(const QString&t){if(!m_running||t!=m_token)return false;m_running=false;m_proposed.clear();m_changes.clear();emit changed();return true;}
+
+// Prefix/suffix trimming produces a focused replacement and retains visible before/after text.
+bool MarkdownRevision::compare(int start,int end,const QString&text){if(!m_document||start<0||end<start||end>m_document->markdown().size())return false;m_start=start;m_end=end;m_baseText=m_document->markdown().mid(start,end-start);m_proposed=text;m_baseRevision=m_document->revision();m_documentId=m_document->documentId();m_stale=false;buildChanges();emit changed();return true;}
+void MarkdownRevision::buildChanges(){m_changes.clear();if(m_baseText==m_proposed)return;int prefix=0;while(prefix<m_baseText.size()&&prefix<m_proposed.size()&&m_baseText.at(prefix)==m_proposed.at(prefix))++prefix;int oldTail=m_baseText.size(),newTail=m_proposed.size();while(oldTail>prefix&&newTail>prefix&&m_baseText.at(oldTail-1)==m_proposed.at(newTail-1)){--oldTail;--newTail;}m_changes<<QVariantMap{{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},{"start",m_start+prefix},{"end",m_start+oldTail},{"before",m_baseText.mid(prefix,oldTail-prefix)},{"after",m_proposed.mid(prefix,newTail-prefix)},{"inlineSpans",QVariantList{}}};}
+bool MarkdownRevision::acceptChange(const QString&id){if(!m_document||m_stale||m_document->documentId()!=m_documentId||m_document->revision()!=m_baseRevision)return false;for(const auto&v:m_changes){auto c=v.toMap();if(c.value("id").toString()==id){if(!m_document->replace(c.value("start").toInt(),c.value("end").toInt(),c.value("after").toString()))return false;m_baseRevision=m_document->revision();m_stale=false;m_changes.removeOne(v);emit changed();return true;}}return false;}
+bool MarkdownRevision::rejectChange(const QString&id){for(int i=0;i<m_changes.size();++i)if(m_changes[i].toMap().value("id").toString()==id){m_changes.removeAt(i);emit changed();return true;}return false;}
+bool MarkdownRevision::acceptAll(){if(!m_document||m_stale||m_document->documentId()!=m_documentId||m_document->revision()!=m_baseRevision)return false;if(m_changes.isEmpty())return true;const auto c=m_changes.first().toMap();const bool ok=m_document->replace(m_start,m_end,m_proposed);if(ok){m_baseRevision=m_document->revision();m_changes.clear();emit changed();}Q_UNUSED(c);return ok;}
+bool MarkdownRevision::rejectAll(){if(m_running){m_running=false;m_proposed.clear();}m_changes.clear();emit changed();return true;}

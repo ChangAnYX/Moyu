@@ -9,7 +9,8 @@ QQC.ApplicationWindow {
     width: 1380
     height: 900
     visible: false
-    title: appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
+    title: appLayout.applicationSettingsVisible ? qsTr("应用设置 - 墨语")
+           : appLayout.inboxVisible ? qsTr("灵感收件箱 - 墨语")
            : appLayout.welcomeVisible ? qsTr("墨语") : projectCatalog.projectTitle
     color: AppTheme.surface
     property bool startupWelcome: true
@@ -27,10 +28,7 @@ QQC.ApplicationWindow {
         catalog: projectCatalog
         startupWelcome: window.startupWelcome
         settingsPrewarmEnabled: window.settingsPrewarmEnabled
-        onAppearanceRequested: appearanceDialog.open()
     }
-
-    AppearanceDialog { id: appearanceDialog }
 
     FormDialog {
         id: formDialog
@@ -114,7 +112,7 @@ QQC.ApplicationWindow {
     }
     Rectangle {
         objectName: "fpsIndicator"
-        visible: appLayout.inProject
+        visible: appLayout.inProject && !appLayout.applicationSettingsVisible
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: AppTheme.spacingMd

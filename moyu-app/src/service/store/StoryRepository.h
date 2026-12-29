@@ -1,5 +1,7 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include "../../../generated/persona.hpp"
 #include "../../../generated/lore_entry.hpp"
 #include "../../../generated/story_relation.hpp"
@@ -8,15 +10,15 @@
 #include <optional>
 #include <variant>
 
-class SqliteConnection;
+class RepositoryRuntime;
 class StoryController;
 
 using RelationTarget = std::variant<moyu_generated::Persona, moyu_generated::LoreEntry>;
 
-class StoryRepository final
+class StoryRepository final : public IRepository
 {
 public:
-    StoryRepository();
+    explicit StoryRepository(RepositoryRuntime &runtime);
     bool deletePersona(const QString &persona_id);
 
     bool deleteLoreEntry(const QString &lore_id);
@@ -36,5 +38,4 @@ private:
     std::optional<moyu_generated::StoryRelation> relation(const QString &relation_id);
     bool deleteRelationsForTarget(const QString &target_id);
     bool validRelationTarget(const QString &project_id, const QString &kind, const QString &id);
-    SqliteConnection &m_connection;
 };

@@ -10,7 +10,8 @@ Rectangle {
     id: root
     required property var catalog
     objectName: "windowTitleBar"
-    signal appearanceRequested()
+    signal applicationSettingsRequested()
+    signal applicationSettingsBackRequested()
     signal welcomeRequested()
     signal projectSelected(string id)
     signal newProjectRequested()
@@ -18,6 +19,7 @@ Rectangle {
     signal workspaceRequested()
     property bool welcomeVisible: false
     property bool inboxVisible: false
+    property bool applicationSettingsVisible: false
     color: AppTheme.surfaceContainerLowest
 
     component MenuButton: DK.Button {
@@ -78,6 +80,7 @@ Rectangle {
 
     Row {
         id: leftActions
+        visible: !root.applicationSettingsVisible
         anchors.left: parent.left
         anchors.leftMargin: AppTheme.spacingSm
         anchors.verticalCenter: parent.verticalCenter
@@ -122,7 +125,31 @@ Rectangle {
     }
 
     Row {
+        anchors.left: parent.left
+        anchors.leftMargin: AppTheme.spacingMd
+        anchors.verticalCenter: parent.verticalCenter
+        height: parent.height
+        spacing: AppTheme.spacingSm
+        visible: root.applicationSettingsVisible
+
+        TitleActionButton {
+            objectName: "applicationSettingsBackButton"
+            iconName: "chevronLeftMed"
+            hint: qsTr("返回")
+            onClicked: root.applicationSettingsBackRequested()
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("应用设置")
+            color: AppTheme.textPrimary
+            font.pixelSize: AppTheme.fontSizeBodyLarge
+            font.bold: true
+        }
+    }
+
+    Row {
         id: commandArea
+        visible: !root.applicationSettingsVisible
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         width: Math.min(620, root.width - leftActions.width - rightActions.width - 48)
@@ -218,7 +245,7 @@ Rectangle {
             iconName: "chatSparkle"
             hint: UiState.aiVisible ? qsTr("收起 AI 协作台") : qsTr("打开 AI 协作台")
             selected: UiState.aiVisible
-            visible: !root.welcomeVisible && !root.inboxVisible
+            visible: !root.welcomeVisible && !root.inboxVisible && !root.applicationSettingsVisible
             onClicked: UiCommands.executeCommand("layout.ai")
         }
         TitleActionButton {
@@ -315,9 +342,9 @@ Rectangle {
         }
         DK.MenuSeparator { }
         DK.MenuItem {
-            objectName: "openAppearanceSettings"
-            text: qsTr("外观设置")
-            onTriggered: root.appearanceRequested()
+            objectName: "openApplicationSettings"
+            text: qsTr("应用设置")
+            onTriggered: root.applicationSettingsRequested()
         }
     }
 
@@ -344,6 +371,7 @@ Rectangle {
     Shortcut {
         sequences: ["Ctrl+K", "Ctrl+P"]
         context: Qt.ApplicationShortcut
+        enabled: !root.applicationSettingsVisible
         onActivated: {
             commandField.forceActiveFocus();
             commandPopup.open();

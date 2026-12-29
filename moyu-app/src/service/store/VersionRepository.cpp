@@ -1,5 +1,5 @@
 #include "VersionRepository.h"
-#include "conn/SqliteConnection.h"
+#include "service/store/runtime/RepositoryRuntime.h"
 
 #include <QDateTime>
 #include <QUuid>
@@ -16,12 +16,13 @@ int countCharacters(const QString &body)
 }
 }
 
-VersionRepository::VersionRepository() : m_connection(SqliteConnection::instance()) {}
+VersionRepository::VersionRepository(RepositoryRuntime &runtime)
+    : IRepository(runtime) {}
 
 
 std::optional<ChapterVersion> VersionRepository::version(const QString &version_id)
 {
-    auto query = m_connection.query(QStringLiteral("SELECT * FROM chapter_versions WHERE id=? LIMIT 1"),
+    auto query = connect().query(QStringLiteral("SELECT * FROM chapter_versions WHERE id=? LIMIT 1"),
                                     {version_id});
     const auto rows = moyu_generated::mapping::mapAll(query, moyu_generated::mapping::chapterVersionFromRecord);
     if (rows.isEmpty()) return std::nullopt;
@@ -32,14 +33,14 @@ std::optional<ChapterVersion> VersionRepository::createVersion(ChapterVersion va
 {
     if (value.chapter_id.isEmpty() || value.kind.isEmpty() || value.word_count < 0)
         return std::nullopt;
-    auto parent = m_connection.query(QStringLiteral("SELECT project_id FROM chapters WHERE id=? LIMIT 1"),
+    auto parent = connect().query(QStringLiteral("SELECT project_id FROM chapters WHERE id=? LIMIT 1"),
                                      {value.chapter_id});
     if (!parent.next()) return std::nullopt;
     value.project_id = parent.value(0).toString();
     value.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     value.created_at_ms = QDateTime::currentMSecsSinceEpoch();
     value.updated_at_ms = value.created_at_ms;
-    if (!m_connection.execute(QStringLiteral(
+    if (!connect().execute(QStringLiteral(
             "INSERT INTO chapter_versions (id,project_id,chapter_id,label,kind,body,"
             "word_count,created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?,?)"),
             {value.id, value.project_id, value.chapter_id, value.label, value.kind,
@@ -53,7 +54,7 @@ std::optional<ChapterVersion> VersionRepository::createVersion(ChapterVersion va
 std::optional<ChapterVersion> VersionRepository::createSnapshot(
     const QString &chapter_id, const QString &label, const QString &kind)
 {
-    auto parent = m_connection.query(QStringLiteral("SELECT body FROM chapters WHERE id=? LIMIT 1"),
+    auto parent = connect().query(QStringLiteral("SELECT body FROM chapters WHERE id=? LIMIT 1"),
                                      {chapter_id});
     if (!parent.next() || kind.isEmpty()) return std::nullopt;
     ChapterVersion value;
@@ -69,7 +70,7 @@ std::optional<ChapterVersion> VersionRepository::renameVersion(
     const QString &version_id, const QString &label)
 {
     if (label.trimmed().isEmpty() || !version(version_id)) return std::nullopt;
-    if (!m_connection.execute(QStringLiteral(
+    if (!connect().execute(QStringLiteral(
             "UPDATE chapter_versions SET label=?,updated_at_ms=? WHERE id=?"),
             {label.trimmed(), QDateTime::currentMSecsSinceEpoch(), version_id}))
         return std::nullopt;
@@ -89,16 +90,16 @@ std::optional<VersionComparison> VersionRepository::compareVersions(
 bool VersionRepository::restoreVersion(const QString &version_id)
 {
     const auto source = version(version_id);
-    if (!source || !m_connection.begin()) return false;
+    if (!source || !connect().begin()) return false;
     const QString chapterId = source->chapter_id;
     if (!createSnapshot(chapterId, QStringLiteral("恢复前版本"), QStringLiteral("human"))
-        || !m_connection.execute(QStringLiteral("UPDATE chapters SET body=?,updated_at_ms=? WHERE id=?"),
+        || !connect().execute(QStringLiteral("UPDATE chapters SET body=?,updated_at_ms=? WHERE id=?"),
                                  {source->body, QDateTime::currentMSecsSinceEpoch(), chapterId})
         || !createSnapshot(chapterId, QStringLiteral("恢复：") + source->label,
                            QStringLiteral("human"))) {
-        m_connection.rollback();
+        connect().rollback();
         return false;
     }
-    if (!m_connection.commit()) { m_connection.rollback(); return false; }
+    if (!connect().commit()) { connect().rollback(); return false; }
     return true;
 }

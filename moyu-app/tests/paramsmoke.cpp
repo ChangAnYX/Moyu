@@ -1,6 +1,6 @@
 #include "paramsmoke.h"
 
-#include "runtimer/ParamRuntime.h"
+#include "runtime/ParamRuntime.h"
 
 #include <QFile>
 #include <QTemporaryDir>

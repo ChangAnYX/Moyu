@@ -1,5 +1,5 @@
 #include "GenericRepository.h"
-#include "conn/SqliteConnection.h"
+#include "service/store/runtime/RepositoryRuntime.h"
 
 #include <QDateTime>
 #include <QRegularExpression>
@@ -30,7 +30,8 @@ QString escapedLike(QString value)
 }
 }
 
-GenericRepository::GenericRepository() : m_connection(SqliteConnection::instance()) {}
+GenericRepository::GenericRepository(RepositoryRuntime &runtime)
+    : IRepository(runtime) {}
 
 QString GenericRepository::quoted(const QString &identifier)
 {
@@ -41,8 +42,8 @@ QString GenericRepository::quoted(const QString &identifier)
 
 QSqlQuery GenericRepository::checkedQuery(const QString &sql, const QVariantList &bindings)
 {
-    QSqlQuery query = m_connection.query(sql, bindings);
-    if (!query.isActive()) throw std::runtime_error(m_connection.error().toStdString());
+    QSqlQuery query = connect().query(sql, bindings);
+    if (!query.isActive()) throw std::runtime_error(connect().error().toStdString());
     return query;
 }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include "../../../generated/project.hpp"
 #include "../../../generated/volume.hpp"
 
@@ -7,13 +9,13 @@
 #include <QVector>
 #include <optional>
 
-class SqliteConnection;
+class RepositoryRuntime;
 class ProjectController;
 
-class ProjectRepository final
+class ProjectRepository final : public IRepository
 {
 public:
-    ProjectRepository();
+    explicit ProjectRepository(RepositoryRuntime &runtime);
     QString error() const;
 
     bool setProjectArchived(const QString &project_id, bool archived);
@@ -39,5 +41,4 @@ private:
                                             bool include_archived = false);
     std::optional<moyu_generated::Volume> volume(const QString &volume_id);
     std::optional<moyu_generated::Volume> createVolume(moyu_generated::Volume volume);
-    SqliteConnection &m_connection;
 };

@@ -1,4 +1,6 @@
-#include "EntityRegistration.h"
+#include "controller/base/EntityRegistration.h"
+#include "runtime/ApplicationRuntime.h"
+#include "service/store/runtime/RepositoryRuntime.h"
 #include "service/store/IdeaRepository.h"
 #include "service/store/ProjectRepository.h"
 #include "service/store/WritingRepository.h"
@@ -49,7 +51,7 @@ QString idOf(const QVariantMap &record)
     return record.value(QStringLiteral("id")).toString();
 }
 
-void testRepository(GenericRepository &repo)
+void testRepository(GenericRepository &repo, RepositoryRuntime &runtime)
 {
     EntityConfigBuilder("projects", "", true)
         .allowCreate()
@@ -112,7 +114,7 @@ void testRepository(GenericRepository &repo)
     const QString projectB = idOf(second);
     check(!projectA.isEmpty() && !projectB.isEmpty(), "Project IDs missing");
 
-    ProjectRepository projectRepository;
+    ProjectRepository projectRepository(runtime);
     moyu_generated::Project projectInput;
     projectInput.title = QStringLiteral("New novel");
     moyu_generated::Volume volumeInput;
@@ -158,7 +160,7 @@ void testRepository(GenericRepository &repo)
                           QStringLiteral("Scene")}};
     check(repo.list(QStringLiteral("ideas"), ideaQuery).total == 1,
           "Idea category filter failed");
-    IdeaRepository ideaRepository;
+    IdeaRepository ideaRepository(runtime);
     moyu_generated::IdeaUsage usage;
     usage.idea_id = ideaId;
     usage.project_id = projectA;
@@ -259,7 +261,7 @@ void testRepository(GenericRepository &repo)
                     {{QStringLiteral("volume_id"), QStringLiteral("volume-b")}}, scoped);
     });
 
-    WritingRepository writing;
+    WritingRepository writing(runtime);
     check(!writing.createChapter(QStringLiteral("missing-volume"), QStringLiteral("No parent")),
           "Chapter with missing volume was accepted");
     check(!writing.createChapter(QStringLiteral("volume-a"), QStringLiteral("  ")),
@@ -361,7 +363,7 @@ void testRepository(GenericRepository &repo)
     check(writing.setInteractionRelations(createdInteraction->id, {})
               && writing.interactionRelations(createdInteraction->id).isEmpty(),
           "Writing links could not be removed");
-    TimelineRepository timeline;
+    TimelineRepository timeline(runtime);
     moyu_generated::ChangeProposal proposal;
     proposal.chapter_id = createdChapter->id;
     proposal.title = QStringLiteral("A clue");
@@ -422,7 +424,7 @@ void testRepository(GenericRepository &repo)
               && timeline.eventsWithEffects(projectA).isEmpty(),
           "Archived event leaked into active timeline");
 
-    VersionRepository versions;
+    VersionRepository versions(runtime);
     const auto snapshot = versions.createSnapshot(createdChapter->id,
                                                   QStringLiteral("Draft"),
                                                   QStringLiteral("milestone"));
@@ -470,19 +472,17 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     try {
-        check(SqliteConnection::configurePath(QStringLiteral(":memory:")),
-              "Could not configure in-memory database");
+        ApplicationRuntime applicationRuntime;
+        RepositoryRuntime repositoryRuntime(applicationRuntime, QStringLiteral(":memory:"));
         {
-            GenericRepository repo;
-            testRepository(repo);
+            GenericRepository repo(repositoryRuntime);
+            testRepository(repo, repositoryRuntime);
         }
-        SqliteConnection::shutdown();
         qInfo() << "GenericRepository tests passed";
         return 0;
     } catch (const std::exception &error) {
         qCritical() << "GenericRepository tests failed:" << error.what();
         std::fprintf(stderr, "GenericRepository tests failed: %s\n", error.what());
-        SqliteConnection::shutdown();
         return 1;
     }
 }

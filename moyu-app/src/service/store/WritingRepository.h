@@ -1,5 +1,7 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include "../../../generated/chapter.hpp"
 #include "../../../generated/scene.hpp"
 #include "../../../generated/scene_beat.hpp"
@@ -14,13 +16,13 @@
 #include <QVector>
 #include <optional>
 
-class SqliteConnection;
+class RepositoryRuntime;
 class WritingController;
 
-class WritingRepository final
+class WritingRepository final : public IRepository
 {
 public:
-    WritingRepository();
+    explicit WritingRepository(RepositoryRuntime &runtime);
     std::optional<moyu_generated::Chapter> createChapter(const QString &volume_id,
                                                          const QString &title);
     std::optional<moyu_generated::Scene> createScene(const QString &chapter_id,
@@ -72,5 +74,4 @@ private:
     std::optional<moyu_generated::Scene> scene(const QString &scene_id);
     std::optional<moyu_generated::SceneBeat> beat(const QString &beat_id);
     std::optional<moyu_generated::SceneInteraction> interaction(const QString &interaction_id);
-    SqliteConnection &m_connection;
 };

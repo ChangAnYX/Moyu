@@ -1,5 +1,7 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include "../../../generated/change_proposal.hpp"
 #include "../../../generated/story_event.hpp"
 #include "../../../generated/event_effect.hpp"
@@ -8,7 +10,7 @@
 #include <QStringList>
 #include <optional>
 
-class SqliteConnection;
+class RepositoryRuntime;
 class TimelineController;
 
 struct EventWithEffects {
@@ -16,10 +18,10 @@ struct EventWithEffects {
     QVector<moyu_generated::EventEffect> effects;
 };
 
-class TimelineRepository final
+class TimelineRepository final : public IRepository
 {
 public:
-    TimelineRepository();
+    explicit TimelineRepository(RepositoryRuntime &runtime);
     std::optional<moyu_generated::ChangeProposal> createProposal(
         moyu_generated::ChangeProposal value);
     std::optional<moyu_generated::ChangeProposal> updateProposal(
@@ -58,5 +60,4 @@ private:
     bool validEffect(const QString &project_id, const QString &type,
                      const QString &target_id, const QString &payload_json);
     bool validProposalEffects(const QString &project_id, const QString &effects_json);
-    SqliteConnection &m_connection;
 };

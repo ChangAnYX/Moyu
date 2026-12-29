@@ -7,6 +7,11 @@ qt_add_executable(generic_repository_tests
     ../src/service/store/TimelineRepository.cpp
     ../src/service/store/VersionRepository.cpp
     ../src/service/store/conn/SqliteConnection.cpp
+    ../src/service/store/base/IRepository.cpp
+    ../src/service/store/runtime/RepositoryRuntime.cpp
+    ../src/runtime/ApplicationRuntime.cpp
+    ../src/runtime/ParamRuntime.cpp
+    ../src/runtime/LogRuntime.cpp
 )
 target_include_directories(generic_repository_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../src"
@@ -54,3 +59,12 @@ target_compile_definitions(ui_commands_tests PRIVATE
     UI_COMMANDS_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../qml/UiCommands.qml")
 add_test(NAME ui_commands COMMAND ui_commands_tests)
 set_tests_properties(ui_commands PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+qt_add_executable(param_runtime_tests
+    param_runtime_tests.cpp
+    ../src/runtime/ParamRuntime.h
+    ../src/runtime/ParamRuntime.cpp
+)
+target_include_directories(param_runtime_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+target_link_libraries(param_runtime_tests PRIVATE Qt6::Core)
+add_test(NAME param_runtime COMMAND param_runtime_tests)

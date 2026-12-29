@@ -1,11 +1,13 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include "../../../generated/chapter_version.hpp"
 
 #include <QVector>
 #include <optional>
 
-class SqliteConnection;
+class RepositoryRuntime;
 class VersionController;
 
 struct VersionComparison {
@@ -17,10 +19,10 @@ struct VersionComparison {
     qint64 word_count_delta{};
 };
 
-class VersionRepository final
+class VersionRepository final : public IRepository
 {
 public:
-    VersionRepository();
+    explicit VersionRepository(RepositoryRuntime &runtime);
     // 从当前章节正文创建快照，字数与时间字段由仓储生成。
     std::optional<moyu_generated::ChapterVersion> createSnapshot(
         const QString &chapter_id, const QString &label, const QString &kind);
@@ -35,5 +37,4 @@ private:
     friend class VersionController;
     std::optional<moyu_generated::ChapterVersion> version(const QString &version_id);
     std::optional<moyu_generated::ChapterVersion> createVersion(moyu_generated::ChapterVersion value);
-    SqliteConnection &m_connection;
 };

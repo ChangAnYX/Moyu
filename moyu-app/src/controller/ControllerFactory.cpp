@@ -1,18 +1,20 @@
 #include "ControllerFactory.h"
 
-#include "ProjectController.h"
-#include "IdeaController.h"
-#include "WritingController.h"
-#include "StoryController.h"
-#include "TimelineController.h"
-#include "VersionController.h"
-#include "GenericController.h"
+#include "controller/private/ProjectController.h"
+#include "controller/private/IdeaController.h"
+#include "controller/private/WritingController.h"
+#include "controller/private/StoryController.h"
+#include "controller/private/TimelineController.h"
+#include "controller/private/VersionController.h"
+#include "controller/private/GenericController.h"
+#include "controller/private/ParamController.h"
 #include "service/store/GenericRepository.h"
 
 ControllerFactory::ControllerFactory(ApplicationRuntime &runtime)
     : m_runtime(runtime)
 {
-    m_repository = std::make_unique<GenericRepository>();
+    m_repositoryRuntime = std::make_unique<RepositoryRuntime>(m_runtime);
+    m_repository = std::make_unique<GenericRepository>(*m_repositoryRuntime);
     ProjectController::registerEntity(*m_repository);
     IdeaController::registerEntity(*m_repository);
     WritingController::registerEntity(*m_repository);
@@ -65,4 +67,16 @@ GenericController &ControllerFactory::generic()
     if (!m_generic)
         m_generic = std::make_unique<GenericController>(m_runtime, *m_repository);
     return *m_generic;
+}
+
+ParamController &ControllerFactory::params()
+{
+    if (!m_params) m_params = std::make_unique<ParamController>(m_runtime);
+    return *m_params;
+}
+
+ChatController &ControllerFactory::chat()
+{
+    if (!m_chat) m_chat = std::make_unique<ChatController>(m_runtime);
+    return *m_chat;
 }

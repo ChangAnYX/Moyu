@@ -1,34 +1,37 @@
 qt_add_executable(Moyu
     src/main.cpp
-    src/application/themestore.h
-    src/application/themestore.cpp
+
     src/domain/Response.h
     src/domain/StoryTimeline.h
     src/domain/StoryTimeline.cpp
-    src/runtimer/ParamRuntime.h
-    src/runtimer/ParamRuntime.cpp
-    src/runtimer/LogRuntime.h
-    src/runtimer/LogRuntime.cpp
-    src/runtimer/ApplicationRuntime.h
-    src/runtimer/ApplicationRuntime.cpp
+    src/runtime/ParamRuntime.h
+    src/runtime/ParamRuntime.cpp
+    src/runtime/LogRuntime.h
+    src/runtime/LogRuntime.cpp
+    src/runtime/ApplicationRuntime.h
     src/controller/ControllerFactory.h
     src/controller/ControllerFactory.cpp
-    src/controller/IController.h
-    src/controller/GenericController.h
-    src/controller/GenericController.cpp
-    src/controller/EntityRegistration.h
-    src/controller/ProjectController.h
-    src/controller/ProjectController.cpp
-    src/controller/IdeaController.h
-    src/controller/IdeaController.cpp
-    src/controller/WritingController.h
-    src/controller/WritingController.cpp
-    src/controller/StoryController.h
-    src/controller/StoryController.cpp
-    src/controller/TimelineController.h
-    src/controller/TimelineController.cpp
-    src/controller/VersionController.h
-    src/controller/VersionController.cpp
+    src/controller/base/IController.h
+    src/controller/base/IController.cpp
+    src/controller/base/EntityRegistration.h
+    src/controller/private/ParamController.h
+    src/controller/private/ParamController.cpp
+    src/controller/private/GenericController.h
+    src/controller/private/GenericController.cpp
+    src/controller/private/ProjectController.h
+    src/controller/private/ProjectController.cpp
+    src/controller/private/IdeaController.h
+    src/controller/private/IdeaController.cpp
+    src/controller/private/WritingController.h
+    src/controller/private/WritingController.cpp
+    src/controller/private/StoryController.h
+    src/controller/private/StoryController.cpp
+    src/controller/private/TimelineController.h
+    src/controller/private/TimelineController.cpp
+    src/controller/private/VersionController.h
+    src/controller/private/VersionController.cpp
+    src/controller/private/ChatController.h
+    src/controller/private/ChatController.cpp
     src/ui/diagnostics/fpsmonitor.h
     src/ui/diagnostics/fpsmonitor.cpp
     src/ui/platform/windowframe.h
@@ -49,6 +52,18 @@ qt_add_executable(Moyu
     src/service/store/IdeaRepository.cpp
     src/service/store/GenericRepository.h
     src/service/store/GenericRepository.cpp
+    src/service/store/runtime/RepositoryRuntime.h
+    src/service/store/runtime/RepositoryRuntime.cpp
+    src/service/store/base/IRepository.h
+    src/service/store/base/IRepository.cpp
+    src/service/theme/ThemeSettings.h
+    src/service/theme/ThemeSettings.cpp
+    src/service/ai/AiDatabase.h
+    src/service/ai/AiDatabase.cpp
+    src/service/ai/CredentialStore.h
+    src/service/ai/CredentialStore.cpp
+    src/service/ai/ChatService.h
+    src/service/ai/ChatService.cpp
 )
 target_include_directories(Moyu PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -89,9 +104,8 @@ qt_add_qml_module(Moyu
     qml/presentation/WritingProjection.js
     qml/presentation/StoryLists.js
     qml/pages/review/VersionProjection.js
-    SOURCES src/controller/ThemeController.h src/controller/ThemeController.cpp
-    src/controller/ChatController.h src/controller/ChatController.cpp
-    src/controller/IController.cpp
+    SOURCES
+
 )
 
 # qt_add_resources(MOYU_RESOURCE_SOURCES resources/resources.qrc)
@@ -104,12 +118,15 @@ set_target_properties(Moyu PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
 )
 target_link_libraries(Moyu PRIVATE
-    Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent Qt6::Sql QWindowKit::Quick DesignKit DesignKitplugin
+    Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent Qt6::Sql Qt6::Network QWindowKit::Quick DesignKit DesignKitplugin
 )
+if(WIN32)
+    target_link_libraries(Moyu PRIVATE advapi32)
+endif()
 
 qt_add_resources(Moyu "moyu_sql_schema"
     PREFIX "/"
-    FILES res/sql/001-schema.sql
+    FILES res/sql/001-schema.sql res/sql/001-ai-schema.sql
 )
 
 include(CheckIPOSupported)

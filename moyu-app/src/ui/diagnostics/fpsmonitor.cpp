@@ -4,16 +4,6 @@
 #include <QQuickWindow>
 #include <QtMath>
 
-FpsMonitor *FpsMonitorQml::instance = nullptr;
-
-FpsMonitor *FpsMonitorQml::create(QQmlEngine *engine, QJSEngine *)
-{
-    Q_ASSERT(instance);
-    Q_ASSERT(instance->thread() == engine->thread());
-    QQmlEngine::setObjectOwnership(instance, QQmlEngine::CppOwnership);
-    return instance;
-}
-
 FpsMonitor::FpsMonitor(QObject *parent) : QObject(parent)
 {
     m_sampleTimer.setInterval(1000);

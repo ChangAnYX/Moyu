@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as QQC
 import QtQuick.Templates as T
 import QtQuick.Dialogs as Dialogs
 import MoyuApp
@@ -22,6 +23,8 @@ Rectangle {
     property string loadError: ""
     property string saveError: ""
     property bool syncingReferences: false
+    property string activeRequestId: ""
+    readonly property var aiProviders: ChatController.providers
 
     readonly property var currentObject: Projection.currentObjectReference({
         module: UiState.module, outlineTier: UiState.outlineTier,
@@ -43,7 +46,19 @@ Rectangle {
     function restoreProjectSessions() {
         const projectId = UiState.currentProjectId
         sessionProjectId = projectId
-        sessions = (UiState.aiSessionsByProject[projectId] || []).slice()
+        let loaded = []
+        try {
+            loaded = ChatController.sessions(projectId).map(row => {
+                const transcriptResponse = ChatController.readTranscript(row.transcriptPath)
+                const transcript = transcriptResponse && transcriptResponse.code === 200
+                    ? transcriptResponse.data : null
+                return Object.assign({}, row, transcript || {}, {
+                    id: row.id, projectId: projectId,
+                    messages: transcript && transcript.messages ? transcript.messages : []
+                })
+            })
+        } catch (error) { loaded = [] }
+        sessions = loaded.length ? loaded : (UiState.aiSessionsByProject[projectId] || []).slice()
         const savedId = UiState.aiActiveSessionByProject[projectId] || ""
         activeSessionId = ""
         if (sessions.length)
@@ -58,6 +73,21 @@ Rectangle {
             { [projectId]: sessions.slice() })
         UiState.aiActiveSessionByProject = Object.assign({}, UiState.aiActiveSessionByProject,
             { [projectId]: activeSessionId })
+        for (const row of sessions) {
+            const transcriptPath = row.transcriptPath || ("sessions/" + projectId + "/" + row.id + ".json")
+            ChatController.saveTranscript(transcriptPath, { schemaVersion: 1,
+                sessionId: row.id, projectId: projectId, messages: row.messages || [],
+                references: row.references || [], attachments: row.attachments || [],
+                applyMode: row.applyMode || "approval" })
+            ChatController.saveSession({ id: row.id, projectId: projectId,
+                title: row.title || "", providerId: row.providerId || null,
+                modelName: row.modelName || "", transcriptPath: transcriptPath,
+                messageCount: (row.messages || []).length,
+                lastMessageAtMs: (row.messages || []).length
+                    ? row.messages[row.messages.length - 1].createdAt : null,
+                status: row.status || "active", parentSessionId: row.parentSessionId || null,
+                createdAtMs: row.createdAt || Date.now(), updatedAtMs: Date.now() })
+        }
     }
 
     function reload() {
@@ -87,7 +117,7 @@ Rectangle {
     function newSession() {
         if (!UiState.currentProjectId) return
         const id = String(Date.now()) + "-" + String(Math.random()).slice(2)
-        const row = { id: id, title: qsTr("新会话"), messages: [],
+        const row = { id: id, title: qsTr("\u751f\u6210\u4e2d"), messages: [],
             references: [], attachments: [], applyMode: "approval" }
         sessions = [row].concat(sessions)
         chooseSession(id)
@@ -104,6 +134,7 @@ Rectangle {
         historyPopup.close()
     }
     function removeSession(id) {
+        try { ChatController.removeSession(id) } catch (error) {}
         sessions = sessions.filter(row => row.id !== id)
         if (activeSessionId === id) {
             activeSessionId = ""
@@ -171,29 +202,36 @@ Rectangle {
     function sendMessage() {
         const value = composer.text.trim()
         if (!activeSession || !value) return
+        const provider = aiProviders.find(row => row.id === activeSession.providerId)
+            || aiProviders.find(row => row.isDefault) || aiProviders[0]
+        if (!provider) { UiState.notifyUser(qsTr("\u8bf7\u5148\u5728\u5e94\u7528\u8bbe\u7f6e\u4e2d\u914d\u7f6e AI \u670d\u52a1")); return }
         const messages = activeSession.messages.slice()
         messages.push({ id: String(Date.now()) + "-" + messages.length,
             role: "user", text: value, target: targetSnapshot(),
             applyMode: activeSession.applyMode || "approval",
             references: (activeSession.references || []).slice(),
-            attachments: (activeSession.attachments || []).map(file => file.name),              
-            createdAt: Date.now(),
-            status: qsTr("未发送") })
-        changeSession({ messages: messages,
-            title: activeSession.title === qsTr("新会话") ? value.slice(0, 28) : activeSession.title })
+            attachments: (activeSession.attachments || []).map(file => file.name),
+            createdAt: Date.now(), status: qsTr("\u53d1\u9001\u4e2d") })
+        const replyId = String(Date.now()) + "-reply"
+        messages.push({ id: replyId, role: "assistant", text: "", status: qsTr("\u751f\u6210\u4e2d"),
+            providerId: provider.id, modelName: provider.selectedModel, createdAt: Date.now() })
+        changeSession({ messages: messages, providerId: provider.id, modelName: provider.selectedModel,
+            title: activeSession.title === qsTr("\u65b0\u4f1a\u8bdd") ? value.slice(0, 28) : activeSession.title })
+        const requestMessages = messages.filter(item => item.role === "user" || item.role === "assistant")
+            .filter(item => item.id !== replyId)
+            .map(item => ({ role: item.role, content: item.text || "" }))
+        activeRequestId = ChatController.sendMessage(provider.id, provider.selectedModel, requestMessages)
         composer.text = ""
-        UiState.notifyUser(qsTr("AI 服务尚未接入；消息仅保留在本次运行中"))
     }
-    // Kept as the QML entry point for a future AI service. Replies themselves stay read-only.
-    function appendAssistantReply(text, target) {
-        if (!activeSession || !String(text || "").trim()) return
-        const request = activeSession.messages.slice().reverse()
-            .find(item => item.role === "user") || null
-        const reply = { id: String(Date.now()) + "-reply", role: "assistant",
-            text: String(text), target: target || (request ? request.target : null),
-            createdAt: Date.now(),
-            applyMode: request ? request.applyMode : "approval", applied: false }
-        changeSession({ messages: activeSession.messages.concat([reply]) })
+    function updateAssistantText(requestId, text, done) {
+        if (requestId !== activeRequestId || !activeSession) return
+        const next = activeSession.messages.slice()
+        const index = next.length - 1
+        if (index < 0 || next[index].role !== "assistant") return
+        next[index] = Object.assign({}, next[index], { text: (next[index].text || "") + (text || ""),
+            status: done ? qsTr("\u5b8c\u6210") : qsTr("\u751f\u6210\u4e2d") })
+        changeSession({ messages: next })
+        if (done) activeRequestId = ""
     }
     function formatMessageTime(timestamp) {
         if (!timestamp) return ""
@@ -221,6 +259,28 @@ Rectangle {
             if (!root.syncingReferences && root.sessionProjectId === UiState.currentProjectId
                     && root.activeSession)
                 root.changeSession({ references: UiState.aiReferenceIds.slice() })
+        }
+    }
+    Connections {
+        target: ChatController
+        function onAssistantChunk(requestId, text) { root.updateAssistantText(requestId, text, false) }
+        function onAssistantFinished(requestId, text) {
+            if (requestId !== root.activeRequestId || !root.activeSession) return
+            const next = root.activeSession.messages.slice()
+            if (next.length && next[next.length - 1].role === "assistant")
+                next[next.length - 1] = Object.assign({}, next[next.length - 1], { status: qsTr("\u5b8c\u6210") })
+            root.changeSession({ messages: next })
+            root.activeRequestId = ""
+        }
+        function onRequestFailed(requestId, code, message) {
+            if (requestId !== root.activeRequestId || !root.activeSession) return
+            const next = root.activeSession.messages.slice()
+            if (next.length && next[next.length - 1].role === "assistant")
+                next[next.length - 1] = Object.assign({}, next[next.length - 1],
+                    { status: qsTr("\u5b8c\u6210"), errorCode: code, error: message })
+            root.changeSession({ messages: next })
+            root.activeRequestId = ""
+            UiState.notifyUser(message || qsTr("AI \u751f\u6210\u4e2d?"))
         }
     }
     Connections {
@@ -312,13 +372,20 @@ Rectangle {
                             width: historyItems.width
                             CompactButton {
                                 Layout.fillWidth: true
-                                text: modelData.title
+                    text: modelData.title + (modelData.status === "archived" ? qsTr("（已归档）") : "")
                                 primary: modelData.id === root.activeSessionId
                                 onClicked: root.chooseSession(modelData.id)
                             }
                             CompactButton {
                                 text: qsTr("删除")
                                 onClicked: root.removeSession(modelData.id)
+                            }
+                            CompactButton {
+                                text: modelData.status === "archived" ? qsTr("恢复") : qsTr("归档")
+                                onClicked: {
+                                    ChatController.archiveSession(modelData.id, modelData.status !== "archived")
+                                    root.restoreProjectSessions()
+                                }
                             }
                         }
                     }
@@ -329,45 +396,33 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: AppTheme.spacingMd
-        anchors.rightMargin: AppTheme.spacingMd
-        anchors.topMargin: AppTheme.spacingMd
-        anchors.bottomMargin: AppTheme.spacingMd
-        spacing: AppTheme.spacingSm
+        anchors.margins: AppTheme.spacingMd
+        spacing: AppTheme.spacingMd
         RowLayout {
             Layout.fillWidth: true
             Text {
-                Layout.fillWidth: true
-                text: qsTr("AI 协作")
-                color: AppTheme.textPrimary
+                text: root.currentObject.title
+                color: AppTheme.accent
                 font.pixelSize: AppTheme.fontSizeTitle4
                 font.bold: true
+                elide: Text.ElideRight
             }
-            CompactButton { text: qsTr("历史"); onClicked: historyPopup.open() }
-            CompactButton { text: qsTr("新会话"); onClicked: root.newSession() }
-        }
-
-        RowLayout {
+            Text {
                 Layout.fillWidth: true
-                anchors.margins: AppTheme.spacingMd
-                spacing: AppTheme.spacingMd
-                Text {
-                    text: root.currentObject.title
-                    color: AppTheme.accent
-                    font.pixelSize: AppTheme.fontSizeTitle4
-                    font.bold: true
-                    elide: Text.ElideRight
-                    Layout.alignment: Qt.AlignBottom
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: root.activeSession ? root.activeSession.title : qsTr("新会话")
-                    color: AppTheme.textSecondary
-                    font.pixelSize: AppTheme.fontSizeMicro
-                    elide: Text.ElideRight
-                    Layout.alignment: Qt.AlignBottom
-                }
+                text: root.activeSession ? root.activeSession.title : qsTr("新会话")
+                color: AppTheme.textSecondary
+                font.pixelSize: AppTheme.fontSizeMicro
+                elide: Text.ElideRight
             }
+            // CompactButton { text: qsTr("历史"); onClicked: historyPopup.open() }
+            // CompactButton { text: qsTr("新会话"); onClicked: root.newSession() }
+
+            CompactButton {
+                iconName : "equalizer"
+                backgroundColor: AppTheme.transparent
+                borderWidth: 0
+            }
+        }
 
         Text {
             visible: root.loadError !== "" || root.saveError !== ""
@@ -675,7 +730,7 @@ Rectangle {
                 DK.Button {
                     text: qsTr("切换模型")
                     implicitHeight: 35
-                    onClicked: {}
+                    onClicked: modelPopup.open()
                 }
                 DK.Button {
                     text: qsTr("发送")
@@ -683,6 +738,30 @@ Rectangle {
                     implicitHeight: 35
                     enabled: composer.text.trim().length > 0
                     onClicked: root.sendMessage()
+                }
+            }
+        }
+    }
+    DK.Popup {
+        id: modelPopup
+        parent: root
+        x: root.width - width - 12
+        y: root.height - height - 52
+        width: Math.min(320, root.width - 24)
+        height: Math.min(260, modelList.contentHeight + 24)
+        padding: 12
+        background: Rectangle { color: AppTheme.surfaceContainer; radius: AppTheme.panelRadius; border.color: AppTheme.outlineVariant }
+        ListView {
+            id: modelList
+            anchors.fill: parent
+            model: root.aiProviders
+            delegate: QQC.ItemDelegate {
+                width: modelList.width
+                text: modelData.vendorName + " · " + modelData.selectedModel
+                onClicked: {
+                    if (root.activeSession)
+                        root.changeSession({ providerId: modelData.id, modelName: modelData.selectedModel })
+                    modelPopup.close()
                 }
             }
         }

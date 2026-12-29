@@ -1,5 +1,7 @@
 #pragma once
 
+#include "service/store/base/IRepository.h"
+
 #include <QHash>
 #include <QMap>
 #include <QSqlQuery>
@@ -10,9 +12,8 @@
 
 #include <optional>
 
-class SqliteConnection;
-
-class GenericRepository final
+class RepositoryRuntime;
+class GenericRepository final : public IRepository
 {
 public:
     struct FieldRule {
@@ -57,7 +58,7 @@ public:
         qint64 total = -1;
     };
 
-    GenericRepository();
+    explicit GenericRepository(RepositoryRuntime &runtime);
 
     void registerEntity(const QString &name, const EntityConfig &config);
 
@@ -102,6 +103,5 @@ private:
     static QVariantMap recordMap(const QSqlQuery &query);
     QSqlQuery checkedQuery(const QString &sql, const QVariantList &bindings = {});
 
-    SqliteConnection &m_connection;
     QHash<QString, Entity> m_entities;
 };

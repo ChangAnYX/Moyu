@@ -6,16 +6,27 @@ import DesignKit as DK
 QtObject {
     id: root
 
-    // 当前完整主题配置。
-    readonly property var config: ThemeStore.config
+    // 从统一参数注册表读取主题；未设置的覆盖值不进入映射。
+    readonly property var config: {
+        const next = { themeId: "dark", designKit: { colors: {}, metrics: {} },
+                       app: { colors: {}, metrics: {} } }
+        for (const setting of ParamController.settings) {
+            if (setting.module === "theme" && setting.name === "themeId") {
+                next.themeId = setting.value
+                continue
+            }
+            const parts = setting.module.split(".")
+            if (parts.length === 3 && parts[0] === "theme"
+                    && next[parts[1]] && next[parts[1]][parts[2]]
+                    && setting.value !== null && setting.value !== undefined)
+                next[parts[1]][parts[2]][setting.name] = setting.value
+        }
+        return next
+    }
     // 当前主题标识，约定为 dark 或 light。
     readonly property string themeId: config.themeId
     // 当前是否使用浅色主题。
     readonly property bool isLight: themeId === "light"
-    // 当前主题配置文件路径。
-    readonly property string filePath: ThemeStore.filePath
-    // ThemeStore 最近一次错误信息。
-    readonly property string error: ThemeStore.error
     // DesignKit 颜色覆盖值。
     readonly property var designColors: config.designKit.colors
     // DesignKit 尺寸覆盖值。
@@ -27,26 +38,11 @@ QtObject {
 
     // 将当前配置同步到 DesignKit。
     function apply() {
-        const current = ThemeStore.config
+        const current = config
         DK.Theme.themeId = current.themeId
         DK.Theme.colorOverrides = current.designKit.colors
         DK.Theme.metricOverrides = current.designKit.metrics
     }
-
-    // 切换主题。
-    function setThemeId(value) { return ThemeStore.setThemeId(value) }
-    // 修改 DesignKit 颜色。
-    function setDesignColor(name, value) { return ThemeStore.setColor("designKit", name, value) }
-    // 修改 DesignKit 尺寸。
-    function setDesignMetric(name, value) { return ThemeStore.setMetric("designKit", name, value) }
-    // 修改应用颜色。
-    function setAppColor(name, value) { return ThemeStore.setColor("app", name, value) }
-    // 修改应用尺寸。
-    function setAppMetric(name, value) { return ThemeStore.setMetric("app", name, value) }
-    // 重置颜色覆盖。
-    function resetColors() { ThemeStore.resetColors() }
-    // 重置所有覆盖。
-    function resetOverrides() { ThemeStore.resetOverrides() }
 
     // 读取颜色 token，用户覆盖值优先。
     function colorToken(name, darkValue, lightValue) {
