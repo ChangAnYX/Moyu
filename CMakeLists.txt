@@ -18,6 +18,7 @@ set(QWINDOWKIT_INSTALL OFF CACHE BOOL "Install QWindowKit" FORCE)
 add_subdirectory(third_party/qwindowkit EXCLUDE_FROM_ALL)
 
 add_subdirectory(design-kit)
+add_subdirectory(workbench-kit)
 add_subdirectory(markdown-kit)
 add_subdirectory(moyu-app)
 

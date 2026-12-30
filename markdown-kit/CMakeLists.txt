@@ -1,19 +1,12 @@
 qt_add_library(MarkdownKit STATIC)
 
-file(GLOB MARKDOWN_KIT_QML_FILES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/qml/*.qml"
-    "${CMAKE_CURRENT_SOURCE_DIR}/qml/annotations/*.qml"
-    "${CMAKE_CURRENT_SOURCE_DIR}/qml/revisions/*.qml"
-)
+file(GLOB MARKDOWN_KIT_QML_FILES CONFIGURE_DEPENDS "qml/*/*.qml")
 foreach(qml_file IN LISTS MARKDOWN_KIT_QML_FILES)
-    file(RELATIVE_PATH qml_alias "${CMAKE_CURRENT_SOURCE_DIR}/qml" "${qml_file}")
+    get_filename_component(qml_alias "${qml_file}" NAME)
     set_source_files_properties("${qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${qml_alias}")
 endforeach()
 
-file(GLOB MARKDOWN_KIT_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-)
+file(GLOB MARKDOWN_KIT_SOURCES CONFIGURE_DEPENDS "src/*/*.h" "src/*/*.cpp")
 
 qt_add_qml_module(MarkdownKit
     URI MarkdownKit
@@ -24,9 +17,12 @@ qt_add_qml_module(MarkdownKit
 )
 
 target_link_libraries(MarkdownKit PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
-target_include_directories(MarkdownKit PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(MarkdownKit
+    PUBLIC src src/core src/annotations src/revision src/streaming
+    PRIVATE src/editor src/parser src/layout src/syntax src/theme
+)
 
-add_executable(MarkdownKitPlayground examples/main.cpp)
+qt_add_executable(MarkdownKitPlayground examples/main.cpp)
 set_source_files_properties(examples/Main.qml PROPERTIES QT_RESOURCE_ALIAS "Main.qml")
 qt_add_qml_module(MarkdownKitPlayground
     URI MarkdownKit.Playground
@@ -43,10 +39,7 @@ if(BUILD_TESTING)
     foreach(test_file IN LISTS MARKDOWN_KIT_TESTS)
         get_filename_component(test_name "${test_file}" NAME_WE)
         qt_add_executable(${test_name} "${test_file}")
-        target_link_libraries(${test_name} PRIVATE MarkdownKit Qt6::Test Qt6::Quick)
+        target_link_libraries(${test_name} PRIVATE MarkdownKit MarkdownKitplugin Qt6::Test Qt6::Quick)
         add_test(NAME ${test_name} COMMAND ${test_name})
     endforeach()
-    qt_add_executable(tst_markdownqml tests/tst_markdownqml.cpp)
-    target_link_libraries(tst_markdownqml PRIVATE MarkdownKit Qt6::Test Qt6::Quick Qt6::QuickControls2)
-    add_test(NAME tst_markdownqml COMMAND tst_markdownqml)
 endif()
